@@ -18,3 +18,6 @@ coverage.html
 
 # Claude Code internal state
 .claude/worktrees/
+
+# Impeccable local overrides
+.impeccable/config.local.json
