@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { DashcamMP4, findSeiAtTime, downloadCsv } from "@/lib/sei-parser";
 import type { SeiFrame, SeiMetadata } from "@/lib/sei-parser";
 import ArgusHUD from "@/components/ArgusHUD";
+import { Button } from "@/components/ui/button";
 
 interface LocalFile {
   name: string;
@@ -86,20 +87,24 @@ export default function LocalAnalysisPage() {
     return (
       <div className="flex flex-col w-full gap-4 p-4 lg:p-6">
         <div className="flex items-center gap-3 flex-wrap">
-          <button
+          <Button
+            variant="ghost"
+            size="sm"
             onClick={() => { files.forEach((f) => URL.revokeObjectURL(f.url)); setFiles([]); setActive(null); setCurrentSei(null); }}
-            className="text-sm text-muted-foreground hover:text-foreground transition-colors"
+            className="-ml-3 text-sm text-muted-foreground"
           >
             ← Load different files
-          </button>
+          </Button>
           <span className="text-sm font-medium text-foreground truncate max-w-xs">{active.name}</span>
           {seiCount > 0 && (
-            <button
+            <Button
+              variant="outline"
+              size="sm"
               onClick={() => downloadCsv(active.frames, active.name.replace(/\.mp4$/i, "") + ".csv")}
-              className="ml-auto rounded-sm border border-border px-3 py-1 text-xs font-medium text-secondary-foreground hover:bg-muted transition-colors"
+              className="ml-auto text-secondary-foreground"
             >
               Export CSV ({seiCount} frames)
-            </button>
+            </Button>
           )}
         </div>
 

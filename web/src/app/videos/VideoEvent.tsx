@@ -5,6 +5,8 @@ import * as api from "@/lib/api";
 import type { AppStatus, CameraName, VideoEvent } from "@/lib/types";
 import DashcamPlayer from "@/components/DashcamPlayer";
 import { useToast } from "@/components/Toast";
+import { useConfirm } from "@/components/ConfirmDialog";
+import { Badge } from "@/components/ui/badge";
 import { cameraFromIndex, formatEventReason } from "@/lib/eventReason";
 import { formatMegabytes } from "@/lib/format";
 
@@ -21,6 +23,7 @@ function folderHref(folder: string): string {
 
 export default function VideoEventPage({ folder, event }: Props) {
   const { showToast } = useToast();
+  const confirm = useConfirm();
   const [details, setDetails] = useState<VideoEvent | null>(null);
   const [appStatus, setAppStatus] = useState<AppStatus | null>(null);
   const [loading, setLoading] = useState(true);
@@ -59,14 +62,14 @@ export default function VideoEventPage({ folder, event }: Props) {
   }, [folder, event]);
 
   const handleDelete = useCallback(async () => {
-    if (!confirm(`Delete event "${event}"?`)) return;
+    if (!(await confirm(`Delete event "${event}"?`, { destructive: true, confirmLabel: "Delete" }))) return;
     try {
       await api.deleteEvent(folder, event);
       setDeleted(true);
     } catch (e) {
       showToast(e instanceof Error ? e.message : "Delete failed", false);
     }
-  }, [folder, event, showToast]);
+  }, [folder, event, showToast, confirm]);
 
   if (deleted) {
     return (
@@ -127,12 +130,13 @@ export default function VideoEventPage({ folder, event }: Props) {
       {/* Event metadata */}
       <div className="flex flex-wrap items-center gap-3">
         {details.reason && (
-          <span
-            className="rounded bg-primary/10 px-2 py-0.5 text-xs font-medium text-link"
+          <Badge
+            variant="secondary"
+            className="rounded bg-primary/10 text-link"
             title={details.reason}
           >
             {formatEventReason(details.reason)}
-          </span>
+          </Badge>
         )}
         {details.city && (
           <span className="text-sm text-muted-foreground">{details.city}</span>

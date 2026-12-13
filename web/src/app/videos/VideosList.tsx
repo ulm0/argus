@@ -13,6 +13,13 @@ import type {
   VideoListResponse,
 } from "@/lib/types";
 import { useToast } from "@/components/Toast";
+import { useConfirm } from "@/components/ConfirmDialog";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Badge } from "@/components/ui/badge";
+import { cn } from "@/lib/utils";
 import { eventReasonKind, formatEventReason } from "@/lib/eventReason";
 import { formatMegabytes } from "@/lib/format";
 
@@ -90,6 +97,7 @@ function formatDate(ts: string): string {
 export default function VideosListPage() {
   const pathname = usePathname();
   const { showToast } = useToast();
+  const confirm = useConfirm();
   const [folders, setFolders] = useState<VideoFolder[]>([]);
   // Empty means the TeslaCam drive isn't mounted — a different story from
   // "this folder has no events".
@@ -243,7 +251,7 @@ export default function VideosListPage() {
   }, [hasNext, loadingMore, page, activeTab, loadEvents]);
 
   const handleDelete = async (event: string) => {
-    if (!confirm(`Delete event "${event}"?`)) return;
+    if (!(await confirm(`Delete event "${event}"?`, { destructive: true, confirmLabel: "Delete" }))) return;
     setDeleting(event);
     try {
       await api.deleteEvent(activeTab, event);
@@ -258,7 +266,11 @@ export default function VideosListPage() {
 
   const deleteSelected = async () => {
     const names = [...selected];
-    if (!names.length || !confirm(`Delete ${names.length} events?`)) return;
+    if (
+      !names.length ||
+      !(await confirm(`Delete ${names.length} events?`, { destructive: true, confirmLabel: "Delete" }))
+    )
+      return;
     setBulkBusy(true);
     let failed = 0;
     // Sequential: the Pi has one core and no bulk endpoint.
@@ -328,19 +340,22 @@ export default function VideosListPage() {
           Local Analysis
         </a>
         {canEdit ? (
-          <button
+          <Button
+            variant={editMode ? "ghost" : "outline"}
+            size="sm"
             onClick={() => {
               setEditMode(!editMode);
               setSelected(new Set());
             }}
-            className={`rounded-sm px-3 py-1.5 text-sm font-medium transition-colors ${
+            className={cn(
+              "text-sm",
               editMode
-                ? "bg-destructive/12 text-destructive"
-                : "border border-border text-secondary-foreground hover:bg-muted"
-            }`}
+                ? "bg-destructive/12 text-destructive hover:bg-destructive/12 hover:text-destructive"
+                : "text-secondary-foreground",
+            )}
           >
             {editMode ? "Done" : "Edit"}
-          </button>
+          </Button>
         ) : (
           <span className="text-xs text-muted-foreground">
             Switch the device to Edit mode to delete clips
@@ -375,15 +390,15 @@ export default function VideosListPage() {
       {/* Find controls — "my car was hit around 3pm Tuesday" */}
       {!isRecent && (
         <div className="flex flex-wrap items-center gap-2">
-          <label className="flex items-center gap-2 text-xs text-muted-foreground">
+          <Label className="text-xs font-normal text-muted-foreground">
             Jump to
-            <input
+            <Input
               type="date"
               value={before}
               onChange={(e) => setBefore(e.target.value)}
-              className="rounded-sm border border-border bg-background px-2 py-1.5 text-sm text-foreground"
+              className="w-auto bg-background text-foreground"
             />
-          </label>
+          </Label>
           {REASON_FILTERS.map((f) => (
             <button
               key={f}
@@ -463,12 +478,13 @@ export default function VideosListPage() {
                       {ev.name}
                     </p>
                     {ev.reason && (
-                      <span
-                        className="ml-2 shrink-0 rounded bg-primary/10 px-2 py-0.5 text-xs font-medium text-link"
+                      <Badge
+                        variant="secondary"
+                        className="ml-2 rounded bg-primary/10 text-link"
                         title={ev.reason}
                       >
                         {formatEventReason(ev.reason)}
-                      </span>
+                      </Badge>
                     )}
                   </div>
                   <div className="mt-1 flex items-center gap-3 text-xs text-muted-foreground">
@@ -493,11 +509,10 @@ export default function VideosListPage() {
 
               {editMode && (
                 <label className="absolute left-2 top-2 flex items-center gap-2 rounded bg-black/60 px-2 py-1.5 backdrop-blur-sm">
-                  <input
-                    type="checkbox"
+                  <Checkbox
                     checked={selected.has(ev.name)}
-                    onChange={() => toggleSelected(ev.name)}
-                    className="h-4 w-4 accent-primary"
+                    onCheckedChange={() => toggleSelected(ev.name)}
+                    className="border-white/70"
                   />
                 </label>
               )}
@@ -558,7 +573,7 @@ export default function VideosListPage() {
           <p className="text-sm text-destructive">
             Couldn&apos;t reach the device — this is not an empty folder.
           </p>
-          <button
+          <Button
             onClick={() => {
               setLoadError(false);
               if (folders.length) loadEvents(activeTab, 0);
@@ -567,10 +582,9 @@ export default function VideosListPage() {
                 loadFolders();
               }
             }}
-            className="rounded-sm bg-primary px-4 py-2 text-sm font-medium text-white hover:opacity-90"
           >
             Retry
-          </button>
+          </Button>
         </div>
       )}
 
@@ -600,13 +614,15 @@ export default function VideosListPage() {
 
       {editMode && selected.size > 0 && (
         <div className="sticky bottom-4 flex justify-center">
-          <button
+          <Button
+            variant="destructive"
+            size="lg"
             onClick={deleteSelected}
             disabled={bulkBusy}
-            className="rounded-sm bg-destructive px-4 py-3 text-sm font-medium text-white shadow-lg disabled:opacity-50"
+            className="h-11 px-4 shadow-lg"
           >
             {bulkBusy ? "Deleting…" : `Delete selected (${selected.size})`}
-          </button>
+          </Button>
         </div>
       )}
     </div>
