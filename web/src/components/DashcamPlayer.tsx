@@ -16,6 +16,7 @@ import { useMapTheme } from "@/lib/useMapTheme";
 import ArgusHUD from "./ArgusHUD";
 import CornerResize from "./CornerResize";
 import { useToast } from "./Toast";
+import { Button } from "@/components/ui/button";
 import { useViewerScale } from "@/lib/useViewerScale";
 
 const MapOverlay = dynamic(() => import("./MapOverlay"), { ssr: false });
@@ -740,12 +741,9 @@ export default function DashcamPlayer({
   const errorOverlay = streamError ? (
     <div className="absolute inset-0 z-30 flex flex-col items-center justify-center gap-3 bg-black/85 px-6 text-center">
       <p className="text-sm text-zinc-300">This clip failed to load</p>
-      <button
-        onClick={retryStream}
-        className="rounded-sm bg-primary px-3 py-1.5 text-xs font-medium text-white hover:opacity-90"
-      >
+      <Button size="sm" onClick={retryStream}>
         Retry
-      </button>
+      </Button>
     </div>
   ) : null;
 
