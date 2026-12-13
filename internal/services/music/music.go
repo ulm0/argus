@@ -45,20 +45,27 @@ func NewService(cfg *config.Config) *Service {
 	return &Service{cfg: cfg}
 }
 
-// isWithinDir reports whether target is base itself or a path nested under it.
+// confine returns target if it is base itself or a path nested under it.
 // Using base+separator guards against sibling-directory escapes that a plain
 // strings.HasPrefix allows (e.g. base="/x/Music" target="/x/Music-evil").
-func isWithinDir(target, base string) bool {
-	return target == base || strings.HasPrefix(target, base+string(filepath.Separator))
+// It returns the checked path rather than a bool so callers use only the
+// value that passed the check, which also lets CodeQL see the guard.
+func confine(target, base string) (string, bool) {
+	if target == base {
+		return base, true
+	}
+	if strings.HasPrefix(target, base+string(filepath.Separator)) {
+		return target, true
+	}
+	return "", false
 }
 
 // ListFiles returns directory contents at the given relative path.
 func (s *Service) ListFiles(mountPath, relPath string) (*ListResult, error) {
 	musicDir := filepath.Join(mountPath, MusicFolder)
-	targetDir := filepath.Join(musicDir, filepath.Clean(relPath))
-
 	// Path traversal protection
-	if !isWithinDir(targetDir, musicDir) {
+	targetDir, ok := confine(filepath.Join(musicDir, filepath.Clean(relPath)), musicDir)
+	if !ok {
 		return nil, fmt.Errorf("path traversal detected")
 	}
 
@@ -105,14 +112,13 @@ func (s *Service) ListFiles(mountPath, relPath string) (*ListResult, error) {
 // SaveFile saves an uploaded file to the music directory.
 func (s *Service) SaveFile(data io.Reader, filename, mountPath, relPath string) error {
 	musicDir := filepath.Join(mountPath, MusicFolder)
-	targetDir := filepath.Join(musicDir, filepath.Clean(relPath))
-
-	if !isWithinDir(targetDir, musicDir) {
+	targetDir, ok := confine(filepath.Join(musicDir, filepath.Clean(relPath)), musicDir)
+	if !ok {
 		return fmt.Errorf("path traversal detected")
 	}
 
-	destPath := filepath.Join(targetDir, filepath.Base(filename))
-	if !isWithinDir(destPath, musicDir) {
+	destPath, ok := confine(filepath.Join(targetDir, filepath.Base(filename)), musicDir)
+	if !ok {
 		return fmt.Errorf("path traversal detected")
 	}
 
@@ -122,8 +128,8 @@ func (s *Service) SaveFile(data io.Reader, filename, mountPath, relPath string) 
 	// append, so re-check it stays within musicDir: a filename that collapses
 	// destPath to musicDir itself (".", "..", "/") would otherwise land the temp
 	// file in a sibling directory outside the root.
-	tmpPath := destPath + ".tmp"
-	if !isWithinDir(tmpPath, musicDir) {
+	tmpPath, ok := confine(destPath+".tmp", musicDir)
+	if !ok {
 		return fmt.Errorf("path traversal detected")
 	}
 	f, err := os.Create(tmpPath)
@@ -166,14 +172,17 @@ func (s *Service) HandleChunk(uploadID, filename string, chunkIndex, totalChunks
 	if filename == "." || filename == ".." {
 		return false, fmt.Errorf("invalid filename")
 	}
-	targetDir := filepath.Join(musicDir, filepath.Clean(relPath))
-	destPath := filepath.Join(targetDir, filename)
-	if !isWithinDir(targetDir, musicDir) || !isWithinDir(destPath, musicDir) {
+	targetDir, ok := confine(filepath.Join(musicDir, filepath.Clean(relPath)), musicDir)
+	if !ok {
+		return false, fmt.Errorf("path traversal detected")
+	}
+	destPath, ok := confine(filepath.Join(targetDir, filename), musicDir)
+	if !ok {
 		return false, fmt.Errorf("path traversal detected")
 	}
 
-	uploadDir := filepath.Join(musicDir, ".uploads", uploadID)
-	if !isWithinDir(uploadDir, musicDir) {
+	uploadDir, ok := confine(filepath.Join(musicDir, ".uploads", uploadID), musicDir)
+	if !ok {
 		return false, fmt.Errorf("path traversal detected")
 	}
 	pruneStaleUploads(filepath.Join(musicDir, ".uploads"))
@@ -202,8 +211,8 @@ func (s *Service) HandleChunk(uploadID, filename string, chunkIndex, totalChunks
 	// tmpPath is a raw string append; re-check it stays within musicDir so a
 	// filename collapsing destPath to musicDir (e.g. "/") can't escape to a
 	// sibling directory outside the root.
-	tmpPath := destPath + ".assembling"
-	if !isWithinDir(tmpPath, musicDir) {
+	tmpPath, ok := confine(destPath+".assembling", musicDir)
+	if !ok {
 		return false, fmt.Errorf("path traversal detected")
 	}
 
@@ -269,9 +278,8 @@ func pruneStaleUploads(uploadsDir string) {
 // DeleteFile removes a music file.
 func (s *Service) DeleteFile(mountPath, relPath string) error {
 	musicDir := filepath.Join(mountPath, MusicFolder)
-	targetPath := filepath.Join(musicDir, filepath.Clean(relPath))
-
-	if !isWithinDir(targetPath, musicDir) {
+	targetPath, ok := confine(filepath.Join(musicDir, filepath.Clean(relPath)), musicDir)
+	if !ok {
 		return fmt.Errorf("path traversal detected")
 	}
 	return os.Remove(targetPath)
@@ -280,9 +288,8 @@ func (s *Service) DeleteFile(mountPath, relPath string) error {
 // DeleteDirectory removes a music directory and its contents.
 func (s *Service) DeleteDirectory(mountPath, relPath string) error {
 	musicDir := filepath.Join(mountPath, MusicFolder)
-	targetPath := filepath.Join(musicDir, filepath.Clean(relPath))
-
-	if !isWithinDir(targetPath, musicDir) {
+	targetPath, ok := confine(filepath.Join(musicDir, filepath.Clean(relPath)), musicDir)
+	if !ok {
 		return fmt.Errorf("path traversal detected")
 	}
 	if targetPath == musicDir {
@@ -294,9 +301,8 @@ func (s *Service) DeleteDirectory(mountPath, relPath string) error {
 // CreateDirectory creates a new folder in the music directory.
 func (s *Service) CreateDirectory(mountPath, relPath, name string) error {
 	musicDir := filepath.Join(mountPath, MusicFolder)
-	targetDir := filepath.Join(musicDir, filepath.Clean(relPath), name)
-
-	if !isWithinDir(targetDir, musicDir) {
+	targetDir, ok := confine(filepath.Join(musicDir, filepath.Clean(relPath), name), musicDir)
+	if !ok {
 		return fmt.Errorf("path traversal detected")
 	}
 	return os.MkdirAll(targetDir, 0755)
@@ -305,11 +311,13 @@ func (s *Service) CreateDirectory(mountPath, relPath, name string) error {
 // MoveFile moves or renames a music file.
 func (s *Service) MoveFile(mountPath, srcRel, destRel, newName string) error {
 	musicDir := filepath.Join(mountPath, MusicFolder)
-	srcPath := filepath.Join(musicDir, filepath.Clean(srcRel))
-	destDir := filepath.Join(musicDir, filepath.Clean(destRel))
-	destPath := filepath.Join(destDir, newName)
-
-	if !isWithinDir(srcPath, musicDir) || !isWithinDir(destDir, musicDir) || !isWithinDir(destPath, musicDir) {
+	srcPath, ok1 := confine(filepath.Join(musicDir, filepath.Clean(srcRel)), musicDir)
+	destDir, ok2 := confine(filepath.Join(musicDir, filepath.Clean(destRel)), musicDir)
+	if !ok1 || !ok2 {
+		return fmt.Errorf("path traversal detected")
+	}
+	destPath, ok := confine(filepath.Join(destDir, newName), musicDir)
+	if !ok {
 		return fmt.Errorf("path traversal detected")
 	}
 
@@ -320,9 +328,8 @@ func (s *Service) MoveFile(mountPath, srcRel, destRel, newName string) error {
 // ResolvePath returns the full filesystem path for a music file.
 func (s *Service) ResolvePath(mountPath, relPath string) (string, error) {
 	musicDir := filepath.Join(mountPath, MusicFolder)
-	fullPath := filepath.Join(musicDir, filepath.Clean(relPath))
-
-	if !isWithinDir(fullPath, musicDir) {
+	fullPath, ok := confine(filepath.Join(musicDir, filepath.Clean(relPath)), musicDir)
+	if !ok {
 		return "", fmt.Errorf("path traversal detected")
 	}
 
