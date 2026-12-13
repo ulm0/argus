@@ -33,7 +33,6 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
       {children}
       <Toaster
         position="bottom-center"
-        richColors
         offset={{ bottom: "max(1.5rem, env(safe-area-inset-bottom))" }}
         mobileOffset={{ bottom: "max(1rem, env(safe-area-inset-bottom))" }}
       />

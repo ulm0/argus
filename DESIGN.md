@@ -127,6 +127,8 @@ Argus is a utility panel you open beside the car. You check it in a parking lot 
 
 The mood is calm, utilitarian, precise, and automotive. Calm means low noise: flat neutral planes, and color reserved for state. Utilitarian means every element earns its place on a phone screen. Precise means tight, consistent corners (4px almost everywhere), exact alignment, and instrument-like readouts. Automotive means the UI should feel at home next to a car's own screen without borrowing any carmaker's logos, fonts, or trade dress. The one place the console goes dark and dramatic is the video HUD, where white readouts float over footage.
 
+Components are built on **shadcn/ui** (Radix primitives, copied into `web/src/components/ui/`), themed so they carry this system rather than shadcn's defaults: shadcn's semantic tokens (`--primary`, `--muted-foreground`, …) are set to the values below in `web/src/app/globals.css`, with three additions: `--success`, `--warning` and `--link`.
+
 Light and dark themes are equal citizens. The theme follows the OS by default and can be overridden; the choice is stored in `localStorage` under `argus-theme`.
 
 **Key Characteristics:**
@@ -142,20 +144,20 @@ Light and dark themes are equal citizens. The theme follows the OS by default an
 Neutral paper and graphite planes, with one electric blue and three state colors held in reserve.
 
 ### Primary
-- **Signal Blue** (#005aff light, #2e78ff dark): the only accent. It marks the active nav item, primary buttons, text selection, focus borders, and spinner heads. Hover lifts to #2e78ff in light mode. In dark mode, text uses the softened #a8c3f4 to stay legible on graphite. Tinted backgrounds use 8% (light) or 12% (dark) Signal Blue.
+- **Signal Blue** (#005aff light, #2e78ff dark; token `primary`): the only accent. It marks the active nav item, primary buttons, text selection, focus borders, and spinner heads. Hover lifts to #2e78ff in light mode. In dark mode, text uses the softened #a8c3f4 to stay legible on graphite. Tinted backgrounds use 8% (light) or 12% (dark) Signal Blue.
 
 ### Neutral
-- **Paper** (#ffffff) / **Graphite Card** (#242424): card and input surfaces.
-- **Paper Recessed** (#fafafa) / **Graphite Recessed** (#1a1a1a): the app background behind cards (body is `bg-secondary`).
-- **Paper Well** (#f0f0f0) / **Graphite Well** (#2a2a2a): nested panels, secondary buttons, tag chips, and progress tracks.
+- **Paper** (#ffffff) / **Graphite Card** (#242424; `card`): card and input surfaces.
+- **Paper Recessed** (#fafafa) / **Graphite Recessed** (#1a1a1a; `background`): the app background behind cards.
+- **Paper Well** (#f0f0f0) / **Graphite Well** (#2a2a2a; `muted`, `secondary`, `accent`): nested panels, secondary buttons, tag chips, and progress tracks.
 - **Charcoal Sidebar** (#2a2a2a), with **Sidebar Muted** (#a2a3a5) labels: navigation chrome, identical in both themes.
-- **Ink** (#171717 / #f0f0f0), **Ink Secondary** (#757575 / #a2a3a5), **Ink Muted** (#6a6c6f / #8a8b8d): text hierarchy.
-- **Hairline** (#e0e0e0 / #414141): borders, dividers, and scrollbar thumbs.
+- **Ink** (#171717 / #f0f0f0; `foreground`), **Ink Secondary** (#757575 / #a2a3a5; `secondary-foreground`), **Ink Muted** (#6a6c6f / #8a8b8d; `muted-foreground`): text hierarchy. Signal Blue used as text is `link` (#005aff / #a8c3f4).
+- **Hairline** (#e0e0e0 / #414141; `border`, `input`): borders, dividers, and scrollbar thumbs.
 
 ### State
-- **Go Green** (#25cb55): healthy, connected, done. Its background tint is 12–15%.
-- **Caution Amber** (#ffbd0a): warnings and Edit-mode notices.
-- **Alarm Red** (#ed4e3b): destructive actions, errors, and Sentry alerts.
+- **Go Green** (#25cb55; `success`): healthy, connected, done. Its background tint is `success/12`.
+- **Caution Amber** (#ffbd0a; `warning`): warnings and Edit-mode notices.
+- **Alarm Red** (#ed4e3b; `destructive`): destructive actions, errors, and Sentry alerts.
 
 ### Named Rules
 **The One Signal Rule.** Signal Blue is the only hue that means "act here" or "you are here." If a second color starts doing that job, it's wrong.
@@ -204,25 +206,27 @@ Depth is mostly tonal: a recessed background, white or graphite cards, and wells
 
 ## Shapes
 
-- **Corners:** 4px (`rounded`, `rounded-sm`) on cards, buttons, inputs, nav items, and tags. That covers almost everything. 6–8px shows up rarely (the login form and the floating Sentry alert); treat it as the exception.
+- **Corners:** 4px (`--radius`; `rounded`, `rounded-sm`, `rounded-md` and `rounded-lg` all resolve to it) on cards, buttons, inputs, nav items, and tags. That covers almost everything. 6–8px (`rounded-xl`, `rounded-2xl`) shows up rarely (the login form and the floating Sentry alert); treat it as the exception.
 - **Full rounding:** only for status pills, dots, avatars, progress tracks, and spinners.
 - **Borders:** 1px Hairline on inputs, secondary buttons, and floating panels. Cards have no border and rely on tone and `shadow-sm`. The sidebar uses white 10% dividers.
 - **Icons:** inline SVG, 24px viewBox, drawn at 20px, 1.75px stroke, round caps and joins. Nav icons rest at 60% opacity and go to 100% when active. `react-icons` covers the rest.
 
 ## Components
 
+All standard controls come from shadcn/ui in `web/src/components/ui/` (Button, Card, Input, Label, Checkbox, Switch, Select, Dialog, AlertDialog, Sheet, Sonner, Badge, Progress, Table, Separator). The primitives were tuned to this system: 36px default control height, 4px corners, borderless cards with `shadow-sm`, a solid destructive button, and a black 50% scrim behind dialogs and the drawer. Confirmation prompts go through `useConfirm()` (`components/ConfirmDialog.tsx`), never `window.confirm()`; toasts go through `useToast().showToast()`, backed by Sonner. Bespoke surfaces stay hand-built: the video player controls, the telemetry HUD, the map overlay, segmented toggles and list tiles.
+
 ### Buttons
 Compact and squared-off, they read as switches, not marketing calls to action.
-- **Primary:** Signal Blue fill, white 14px/500 text, 8×16px padding, 4px radius. Hover lifts to Signal Blue Hover (some instances use 90% opacity instead). Disabled is 50% opacity.
-- **Secondary:** a Paper Well fill with a 1px Hairline border and Ink Secondary 14px/500–600 text. Hover moves the border and text to Signal Blue. A plain bordered variant without fill hovers to Paper Well.
-- **Danger:** Alarm Red fill with white text. The icon-only danger variant is red text that gets a red-tint background on hover.
-- **Icon buttons:** 10px padding (`p-2.5`) for a thumb-sized hit area.
+- **Primary** (`Button`, default variant): Signal Blue fill, white 14px/500 text, 8×16px padding, 4px radius. Hover lifts to Signal Blue Hover (some instances use 90% opacity instead). Disabled is 50% opacity.
+- **Secondary** (`variant="secondary"`): a Paper Well fill with a 1px Hairline border and Ink Secondary 14px/500–600 text. Hover moves the border and text to Signal Blue. A plain bordered variant without fill hovers to Paper Well.
+- **Danger** (`variant="destructive"`): Alarm Red fill with white text. The icon-only danger variant is red text that gets a red-tint background on hover.
+- **Icon buttons:** `size="icon"` (40px) for a thumb-sized hit area; `icon-sm` (32px) only in dense rows.
 
 ### Cards
-A white or graphite plane with a 4px radius, `shadow-sm`, 24px padding, and no border. Media cards clip their content (`overflow-hidden`) and lift to `shadow-md` on hover.
+`Card`: a white or graphite plane with a 4px radius, `shadow-sm`, 24px padding (16px with `size="sm"`), and no border. Media cards clip their content (`overflow-hidden`) and lift to `shadow-md` on hover.
 
 ### Inputs
-Full width, Paper background, 1px Hairline border, 4px radius, 8×12px padding, 14px Ink text. On focus, the border turns Signal Blue (some add a 2px Signal Blue ring) and the browser outline is removed. Labels sit above in 12px Label style, or inline at 14px Ink Secondary for checkbox rows.
+`Input` and `Select`: full width, 36px tall, 1px Hairline border, 4px radius, 12px horizontal padding, 14px Ink text. On focus, the border turns Signal Blue with a soft Signal Blue ring. On/off settings use `Switch`; multi-select lists use `Checkbox`. Labels sit above in 12px Label style, or inline at 14px Ink Secondary for checkbox rows.
 
 ### Navigation
 The charcoal sidebar has a wordmark (17px, 600, wide tracking, white) and mode pills at the top. Nav items are 14px/500 with 10×12px padding and a 4px radius, Sidebar Muted at rest. Hover adds a 6% white wash and white text. Active is a solid Signal Blue fill with white text. Disabled items are 50% opacity and ignore pointer events.
@@ -234,7 +238,9 @@ The charcoal sidebar has a wordmark (17px, 600, wide tracking, white) and mode p
 
 ### Feedback
 - **Spinner:** a 32px ring, 4px Hairline border with a Signal Blue head. It keeps spinning under reduced motion, because it's the only sign a request on a flaky link is still alive.
-- **Toast and Sentry alert:** a floating card (`shadow-lg`, Hairline border, 4–8px radius) placed inside the safe area.
+- **Toast** (Sonner, bottom-center, inside the safe area): a solid Go Green fill that self-dismisses after 3s, or a solid Alarm Red fill that stays until dismissed.
+- **Sentry alert:** a floating card (`shadow-lg`, Hairline border, 8px radius) placed inside the safe area.
+- **Confirm dialog** (`AlertDialog` via `useConfirm`): "Are you sure?" title, the original message as description, Cancel plus a confirm button that is destructive for deletes, forgets and clears.
 
 ### Signature: Telemetry HUD
 A dark overlay on footage with a white 10% hairline and a deep shadow. The 36px bold speed readout sits in the middle, with tracked 11px labels and 28px round indicator buttons. Active indicators light green (#25c05a); inactive ones dim to 30% white. Its scale is user-configurable (`viewer_prefs`).
@@ -243,7 +249,7 @@ A dark overlay on footage with a white 10% hairline and a deep shadow. The 36px 
 
 ### Do:
 - **Do** use Signal Blue (#005aff / #2e78ff) for the single most important action and the active location, and nowhere else.
-- **Do** reference color through the CSS variables (`var(--color-*)`) so light and dark themes stay in step.
+- **Do** use the shadcn primitives in `components/ui/` for standard controls, and the semantic color utilities (`bg-primary`, `text-muted-foreground`, `bg-success/12`, …) so light and dark themes stay in step.
 - **Do** keep corners at 4px for cards, buttons, inputs, and tags.
 - **Do** keep muted text at or above 4.5:1 on its surface (#6a6c6f on white, #8a8b8d on graphite).
 - **Do** give icon-only controls at least 10px padding around a 20px icon.
@@ -254,6 +260,7 @@ A dark overlay on footage with a white 10% hairline and a deep shadow. The 36px 
 - **Don't** introduce a second accent hue, or use green, amber, or red for anything but real state.
 - **Don't** add borders to cards; depth comes from tone and `shadow-sm`.
 - **Don't** reach for more than `shadow-sm` on anything that doesn't float above the page.
+- **Don't** call `window.confirm()` or hand-roll a modal overlay; use `useConfirm()` or `Dialog`.
 - **Don't** hardcode hex values in components when a token exists. The few existing ones in the HUD and map are exceptions, not precedent.
 - **Don't** use Tesla logos, fonts, or trade dress.
 - **Don't** load fonts, scripts, or images from a CDN at runtime.

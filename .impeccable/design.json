@@ -1,51 +1,210 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-12T00:00:00Z",
+  "generatedAt": "2026-12-13T00:00:00Z",
   "title": "Design System: Argus",
   "extensions": {
     "colorMeta": {
-      "signal-blue": { "role": "primary", "displayName": "Signal Blue", "canonical": "#005aff", "tonalRamp": ["#001a4d", "#002a7a", "#003fb3", "#005aff", "#2e78ff", "#6b9eff", "#a8c3f4", "#e6efff"] },
-      "paper": { "role": "neutral", "displayName": "Paper", "canonical": "#ffffff" },
-      "graphite": { "role": "neutral", "displayName": "Graphite", "canonical": "#171717", "tonalRamp": ["#171717", "#1a1a1a", "#242424", "#2a2a2a", "#414141", "#757575", "#e0e0e0", "#fafafa"] },
-      "charcoal-sidebar": { "role": "neutral", "displayName": "Charcoal Sidebar", "canonical": "#2a2a2a" },
-      "go-green": { "role": "state", "displayName": "Go Green", "canonical": "#25cb55" },
-      "caution-amber": { "role": "state", "displayName": "Caution Amber", "canonical": "#ffbd0a" },
-      "alarm-red": { "role": "state", "displayName": "Alarm Red", "canonical": "#ed4e3b" }
+      "signal-blue": {
+        "role": "primary",
+        "displayName": "Signal Blue",
+        "canonical": "#005aff",
+        "tonalRamp": [
+          "#001a4d",
+          "#002a7a",
+          "#003fb3",
+          "#005aff",
+          "#2e78ff",
+          "#6b9eff",
+          "#a8c3f4",
+          "#e6efff"
+        ]
+      },
+      "paper": {
+        "role": "neutral",
+        "displayName": "Paper",
+        "canonical": "#ffffff"
+      },
+      "graphite": {
+        "role": "neutral",
+        "displayName": "Graphite",
+        "canonical": "#171717",
+        "tonalRamp": [
+          "#171717",
+          "#1a1a1a",
+          "#242424",
+          "#2a2a2a",
+          "#414141",
+          "#757575",
+          "#e0e0e0",
+          "#fafafa"
+        ]
+      },
+      "charcoal-sidebar": {
+        "role": "neutral",
+        "displayName": "Charcoal Sidebar",
+        "canonical": "#2a2a2a"
+      },
+      "go-green": {
+        "role": "state",
+        "displayName": "Go Green",
+        "canonical": "#25cb55"
+      },
+      "caution-amber": {
+        "role": "state",
+        "displayName": "Caution Amber",
+        "canonical": "#ffbd0a"
+      },
+      "alarm-red": {
+        "role": "state",
+        "displayName": "Alarm Red",
+        "canonical": "#ed4e3b"
+      }
     },
     "typographyMeta": {
-      "headline": { "displayName": "Headline", "purpose": "Page h1." },
-      "title": { "displayName": "Title", "purpose": "Card and section h2." },
-      "body": { "displayName": "Body", "purpose": "Content, controls, nav, buttons." },
-      "label": { "displayName": "Label", "purpose": "Field labels, metadata, timestamps." },
-      "micro": { "displayName": "Micro", "purpose": "Uppercase status tags and eyebrows." },
-      "hud-readout": { "displayName": "HUD Readout", "purpose": "Speed readout over video." }
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Page h1."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Card and section h2."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Content, controls, nav, buttons."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Field labels, metadata, timestamps."
+      },
+      "micro": {
+        "displayName": "Micro",
+        "purpose": "Uppercase status tags and eyebrows."
+      },
+      "hud-readout": {
+        "displayName": "HUD Readout",
+        "purpose": "Speed readout over video."
+      }
     },
     "shadows": [
-      { "name": "resting", "value": "0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)", "purpose": "Every card." },
-      { "name": "hover", "value": "0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1)", "purpose": "Hover-responsive media cards." },
-      { "name": "floating", "value": "0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1)", "purpose": "Toasts, Sentry alert, hamburger, floating actions." },
-      { "name": "hud", "value": "0 12px 32px rgba(0,0,0,0.35)", "purpose": "Telemetry overlay on video." }
+      {
+        "name": "resting",
+        "value": "0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)",
+        "purpose": "Every card."
+      },
+      {
+        "name": "hover",
+        "value": "0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1)",
+        "purpose": "Hover-responsive media cards."
+      },
+      {
+        "name": "floating",
+        "value": "0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1)",
+        "purpose": "Toasts, Sentry alert, hamburger, floating actions."
+      },
+      {
+        "name": "hud",
+        "value": "0 12px 32px rgba(0,0,0,0.35)",
+        "purpose": "Telemetry overlay on video."
+      }
     ],
     "motion": [
-      { "name": "colors", "value": "color, background-color, border-color 150ms cubic-bezier(0.4, 0, 0.2, 1)", "purpose": "Default hover feedback (transition-colors)." },
-      { "name": "drawer-slide", "value": "500ms ease-in-out", "purpose": "Sidebar mode-pill carousel." },
-      { "name": "reduced-motion", "value": "0.01ms", "purpose": "All transitions under prefers-reduced-motion, except spinners (1s)." }
+      {
+        "name": "colors",
+        "value": "color, background-color, border-color 150ms cubic-bezier(0.4, 0, 0.2, 1)",
+        "purpose": "Default hover feedback (transition-colors)."
+      },
+      {
+        "name": "drawer-slide",
+        "value": "500ms ease-in-out",
+        "purpose": "Sidebar mode-pill carousel."
+      },
+      {
+        "name": "reduced-motion",
+        "value": "0.01ms",
+        "purpose": "All transitions under prefers-reduced-motion, except spinners (1s)."
+      }
     ],
     "breakpoints": [
-      { "name": "sm", "value": "640px" },
-      { "name": "lg", "value": "1024px" },
-      { "name": "xl", "value": "1280px" }
+      {
+        "name": "sm",
+        "value": "640px"
+      },
+      {
+        "name": "lg",
+        "value": "1024px"
+      },
+      {
+        "name": "xl",
+        "value": "1280px"
+      }
     ]
   },
   "components": [
-    { "name": "Primary Button", "kind": "button", "refersTo": "button-primary", "description": "The single most important action on a screen.", "html": "<button class=\"ds-btn-primary\">Save changes</button>", "css": ".ds-btn-primary { background: #005aff; color: #fff; font: 500 14px/20px Inter, system-ui, sans-serif; padding: 8px 16px; border: 0; border-radius: 4px; cursor: pointer; transition: background-color 150ms; } .ds-btn-primary:hover { background: #2e78ff; } .ds-btn-primary:focus-visible { outline: 2px solid #005aff; outline-offset: 2px; } .ds-btn-primary:active { background: #003fb3; } .ds-btn-primary:disabled { opacity: .5; }" },
-    { "name": "Secondary Button", "kind": "button", "refersTo": "button-secondary", "description": "Supporting actions; hover moves to Signal Blue.", "html": "<button class=\"ds-btn-secondary\">Run fsck</button>", "css": ".ds-btn-secondary { background: #f0f0f0; color: #757575; font: 500 14px/20px Inter, system-ui, sans-serif; padding: 8px 16px; border: 1px solid #e0e0e0; border-radius: 4px; cursor: pointer; transition: all 150ms; } .ds-btn-secondary:hover { border-color: #005aff; color: #005aff; } .ds-btn-secondary:focus-visible { outline: 2px solid #005aff; outline-offset: 2px; } .ds-btn-secondary:active { background: #e0e0e0; }" },
-    { "name": "Danger Button", "kind": "button", "refersTo": "button-danger", "description": "Destructive actions.", "html": "<button class=\"ds-btn-danger\">Delete clip</button>", "css": ".ds-btn-danger { background: #ed4e3b; color: #fff; font: 500 14px/20px Inter, system-ui, sans-serif; padding: 8px 16px; border: 0; border-radius: 4px; cursor: pointer; } .ds-btn-danger:hover { opacity: .9; } .ds-btn-danger:focus-visible { outline: 2px solid #ed4e3b; outline-offset: 2px; } .ds-btn-danger:active { opacity: .8; }" },
-    { "name": "Card", "kind": "card", "refersTo": "card", "description": "Flat white plane with light lift; no border.", "html": "<div class=\"ds-card\"><h2 class=\"ds-card-title\">Storage</h2><p class=\"ds-card-meta\">TeslaCam · 41.2 GB free</p></div>", "css": ".ds-card { background: #fff; border-radius: 4px; padding: 24px; box-shadow: 0 1px 3px 0 rgb(0 0 0 / .1), 0 1px 2px -1px rgb(0 0 0 / .1); font-family: Inter, system-ui, sans-serif; } .ds-card-title { margin: 0 0 4px; font: 600 18px/28px Inter, system-ui, sans-serif; color: #171717; } .ds-card-meta { margin: 0; font: 500 12px/16px Inter, system-ui, sans-serif; color: #6a6c6f; }" },
-    { "name": "Text Input", "kind": "input", "refersTo": "input", "description": "Full-width field; Signal Blue border on focus.", "html": "<label class=\"ds-label\">AP SSID<input class=\"ds-input\" value=\"Argus\"></label>", "css": ".ds-label { display: block; font: 500 12px/16px Inter, system-ui, sans-serif; color: #6a6c6f; } .ds-input { display: block; width: 100%; margin-top: 4px; box-sizing: border-box; background: #fff; color: #171717; font: 400 14px/20px Inter, system-ui, sans-serif; padding: 8px 12px; border: 1px solid #e0e0e0; border-radius: 4px; outline: none; } .ds-input:hover { border-color: #757575; } .ds-input:focus-visible { border-color: #005aff; box-shadow: 0 0 0 2px rgb(0 90 255 / .2); }" },
-    { "name": "Nav Item", "kind": "nav", "refersTo": "nav-item", "description": "Sidebar link on charcoal; solid Signal Blue when active.", "html": "<nav class=\"ds-nav\"><a class=\"ds-nav-item ds-nav-active\" href=\"#\"><svg viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M15 10l4.5-2.5v9L15 14M4 7h11v10H4z\"/></svg>Videos</a><a class=\"ds-nav-item\" href=\"#\"><svg viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"12\" cy=\"12\" r=\"3\"/><path d=\"M12 3v2M12 19v2M3 12h2M19 12h2\"/></svg>Settings</a></nav>", "css": ".ds-nav { background: #2a2a2a; padding: 12px; width: 216px; } .ds-nav-item { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 4px; font: 500 14px/20px Inter, system-ui, sans-serif; color: #a2a3a5; text-decoration: none; transition: all 150ms; } .ds-nav-item svg { opacity: .6; } .ds-nav-item:hover { background: rgb(255 255 255 / .06); color: #fff; } .ds-nav-item:focus-visible { outline: 2px solid #2e78ff; outline-offset: 2px; } .ds-nav-active, .ds-nav-active:hover { background: #005aff; color: #fff; } .ds-nav-active svg { opacity: 1; }" },
-    { "name": "Status Tag", "kind": "chip", "refersTo": "badge-status", "description": "Uppercase micro tag on a well chip.", "html": "<span class=\"ds-tag\">Locked</span> <span class=\"ds-tag-ok\">Mounted</span>", "css": ".ds-tag { display: inline-block; background: #f0f0f0; color: #6a6c6f; font: 600 10px/14px Inter, system-ui, sans-serif; text-transform: uppercase; letter-spacing: .025em; padding: 2px 6px; border-radius: 4px; } .ds-tag-ok { display: inline-block; background: rgb(37 203 85 / .12); color: #25cb55; font: 500 12px/16px Inter, system-ui, sans-serif; padding: 2px 6px; border-radius: 4px; }" },
-    { "name": "Telemetry HUD", "kind": "custom", "refersTo": "hud-readout", "description": "Signature dark readout floating over dashcam footage.", "html": "<div class=\"ds-hud\"><span class=\"ds-hud-speed\">47</span><span class=\"ds-hud-unit\">MPH</span></div>", "css": ".ds-hud { display: inline-flex; flex-direction: column; align-items: center; padding: 12px 24px; background: rgb(10 10 10 / .8); border: 1px solid rgb(255 255 255 / .1); box-shadow: 0 12px 32px rgba(0,0,0,.35); font-family: Inter, system-ui, sans-serif; } .ds-hud-speed { font: 700 36px/1 Inter, system-ui, sans-serif; color: rgb(255 255 255 / .95); } .ds-hud-unit { margin-top: 4px; font: 600 11px/1 Inter, system-ui, sans-serif; letter-spacing: .05em; color: rgb(255 255 255 / .7); }" }
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "The single most important action on a screen.",
+      "html": "<button class=\"ds-btn-primary\">Save changes</button>",
+      "css": ".ds-btn-primary { background: #005aff; color: #fff; font: 500 14px/20px Inter, system-ui, sans-serif; padding: 8px 16px; border: 0; border-radius: 4px; cursor: pointer; transition: background-color 150ms; } .ds-btn-primary:hover { background: #2e78ff; } .ds-btn-primary:focus-visible { outline: 2px solid #005aff; outline-offset: 2px; } .ds-btn-primary:active { background: #003fb3; } .ds-btn-primary:disabled { opacity: .5; }"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Supporting actions; hover moves to Signal Blue.",
+      "html": "<button class=\"ds-btn-secondary\">Run fsck</button>",
+      "css": ".ds-btn-secondary { background: #f0f0f0; color: #757575; font: 500 14px/20px Inter, system-ui, sans-serif; padding: 8px 16px; border: 1px solid #e0e0e0; border-radius: 4px; cursor: pointer; transition: all 150ms; } .ds-btn-secondary:hover { border-color: #005aff; color: #005aff; } .ds-btn-secondary:focus-visible { outline: 2px solid #005aff; outline-offset: 2px; } .ds-btn-secondary:active { background: #e0e0e0; }"
+    },
+    {
+      "name": "Danger Button",
+      "kind": "button",
+      "refersTo": "button-danger",
+      "description": "Destructive actions.",
+      "html": "<button class=\"ds-btn-danger\">Delete clip</button>",
+      "css": ".ds-btn-danger { background: #ed4e3b; color: #fff; font: 500 14px/20px Inter, system-ui, sans-serif; padding: 8px 16px; border: 0; border-radius: 4px; cursor: pointer; } .ds-btn-danger:hover { opacity: .9; } .ds-btn-danger:focus-visible { outline: 2px solid #ed4e3b; outline-offset: 2px; } .ds-btn-danger:active { opacity: .8; }"
+    },
+    {
+      "name": "Card",
+      "kind": "card",
+      "refersTo": "card",
+      "description": "Flat white plane with light lift; no border.",
+      "html": "<div class=\"ds-card\"><h2 class=\"ds-card-title\">Storage</h2><p class=\"ds-card-meta\">TeslaCam \u00b7 41.2 GB free</p></div>",
+      "css": ".ds-card { background: #fff; border-radius: 4px; padding: 24px; box-shadow: 0 1px 3px 0 rgb(0 0 0 / .1), 0 1px 2px -1px rgb(0 0 0 / .1); font-family: Inter, system-ui, sans-serif; } .ds-card-title { margin: 0 0 4px; font: 600 18px/28px Inter, system-ui, sans-serif; color: #171717; } .ds-card-meta { margin: 0; font: 500 12px/16px Inter, system-ui, sans-serif; color: #6a6c6f; }"
+    },
+    {
+      "name": "Text Input",
+      "kind": "input",
+      "refersTo": "input",
+      "description": "Full-width field; Signal Blue border on focus.",
+      "html": "<label class=\"ds-label\">AP SSID<input class=\"ds-input\" value=\"Argus\"></label>",
+      "css": ".ds-label { display: block; font: 500 12px/16px Inter, system-ui, sans-serif; color: #6a6c6f; } .ds-input { display: block; width: 100%; margin-top: 4px; box-sizing: border-box; background: #fff; color: #171717; font: 400 14px/20px Inter, system-ui, sans-serif; padding: 8px 12px; border: 1px solid #e0e0e0; border-radius: 4px; outline: none; } .ds-input:hover { border-color: #757575; } .ds-input:focus-visible { border-color: #005aff; box-shadow: 0 0 0 2px rgb(0 90 255 / .2); }"
+    },
+    {
+      "name": "Nav Item",
+      "kind": "nav",
+      "refersTo": "nav-item",
+      "description": "Sidebar link on charcoal; solid Signal Blue when active.",
+      "html": "<nav class=\"ds-nav\"><a class=\"ds-nav-item ds-nav-active\" href=\"#\"><svg viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M15 10l4.5-2.5v9L15 14M4 7h11v10H4z\"/></svg>Videos</a><a class=\"ds-nav-item\" href=\"#\"><svg viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"12\" cy=\"12\" r=\"3\"/><path d=\"M12 3v2M12 19v2M3 12h2M19 12h2\"/></svg>Settings</a></nav>",
+      "css": ".ds-nav { background: #2a2a2a; padding: 12px; width: 216px; } .ds-nav-item { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 4px; font: 500 14px/20px Inter, system-ui, sans-serif; color: #a2a3a5; text-decoration: none; transition: all 150ms; } .ds-nav-item svg { opacity: .6; } .ds-nav-item:hover { background: rgb(255 255 255 / .06); color: #fff; } .ds-nav-item:focus-visible { outline: 2px solid #2e78ff; outline-offset: 2px; } .ds-nav-active, .ds-nav-active:hover { background: #005aff; color: #fff; } .ds-nav-active svg { opacity: 1; }"
+    },
+    {
+      "name": "Status Tag",
+      "kind": "chip",
+      "refersTo": "badge-status",
+      "description": "Uppercase micro tag on a well chip.",
+      "html": "<span class=\"ds-tag\">Locked</span> <span class=\"ds-tag-ok\">Mounted</span>",
+      "css": ".ds-tag { display: inline-block; background: #f0f0f0; color: #6a6c6f; font: 600 10px/14px Inter, system-ui, sans-serif; text-transform: uppercase; letter-spacing: .025em; padding: 2px 6px; border-radius: 4px; } .ds-tag-ok { display: inline-block; background: rgb(37 203 85 / .12); color: #25cb55; font: 500 12px/16px Inter, system-ui, sans-serif; padding: 2px 6px; border-radius: 4px; }"
+    },
+    {
+      "name": "Telemetry HUD",
+      "kind": "custom",
+      "refersTo": "hud-readout",
+      "description": "Signature dark readout floating over dashcam footage.",
+      "html": "<div class=\"ds-hud\"><span class=\"ds-hud-speed\">47</span><span class=\"ds-hud-unit\">MPH</span></div>",
+      "css": ".ds-hud { display: inline-flex; flex-direction: column; align-items: center; padding: 12px 24px; background: rgb(10 10 10 / .8); border: 1px solid rgb(255 255 255 / .1); box-shadow: 0 12px 32px rgba(0,0,0,.35); font-family: Inter, system-ui, sans-serif; } .ds-hud-speed { font: 700 36px/1 Inter, system-ui, sans-serif; color: rgb(255 255 255 / .95); } .ds-hud-unit { margin-top: 4px; font: 600 11px/1 Inter, system-ui, sans-serif; letter-spacing: .05em; color: rgb(255 255 255 / .7); }"
+    }
   ],
   "narrative": {
     "northStar": "The Glovebox Console",
@@ -59,15 +218,35 @@
       "Phone-first: the sidebar collapses to a drawer below 1024px."
     ],
     "rules": [
-      { "name": "The One Signal Rule", "body": "Signal Blue is the only hue that means \"act here\" or \"you are here.\" If a second color starts doing that job, it's wrong.", "section": "colors" },
-      { "name": "The State-Only Rule", "body": "Green, amber, and red appear only when they report real device or request state. Never use them for decoration or categories.", "section": "colors" },
-      { "name": "The Sunlight Rule", "body": "Muted text stays at or above 4.5:1 on its card (#6a6c6f on white). Field labels and timestamps get read in direct sun, so no lighter grays.", "section": "colors" },
-      { "name": "The Weight-Not-Size Rule", "body": "Separate levels with weight (500, 600, 700) and ink tone before reaching for a larger size. The screen is a phone.", "section": "typography" },
-      { "name": "The Float-Earns-Shadow Rule", "body": "Only elements that sit above the page (toasts, alerts, drawers, the HUD) get more than `shadow-sm`.", "section": "elevation" }
+      {
+        "name": "The One Signal Rule",
+        "body": "Signal Blue is the only hue that means \"act here\" or \"you are here.\" If a second color starts doing that job, it's wrong.",
+        "section": "colors"
+      },
+      {
+        "name": "The State-Only Rule",
+        "body": "Green, amber, and red appear only when they report real device or request state. Never use them for decoration or categories.",
+        "section": "colors"
+      },
+      {
+        "name": "The Sunlight Rule",
+        "body": "Muted text stays at or above 4.5:1 on its card (#6a6c6f on white). Field labels and timestamps get read in direct sun, so no lighter grays.",
+        "section": "colors"
+      },
+      {
+        "name": "The Weight-Not-Size Rule",
+        "body": "Separate levels with weight (500, 600, 700) and ink tone before reaching for a larger size. The screen is a phone.",
+        "section": "typography"
+      },
+      {
+        "name": "The Float-Earns-Shadow Rule",
+        "body": "Only elements that sit above the page (toasts, alerts, drawers, the HUD) get more than `shadow-sm`.",
+        "section": "elevation"
+      }
     ],
     "dos": [
       "Do use Signal Blue (#005aff / #2e78ff) for the single most important action and the active location, and nowhere else.",
-      "Do reference color through the CSS variables (`var(--color-*)`) so light and dark themes stay in step.",
+      "Do use the shadcn primitives in `components/ui/` for standard controls, and the semantic color utilities (`bg-primary`, `text-muted-foreground`, `bg-success/12`, \u2026) so light and dark themes stay in step.",
       "Do keep corners at 4px for cards, buttons, inputs, and tags.",
       "Do keep muted text at or above 4.5:1 on its surface (#6a6c6f on white, #8a8b8d on graphite).",
       "Do give icon-only controls at least 10px padding around a 20px icon.",
@@ -78,6 +257,7 @@
       "Don't introduce a second accent hue, or use green, amber, or red for anything but real state.",
       "Don't add borders to cards; depth comes from tone and `shadow-sm`.",
       "Don't reach for more than `shadow-sm` on anything that doesn't float above the page.",
+      "Don't call `window.confirm()` or hand-roll a modal overlay; use `useConfirm()` or `Dialog`.",
       "Don't hardcode hex values in components when a token exists. The few existing ones in the HUD and map are exceptions, not precedent.",
       "Don't use Tesla logos, fonts, or trade dress.",
       "Don't load fonts, scripts, or images from a CDN at runtime."
