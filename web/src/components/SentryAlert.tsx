@@ -46,25 +46,25 @@ export default function SentryAlert() {
       {alerts.map((alert) => (
         <div
           key={keyOf(alert)}
-          className="flex items-start gap-3 rounded-lg bg-[var(--color-bg-card)] border border-[var(--color-border)] px-4 py-3 shadow-lg"
+          className="flex items-start gap-3 rounded-lg bg-card border border-border px-4 py-3 shadow-lg"
         >
-          <div className="mt-0.5 h-2 w-2 shrink-0 rounded-full bg-[var(--color-danger)]" />
+          <div className="mt-0.5 h-2 w-2 shrink-0 rounded-full bg-destructive" />
           <Link href="/videos/SentryClips" className="min-w-0">
-            <p className="text-sm font-semibold text-[var(--color-text-primary)]">New Sentry Event</p>
-            <p className="mt-0.5 text-xs text-[var(--color-text-muted)] truncate">{alert.event_name}</p>
-            <p className="text-xs text-[var(--color-text-muted)]">{alert.cameras} camera{alert.cameras !== 1 ? "s" : ""}</p>
+            <p className="text-sm font-semibold text-foreground">New Sentry Event</p>
+            <p className="mt-0.5 text-xs text-muted-foreground truncate">{alert.event_name}</p>
+            <p className="text-xs text-muted-foreground">{alert.cameras} camera{alert.cameras !== 1 ? "s" : ""}</p>
           </Link>
           <button
             onClick={() => setAlerts((prev) => prev.filter((a) => keyOf(a) !== keyOf(alert)))}
             aria-label="Dismiss"
-            className="ml-auto shrink-0 text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)]"
+            className="ml-auto shrink-0 text-muted-foreground hover:text-foreground"
           >
             ×
           </button>
         </div>
       ))}
       {disconnected && (
-        <p className="rounded-lg bg-[var(--color-bg-card)] border border-[var(--color-border)] px-4 py-2 text-xs text-[var(--color-text-muted)] shadow-lg">
+        <p className="rounded-lg bg-card border border-border px-4 py-2 text-xs text-muted-foreground shadow-lg">
           Sentry alerts disconnected — retrying
         </p>
       )}

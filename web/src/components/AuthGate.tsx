@@ -72,7 +72,7 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
 
   if (phase === "loading") {
     return (
-      <div className="flex h-screen w-full items-center justify-center text-[var(--color-text-muted)]">
+      <div className="flex h-screen w-full items-center justify-center text-muted-foreground">
         Loading…
       </div>
     );
@@ -81,31 +81,31 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
   const loginForm = (
     <form
           onSubmit={onSubmit}
-          className="w-full max-w-sm rounded-xl border border-[var(--color-border)] bg-[var(--color-bg-primary)] p-6 shadow-sm"
+          className="w-full max-w-sm rounded-xl border border-border bg-card p-6 shadow-sm"
         >
-          <h1 className="mb-1 text-xl font-semibold text-[var(--color-text-primary)]">Argus</h1>
-          <p className="mb-5 text-sm text-[var(--color-text-muted)]">Sign in to continue</p>
+          <h1 className="mb-1 text-xl font-semibold text-foreground">Argus</h1>
+          <p className="mb-5 text-sm text-muted-foreground">Sign in to continue</p>
 
           <label className="mb-3 block">
-            <span className="mb-1 block text-xs font-medium text-[var(--color-text-secondary)]">Username</span>
+            <span className="mb-1 block text-xs font-medium text-secondary-foreground">Username</span>
             <input
               type="text"
               autoComplete="username"
               value={username}
               onChange={(e) => setUsername(e.target.value)}
-              className="w-full rounded-md border border-[var(--color-border)] bg-[var(--color-bg-secondary)] px-3 py-2 text-sm text-[var(--color-text-primary)] outline-none focus:border-[var(--color-accent)]"
+              className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground outline-none focus:border-primary"
               autoFocus
             />
           </label>
 
           <label className="mb-4 block">
-            <span className="mb-1 block text-xs font-medium text-[var(--color-text-secondary)]">Password</span>
+            <span className="mb-1 block text-xs font-medium text-secondary-foreground">Password</span>
             <input
               type="password"
               autoComplete="current-password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="w-full rounded-md border border-[var(--color-border)] bg-[var(--color-bg-secondary)] px-3 py-2 text-sm text-[var(--color-text-primary)] outline-none focus:border-[var(--color-accent)]"
+              className="w-full rounded-md border border-border bg-background px-3 py-2 text-sm text-foreground outline-none focus:border-primary"
             />
           </label>
 
@@ -114,13 +114,13 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
           <button
             type="submit"
             disabled={submitting}
-            className="w-full rounded-md bg-[var(--color-accent)] px-3 py-2 text-sm font-medium text-white transition-opacity hover:opacity-90 disabled:opacity-50"
+            className="w-full rounded-md bg-primary px-3 py-2 text-sm font-medium text-white transition-opacity hover:opacity-90 disabled:opacity-50"
           >
             {submitting ? "Signing in…" : "Sign in"}
           </button>
 
           {usingDefault && (
-            <p className="mt-4 text-center text-xs text-[var(--color-text-muted)]">
+            <p className="mt-4 text-center text-xs text-muted-foreground">
               Default credentials are <code>admin</code> / <code>argus</code>. Change them in Settings.
             </p>
           )}

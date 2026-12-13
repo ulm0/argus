@@ -237,13 +237,13 @@ export default function MusicUploader({
           px-6 py-10 cursor-pointer transition-all duration-200
           ${
             isDragOver
-              ? "border-[var(--color-accent)] bg-[var(--color-accent-subtle)] scale-[1.01]"
-              : "border-[var(--color-border)] bg-[var(--color-bg-tertiary)] hover:border-[var(--color-text-muted)]"
+              ? "border-primary bg-primary/10 scale-[1.01]"
+              : "border-border bg-muted hover:border-muted-foreground"
           }
         `}
       >
         <svg
-          className={`h-10 w-10 transition-colors ${isDragOver ? "text-[var(--color-accent)]" : "text-[var(--color-text-muted)]"}`}
+          className={`h-10 w-10 transition-colors ${isDragOver ? "text-primary" : "text-muted-foreground"}`}
           fill="none"
           viewBox="0 0 24 24"
           stroke="currentColor"
@@ -256,10 +256,10 @@ export default function MusicUploader({
           />
         </svg>
         <div className="text-center">
-          <p className="text-sm font-medium text-[var(--color-text-primary)]">
+          <p className="text-sm font-medium text-foreground">
             Drop files or folders here
           </p>
-          <p className="mt-1 text-xs text-[var(--color-text-muted)]">
+          <p className="mt-1 text-xs text-muted-foreground">
             or click to browse &middot; audio files only &middot; Chunk size: {chunkSizeMB} MB
           </p>
         </div>
@@ -273,21 +273,21 @@ export default function MusicUploader({
 
       {/* Skipped files — named, so a missing track is visible rather than silent */}
       {skipped.length > 0 && (
-        <div className="rounded-sm border border-[var(--color-border)] bg-[var(--color-bg-tertiary)] px-4 py-3">
+        <div className="rounded-sm border border-border bg-muted px-4 py-3">
           <div className="flex items-start justify-between gap-3">
-            <p className="text-sm font-medium text-[var(--color-warning)]">
+            <p className="text-sm font-medium text-warning">
               Skipped {skipped.length} non-audio file{skipped.length !== 1 ? "s" : ""}
             </p>
             <button
               onClick={() => setSkipped([])}
-              className="shrink-0 text-xs font-medium text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)] transition-colors"
+              className="shrink-0 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors"
             >
               Dismiss
             </button>
           </div>
           <ul className="mt-1 space-y-0.5">
             {skipped.map((name) => (
-              <li key={name} className="truncate text-xs text-[var(--color-text-muted)]">
+              <li key={name} className="truncate text-xs text-muted-foreground">
                 {name}
               </li>
             ))}
@@ -301,7 +301,7 @@ export default function MusicUploader({
           {pendingCount > 0 && !isUploading && (
             <button
               onClick={startUpload}
-              className="rounded bg-[var(--color-accent)] px-4 py-2 text-sm font-medium text-white hover:bg-[var(--color-accent-hover)] transition-colors"
+              className="rounded bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-primary/90 transition-colors"
             >
               Upload {pendingCount} file{pendingCount !== 1 ? "s" : ""}
             </button>
@@ -309,7 +309,7 @@ export default function MusicUploader({
           {isUploading && (
             <button
               onClick={cancelUpload}
-              className="rounded bg-[var(--color-danger)] px-4 py-2 text-sm font-medium text-white hover:opacity-90 transition-colors"
+              className="rounded bg-destructive px-4 py-2 text-sm font-medium text-white hover:opacity-90 transition-colors"
             >
               Cancel
             </button>
@@ -317,7 +317,7 @@ export default function MusicUploader({
           {completedCount > 0 && (
             <button
               onClick={clearCompleted}
-              className="rounded border border-[var(--color-border)] px-4 py-2 text-sm font-medium text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-tertiary)] transition-colors"
+              className="rounded border border-border px-4 py-2 text-sm font-medium text-secondary-foreground hover:bg-muted transition-colors"
             >
               Clear completed
             </button>
@@ -327,27 +327,27 @@ export default function MusicUploader({
 
       {/* File queue */}
       {queue.length > 0 && (
-        <ul className="divide-y divide-[var(--color-border-light)] rounded-sm border border-[var(--color-border)] overflow-hidden">
+        <ul className="divide-y divide-muted rounded-sm border border-border overflow-hidden">
           {queue.map((item) => (
             <li
               key={item.id}
-              className="flex items-center gap-3 px-4 py-3 bg-[var(--color-bg-card)]"
+              className="flex items-center gap-3 px-4 py-3 bg-card"
             >
               <StatusIcon status={item.status} />
               <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-medium text-[var(--color-text-primary)]">
+                <p className="truncate text-sm font-medium text-foreground">
                   {item.relativePath}
                 </p>
-                <p className="text-xs text-[var(--color-text-muted)]">
+                <p className="text-xs text-muted-foreground">
                   {formatBytes(item.file.size)}
                   {item.error && (
-                    <span className="ml-2 text-[var(--color-danger)]">{item.error}</span>
+                    <span className="ml-2 text-destructive">{item.error}</span>
                   )}
                 </p>
                 {item.status === "uploading" && (
-                  <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-[var(--color-bg-tertiary)]">
+                  <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-muted">
                     <div
-                      className="h-full rounded-full bg-[var(--color-accent)] transition-all duration-300"
+                      className="h-full rounded-full bg-primary transition-all duration-300"
                       style={{ width: `${item.progress}%` }}
                     />
                   </div>
@@ -356,7 +356,7 @@ export default function MusicUploader({
               {item.status !== "uploading" && (
                 <button
                   onClick={() => removeItem(item.id)}
-                  className="shrink-0 rounded p-1 text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)] transition-colors"
+                  className="shrink-0 rounded p-1 text-muted-foreground hover:text-foreground transition-colors"
                   aria-label="Remove"
                 >
                   <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -376,14 +376,14 @@ function StatusIcon({ status }: { status: FileStatus }) {
   switch (status) {
     case "pending":
       return (
-        <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[var(--color-bg-tertiary)]">
-          <span className="h-2 w-2 rounded-full bg-[var(--color-text-muted)]" />
+        <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-muted">
+          <span className="h-2 w-2 rounded-full bg-muted-foreground" />
         </span>
       );
     case "uploading":
       return (
         <span className="flex h-6 w-6 shrink-0 items-center justify-center">
-          <svg className="h-5 w-5 animate-spin text-[var(--color-accent)]" viewBox="0 0 24 24" fill="none">
+          <svg className="h-5 w-5 animate-spin text-primary" viewBox="0 0 24 24" fill="none">
             <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
             <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
           </svg>
@@ -391,16 +391,16 @@ function StatusIcon({ status }: { status: FileStatus }) {
       );
     case "complete":
       return (
-        <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[var(--color-success-bg)]">
-          <svg className="h-3.5 w-3.5 text-[var(--color-success)]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
+        <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-success/12">
+          <svg className="h-3.5 w-3.5 text-success" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
             <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
           </svg>
         </span>
       );
     case "error":
       return (
-        <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[var(--color-danger-bg)]">
-          <svg className="h-3.5 w-3.5 text-[var(--color-danger)]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
+        <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-destructive/12">
+          <svg className="h-3.5 w-3.5 text-destructive" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
             <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
           </svg>
         </span>

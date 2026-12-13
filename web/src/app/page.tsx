@@ -22,13 +22,13 @@ function fmt(bytes: number): string {
 }
 
 const HEALTH_COLOR: Record<string, string> = {
-  healthy: "text-[var(--color-success)] bg-[var(--color-success-bg)]",
-  caution: "text-[var(--color-warning)] bg-[var(--color-warning-bg)]",
-  warning: "text-[var(--color-warning)] bg-[var(--color-warning-bg)]",
-  critical: "text-[var(--color-danger)] bg-[var(--color-danger-bg)]",
+  healthy: "text-success bg-success/12",
+  caution: "text-warning bg-warning/12",
+  warning: "text-warning bg-warning/12",
+  critical: "text-destructive bg-destructive/12",
 };
 
-const cardCls = "rounded bg-[var(--color-bg-card)] p-5 shadow-sm";
+const cardCls = "rounded bg-card p-5 shadow-sm";
 
 export default function HomePage() {
   const [analytics, setAnalytics] = useState<CompleteAnalytics | null>(null);
@@ -118,7 +118,7 @@ export default function HomePage() {
   if (loading) {
     return (
       <div className="flex min-h-full items-center justify-center">
-        <div className="h-8 w-8 animate-spin rounded-full border-4 border-[var(--color-border)] border-t-[var(--color-accent)]" />
+        <div className="h-8 w-8 animate-spin rounded-full border-4 border-border border-t-primary" />
       </div>
     );
   }
@@ -131,14 +131,14 @@ export default function HomePage() {
   return (
     <div className="w-full space-y-6 p-6 lg:p-8">
       {unreachable && (
-        <div className="flex items-center justify-between gap-3 rounded border-l-2 border-[var(--color-warning)] bg-[var(--color-warning-bg)] px-4 py-3">
-          <p className="text-xs font-semibold text-[var(--color-warning)]">
+        <div className="flex items-center justify-between gap-3 rounded border-l-2 border-warning bg-warning/12 px-4 py-3">
+          <p className="text-xs font-semibold text-warning">
             Device unreachable
             {lastSuccess && ` — showing data from ${new Date(lastSuccess).toLocaleTimeString()}`}
           </p>
           <button
             onClick={load}
-            className="shrink-0 rounded border border-[var(--color-warning)] px-3 py-1.5 text-xs font-semibold text-[var(--color-warning)]"
+            className="shrink-0 rounded border border-warning px-3 py-1.5 text-xs font-semibold text-warning"
           >
             Retry
           </button>
@@ -146,9 +146,9 @@ export default function HomePage() {
       )}
 
       <div>
-        <h1 className="text-2xl font-bold text-[var(--color-text-primary)]">Overview</h1>
+        <h1 className="text-2xl font-bold text-foreground">Overview</h1>
         {lastSuccess && (
-          <p className="mt-1 text-xs text-[var(--color-text-muted)]">
+          <p className="mt-1 text-xs text-muted-foreground">
             Updated {new Date(lastSuccess).toLocaleTimeString()}
           </p>
         )}
@@ -156,13 +156,13 @@ export default function HomePage() {
 
       {/* Health alerts — first, not three phone-screens down */}
       {health?.alerts && health.alerts.length > 0 && (
-        <div className={`${cardCls} border-l-2 border-[var(--color-warning)]`}>
-          <h2 className="mb-3 text-sm font-semibold text-[var(--color-text-primary)]">
+        <div className={`${cardCls} border-l-2 border-warning`}>
+          <h2 className="mb-3 text-sm font-semibold text-foreground">
             Health Alerts
           </h2>
           <ul className="space-y-1.5">
             {health.alerts.map((alert, i) => (
-              <li key={i} className="text-xs text-[var(--color-text-secondary)]">
+              <li key={i} className="text-xs text-secondary-foreground">
                 · {alert}
               </li>
             ))}
@@ -174,10 +174,10 @@ export default function HomePage() {
       <div className={`xl:hidden ${cardCls}`}>
         <div className="flex items-center justify-between">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-[var(--color-text-muted)]">
+            <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
               USB Mode
             </p>
-            <p className="mt-0.5 text-sm font-semibold text-[var(--color-text-primary)]">
+            <p className="mt-0.5 text-sm font-semibold text-foreground">
               {status?.mode_label ?? "—"}
             </p>
           </div>
@@ -190,9 +190,9 @@ export default function HomePage() {
                 className={`rounded px-4 py-2 text-xs font-semibold capitalize transition-all disabled:opacity-60 ${
                   status?.mode === m
                     ? m === "present"
-                      ? "bg-[var(--color-success)] text-white"
-                      : "bg-[var(--color-warning)] text-white"
-                    : "border border-[var(--color-border)] text-[var(--color-text-secondary)] hover:border-[var(--color-accent)] hover:text-[var(--color-accent-text)]"
+                      ? "bg-success text-white"
+                      : "bg-warning text-white"
+                    : "border border-border text-secondary-foreground hover:border-primary hover:text-link"
                 }`}
               >
                 {m}
@@ -200,13 +200,13 @@ export default function HomePage() {
             ))}
           </div>
         </div>
-        <p className="mt-2 text-[10px] text-[var(--color-text-muted)]">
+        <p className="mt-2 text-[10px] text-muted-foreground">
           Present: car records · Edit: manage files
         </p>
 
         {/* Connectivity: an unbound gadget with mode=present is the difference
             between "recording" and "the car cannot see the drive". */}
-        <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-[var(--color-border-light)] pt-3">
+        <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-muted pt-3">
           <StatusBadge
             active={!!apStatus?.active}
             activeLabel={`AP: ${apStatus?.ssid || "on"}`}
@@ -227,8 +227,8 @@ export default function HomePage() {
           />
         </div>
 
-        <div className="mt-4 border-t border-[var(--color-border-light)] pt-3">
-          <span className="text-xs font-medium tracking-wider text-[var(--color-text-muted)]">
+        <div className="mt-4 border-t border-muted pt-3">
+          <span className="text-xs font-medium tracking-wider text-muted-foreground">
             Power
           </span>
           <PowerControls />
@@ -239,7 +239,7 @@ export default function HomePage() {
       {analytics?.partition_usage && analytics.partition_usage.length > 0 && (
         <div className={cardCls}>
           <div className="mb-4 flex items-center justify-between">
-            <h2 className="text-sm font-semibold text-[var(--color-text-primary)]">Storage</h2>
+            <h2 className="text-sm font-semibold text-foreground">Storage</h2>
             {health && (
               <span className={`rounded px-2 py-0.5 text-[10px] font-semibold capitalize ${HEALTH_COLOR[health.status]}`}>
                 {health.status}
@@ -250,24 +250,24 @@ export default function HomePage() {
             {analytics.partition_usage.map((p) => (
               <div key={p.name}>
                 <div className="mb-1.5 flex items-center justify-between text-xs">
-                  <span className="font-medium text-[var(--color-text-primary)]">{p.label}</span>
-                  <span className="tabular-nums text-[var(--color-text-muted)]">
+                  <span className="font-medium text-foreground">{p.label}</span>
+                  <span className="tabular-nums text-muted-foreground">
                     {fmt(p.used_bytes)} / {fmt(p.total_bytes)}
                   </span>
                 </div>
-                <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--color-bg-tertiary)]">
+                <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
                   <div
                     className={`h-full rounded-full transition-all ${
                       p.percent_used > 90
-                        ? "bg-[var(--color-danger)]"
+                        ? "bg-destructive"
                         : p.percent_used > 75
-                          ? "bg-[var(--color-warning)]"
-                          : "bg-[var(--color-accent)]"
+                          ? "bg-warning"
+                          : "bg-primary"
                     }`}
                     style={{ width: `${Math.min(100, p.percent_used)}%` }}
                   />
                 </div>
-                <p className="mt-0.5 text-right text-[10px] tabular-nums text-[var(--color-text-muted)]">
+                <p className="mt-0.5 text-right text-[10px] tabular-nums text-muted-foreground">
                   {p.percent_used.toFixed(0)}% · {fmt(p.free_bytes)} free
                 </p>
               </div>
@@ -280,12 +280,12 @@ export default function HomePage() {
       <div className="grid gap-6 sm:grid-cols-2">
         {analytics?.video_statistics && analytics.video_statistics.length > 0 && (
           <div className={cardCls}>
-            <h2 className="mb-4 text-sm font-semibold text-[var(--color-text-primary)]">Clips</h2>
-            <div className="divide-y divide-[var(--color-border-light)]">
+            <h2 className="mb-4 text-sm font-semibold text-foreground">Clips</h2>
+            <div className="divide-y divide-muted">
               {analytics.video_statistics.map((s) => (
                 <div key={s.folder} className="flex items-center justify-between py-2 text-xs">
-                  <span className="text-[var(--color-text-secondary)]">{s.folder}</span>
-                  <span className="tabular-nums text-[var(--color-text-muted)]">
+                  <span className="text-secondary-foreground">{s.folder}</span>
+                  <span className="tabular-nums text-muted-foreground">
                     {s.count} clip{s.count !== 1 ? "s" : ""} · {fmt(s.size_bytes)}
                   </span>
                 </div>
@@ -296,7 +296,7 @@ export default function HomePage() {
 
         {metrics && (
           <div className={cardCls}>
-            <h2 className="mb-4 text-sm font-semibold text-[var(--color-text-primary)]">System</h2>
+            <h2 className="mb-4 text-sm font-semibold text-foreground">System</h2>
             <div className="space-y-4">
               <UsageBar
                 label="CPU"
@@ -310,8 +310,8 @@ export default function HomePage() {
               />
               {metrics.power.watts != null && (
                 <div className="flex items-center justify-between text-xs">
-                  <span className="text-[var(--color-text-secondary)]">Power</span>
-                  <span className="tabular-nums text-[var(--color-text-muted)]">
+                  <span className="text-secondary-foreground">Power</span>
+                  <span className="tabular-nums text-muted-foreground">
                     {metrics.power.watts.toFixed(1)} W
                   </span>
                 </div>
@@ -336,21 +336,21 @@ function UsageBar({
   return (
     <div>
       <div className="mb-1 flex items-center justify-between text-xs">
-        <span className="text-[var(--color-text-secondary)]">{label}</span>
-        <span className="tabular-nums text-[var(--color-text-muted)]">
+        <span className="text-secondary-foreground">{label}</span>
+        <span className="tabular-nums text-muted-foreground">
           {suffix ?? `${pct.toFixed(0)}%`}
         </span>
       </div>
-      <div className="h-1.5 w-full overflow-hidden rounded-full bg-[var(--color-bg-tertiary)]">
+      <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
         {/* Same 90/75 thresholds as the storage bars above — two bars on one page
             disagreeing on "red" is worse than either threshold being wrong. */}
         <div
           className={`h-full rounded-full transition-all ${
             pct > 90
-              ? "bg-[var(--color-danger)]"
+              ? "bg-destructive"
               : pct > 75
-                ? "bg-[var(--color-warning)]"
-                : "bg-[var(--color-accent)]"
+                ? "bg-warning"
+                : "bg-primary"
           }`}
           style={{ width: `${Math.min(100, pct)}%` }}
         />

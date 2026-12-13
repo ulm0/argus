@@ -4,7 +4,7 @@ import { useState } from "react";
 import * as api from "@/lib/api";
 
 const btnCls =
-  "flex-1 rounded border border-[var(--color-border)] bg-[var(--color-bg-card)] px-3 py-2 text-xs font-semibold text-[var(--color-text-secondary)] transition-all disabled:opacity-50";
+  "flex-1 rounded border border-border bg-card px-3 py-2 text-xs font-semibold text-secondary-foreground transition-all disabled:opacity-50";
 
 // PowerControls is rendered both in SystemPanel (xl and up) and in the dashboard's
 // xl:hidden card, so a phone can sign out and reboot a wedged gadget without
@@ -44,21 +44,21 @@ export default function PowerControls() {
         <button
           onClick={() => handlePower("reboot")}
           disabled={powerAction !== null}
-          className={`${btnCls} hover:border-[var(--color-warning)] hover:text-[var(--color-warning)]`}
+          className={`${btnCls} hover:border-warning hover:text-warning`}
         >
           {powerAction === "reboot" ? "Rebooting..." : "Restart"}
         </button>
         <button
           onClick={() => handlePower("poweroff")}
           disabled={powerAction !== null}
-          className={`${btnCls} hover:border-[var(--color-danger)] hover:text-[var(--color-danger)]`}
+          className={`${btnCls} hover:border-destructive hover:text-destructive`}
         >
           {powerAction === "poweroff" ? "Shutting down..." : "Shut down"}
         </button>
       </div>
       <button
         onClick={handleLogout}
-        className={`${btnCls} mt-2 w-full hover:border-[var(--color-text-primary)] hover:text-[var(--color-text-primary)]`}
+        className={`${btnCls} mt-2 w-full hover:border-foreground hover:text-foreground`}
       >
         Sign out
       </button>

@@ -17,15 +17,15 @@ import type {
 
 function ModeBadge({ mode, label }: { mode: ModeToken; label: string }) {
   const styles: Record<ModeToken, string> = {
-    present: "bg-[var(--color-success-bg)] text-[var(--color-success)]",
-    edit: "bg-[var(--color-warning-bg)] text-[var(--color-warning)]",
-    unknown: "bg-[var(--color-bg-tertiary)] text-[var(--color-text-secondary)]",
+    present: "bg-success/12 text-success",
+    edit: "bg-warning/12 text-warning",
+    unknown: "bg-muted text-secondary-foreground",
   };
 
   const dot: Record<ModeToken, string> = {
-    present: "bg-[var(--color-success)]",
-    edit: "bg-[var(--color-warning)]",
-    unknown: "bg-[var(--color-text-muted)]",
+    present: "bg-success",
+    edit: "bg-warning",
+    unknown: "bg-muted-foreground",
   };
 
   return (
@@ -47,19 +47,19 @@ export function SignalStrength({ rssi }: { rssi: number }) {
   let color: string;
   if (rssi >= -55) {
     bars = 4;
-    color = "var(--color-success)";
+    color = "var(--success)";
   } else if (rssi >= -65) {
     bars = 3;
-    color = "var(--color-success)";
+    color = "var(--success)";
   } else if (rssi >= -75) {
     bars = 2;
-    color = "var(--color-warning)";
+    color = "var(--warning)";
   } else if (rssi >= -85) {
     bars = 1;
-    color = "var(--color-danger)";
+    color = "var(--destructive)";
   } else {
     bars = 0;
-    color = "var(--color-danger)";
+    color = "var(--destructive)";
   }
 
   return (
@@ -71,12 +71,12 @@ export function SignalStrength({ rssi }: { rssi: number }) {
             className="w-1 rounded-full"
             style={{
               height: `${step * 2.5 + 3}px`,
-              backgroundColor: step <= bars ? color : "var(--color-border)",
+              backgroundColor: step <= bars ? color : "var(--border)",
             }}
           />
         ))}
       </div>
-      <span className="text-[10px] tabular-nums text-[var(--color-text-muted)]">{rssi} dBm</span>
+      <span className="text-[10px] tabular-nums text-muted-foreground">{rssi} dBm</span>
     </div>
   );
 }
@@ -86,11 +86,11 @@ export function StatusBadge({ active, activeLabel, inactiveLabel }: { active: bo
     <span
       className={`inline-flex items-center gap-1 rounded px-2 py-0.5 text-[10px] font-semibold ${
         active
-          ? "bg-[var(--color-success-bg)] text-[var(--color-success)]"
-          : "bg-[var(--color-bg-tertiary)] text-[var(--color-text-muted)]"
+          ? "bg-success/12 text-success"
+          : "bg-muted text-muted-foreground"
       }`}
     >
-      <span className={`h-1 w-1 rounded-full ${active ? "bg-[var(--color-success)]" : "bg-[var(--color-text-muted)]"}`} />
+      <span className={`h-1 w-1 rounded-full ${active ? "bg-success" : "bg-muted-foreground"}`} />
       {active ? activeLabel : inactiveLabel}
     </span>
   );
@@ -181,23 +181,23 @@ export default function SystemPanel() {
   };
 
   return (
-    <aside className="hidden w-72 shrink-0 overflow-y-auto border-l border-[var(--color-border)] bg-[var(--color-bg-primary)] xl:block">
+    <aside className="hidden w-72 shrink-0 overflow-y-auto border-l border-border bg-card xl:block">
       <div className="p-5">
         <div className="flex items-center justify-between">
-          <h2 className="text-xs font-semibold tracking-wider text-[var(--color-text-muted)]">
+          <h2 className="text-xs font-semibold tracking-wider text-muted-foreground">
             System Status
           </h2>
           {failedPolls >= 2 && (
-            <span className="rounded bg-[var(--color-warning-bg)] px-2 py-0.5 text-[10px] font-semibold text-[var(--color-warning)]">
+            <span className="rounded bg-warning/12 px-2 py-0.5 text-[10px] font-semibold text-warning">
               Data stale
             </span>
           )}
         </div>
 
         {/* Mode */}
-        <div className="mt-5 rounded bg-[var(--color-bg-card-nested)] p-4">
+        <div className="mt-5 rounded bg-muted p-4">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium tracking-wider text-[var(--color-text-muted)]">
+            <span className="text-xs font-medium tracking-wider text-muted-foreground">
               USB Mode
             </span>
             {status && <ModeBadge mode={status.mode} label={status.mode_label} />}
@@ -208,8 +208,8 @@ export default function SystemPanel() {
               disabled={switching || status?.mode === "present"}
               className={`flex-1 rounded px-3 py-2 text-xs font-semibold transition-all ${
                 status?.mode === "present"
-                  ? "bg-[var(--color-success)] text-white"
-                  : "border border-[var(--color-border)] bg-[var(--color-bg-card)] text-[var(--color-text-secondary)] hover:border-[var(--color-accent)] hover:text-[var(--color-accent-text)]"
+                  ? "bg-success text-white"
+                  : "border border-border bg-card text-secondary-foreground hover:border-primary hover:text-link"
               }`}
             >
               {switching ? "..." : "Present"}
@@ -219,34 +219,34 @@ export default function SystemPanel() {
               disabled={switching || status?.mode === "edit"}
               className={`flex-1 rounded px-3 py-2 text-xs font-semibold transition-all ${
                 status?.mode === "edit"
-                  ? "bg-[var(--color-warning)] text-white"
-                  : "border border-[var(--color-border)] bg-[var(--color-bg-card)] text-[var(--color-text-secondary)] hover:border-[var(--color-accent)] hover:text-[var(--color-accent-text)]"
+                  ? "bg-warning text-white"
+                  : "border border-border bg-card text-secondary-foreground hover:border-primary hover:text-link"
               }`}
             >
               {switching ? "..." : "Edit"}
             </button>
           </div>
-          <p className="mt-2 text-[10px] text-[var(--color-text-muted)]">
+          <p className="mt-2 text-[10px] text-muted-foreground">
             Present: car records · Edit: manage files
           </p>
         </div>
 
         {/* Hostname */}
         {status?.hostname && (
-          <div className="mt-4 rounded bg-[var(--color-bg-card-nested)] p-4">
-            <span className="text-xs font-medium tracking-wider text-[var(--color-text-muted)]">
+          <div className="mt-4 rounded bg-muted p-4">
+            <span className="text-xs font-medium tracking-wider text-muted-foreground">
               Hostname
             </span>
-            <p className="mt-1 text-sm font-semibold text-[var(--color-text-primary)]">
+            <p className="mt-1 text-sm font-semibold text-foreground">
               {status.hostname}
             </p>
           </div>
         )}
 
         {/* AP Status */}
-        <div className="mt-4 rounded bg-[var(--color-bg-card-nested)] p-4">
+        <div className="mt-4 rounded bg-muted p-4">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium tracking-wider text-[var(--color-text-muted)]">
+            <span className="text-xs font-medium tracking-wider text-muted-foreground">
               Access Point
             </span>
             <StatusBadge active={!!apStatus?.active} activeLabel="Active" inactiveLabel="Inactive" />
@@ -254,12 +254,12 @@ export default function SystemPanel() {
           {apStatus?.active && (
             <div className="mt-2 space-y-1">
               {apStatus.ssid && (
-                <p className="text-xs text-[var(--color-text-secondary)]">
-                  SSID: <span className="font-medium text-[var(--color-text-primary)]">{apStatus.ssid}</span>
+                <p className="text-xs text-secondary-foreground">
+                  SSID: <span className="font-medium text-foreground">{apStatus.ssid}</span>
                 </p>
               )}
               {apStatus.client_count > 0 && (
-                <p className="text-xs text-[var(--color-text-secondary)]">
+                <p className="text-xs text-secondary-foreground">
                   {apStatus.client_count} client{apStatus.client_count > 1 ? "s" : ""} connected
                 </p>
               )}
@@ -268,9 +268,9 @@ export default function SystemPanel() {
         </div>
 
         {/* WiFi Status */}
-        <div className="mt-4 rounded bg-[var(--color-bg-card-nested)] p-4">
+        <div className="mt-4 rounded bg-muted p-4">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium tracking-wider text-[var(--color-text-muted)]">
+            <span className="text-xs font-medium tracking-wider text-muted-foreground">
               WiFi
             </span>
             <StatusBadge active={!!wifiStatus?.connection?.connected} activeLabel="Connected" inactiveLabel="Disconnected" />
@@ -278,12 +278,12 @@ export default function SystemPanel() {
           {wifiStatus?.connection?.connected && (
             <div className="mt-2 space-y-1">
               {wifiStatus.connection.ssid && (
-                <p className="text-xs text-[var(--color-text-secondary)]">
-                  <span className="font-medium text-[var(--color-text-primary)]">{wifiStatus.connection.ssid}</span>
+                <p className="text-xs text-secondary-foreground">
+                  <span className="font-medium text-foreground">{wifiStatus.connection.ssid}</span>
                 </p>
               )}
               {wifiStatus.connection.ip && (
-                <p className="font-mono text-[10px] text-[var(--color-text-muted)]">{wifiStatus.connection.ip}</p>
+                <p className="font-mono text-[10px] text-muted-foreground">{wifiStatus.connection.ip}</p>
               )}
               {wifiStatus.connection.signal != null && (
                 <SignalStrength rssi={wifiStatus.connection.signal} />
@@ -294,9 +294,9 @@ export default function SystemPanel() {
 
         {/* Gadget State */}
         {gadget && (
-          <div className="mt-4 rounded bg-[var(--color-bg-card-nested)] p-4">
+          <div className="mt-4 rounded bg-muted p-4">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-medium tracking-wider text-[var(--color-text-muted)]">
+              <span className="text-xs font-medium tracking-wider text-muted-foreground">
                 USB Gadget
               </span>
               <StatusBadge active={gadget.gadget_present} activeLabel="Bound" inactiveLabel="Unbound" />
@@ -306,15 +306,15 @@ export default function SystemPanel() {
 
         {/* Telegram */}
         {telegram?.bot_configured && (
-          <div className="mt-4 rounded bg-[var(--color-bg-card-nested)] p-4">
+          <div className="mt-4 rounded bg-muted p-4">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-medium tracking-wider text-[var(--color-text-muted)]">
+              <span className="text-xs font-medium tracking-wider text-muted-foreground">
                 Telegram
               </span>
               <StatusBadge active={telegram.online} activeLabel="Online" inactiveLabel="Offline" />
             </div>
             {telegram.queue_size > 0 && (
-              <p className="mt-2 text-xs text-[var(--color-text-secondary)]">
+              <p className="mt-2 text-xs text-secondary-foreground">
                 {telegram.queue_size} queued event{telegram.queue_size > 1 ? "s" : ""}
               </p>
             )}
@@ -322,9 +322,9 @@ export default function SystemPanel() {
         )}
 
         {/* Samba */}
-        <div className="mt-4 rounded bg-[var(--color-bg-card-nested)] p-4">
+        <div className="mt-4 rounded bg-muted p-4">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-medium tracking-wider text-[var(--color-text-muted)]">
+            <span className="text-xs font-medium tracking-wider text-muted-foreground">
               Samba
             </span>
             {samba && !samba.enabled ? (
@@ -334,15 +334,15 @@ export default function SystemPanel() {
             )}
           </div>
           {samba && samba.enabled && (
-            <p className="mt-2 text-xs text-[var(--color-text-secondary)]">
+            <p className="mt-2 text-xs text-secondary-foreground">
               {samba.shares.length} share{samba.shares.length !== 1 ? "s" : ""}
             </p>
           )}
         </div>
 
         {/* Power */}
-        <div className="mt-4 rounded bg-[var(--color-bg-card-nested)] p-4">
-          <span className="text-xs font-medium tracking-wider text-[var(--color-text-muted)]">
+        <div className="mt-4 rounded bg-muted p-4">
+          <span className="text-xs font-medium tracking-wider text-muted-foreground">
             Power
           </span>
           <PowerControls />

@@ -1,67 +1,135 @@
 @import "tailwindcss";
+@import "tw-animate-css";
+@import "shadcn/tailwind.css";
 
+@custom-variant dark (&:is(.dark *));
+
+/* shadcn/ui semantic tokens, carrying the Argus "Glovebox Console" palette
+   (see DESIGN.md). One accent (Signal Blue = primary); success, warning and
+   destructive only report real state. */
 :root {
-  --color-bg-primary: #ffffff;
-  --color-bg-secondary: #fafafa;
-  --color-bg-tertiary: #f0f0f0;
-  --color-bg-sidebar: #2a2a2a;
-  --color-sidebar-muted: #a2a3a5;
-  --color-bg-card: #ffffff;
-  --color-bg-card-nested: #f0f0f0;
-  --color-text-primary: #171717;
-  --color-text-secondary: #757575;
+  --background: #fafafa;
+  --foreground: #171717;
+  --card: #ffffff;
+  --card-foreground: #171717;
+  --popover: #ffffff;
+  --popover-foreground: #171717;
+  --primary: #005aff;
+  --primary-foreground: #ffffff;
+  --secondary: #f0f0f0;
+  --secondary-foreground: #757575;
+  --muted: #f0f0f0;
   /* 4.5:1 on the white card background — muted carries every field label and
      timestamp, and bright sunlight is exactly when it gets read. */
-  --color-text-muted: #6a6c6f;
-  --color-border: #e0e0e0;
-  --color-border-light: #f0f0f0;
-  --color-accent: #005aff;
-  --color-accent-hover: #2e78ff;
-  --color-accent-subtle: rgba(0, 90, 255, 0.08);
-  --color-accent-text: #005aff;
-  --color-success: #25cb55;
-  --color-success-bg: rgba(37, 203, 85, 0.12);
-  --color-warning: #ffbd0a;
-  --color-warning-bg: rgba(255, 189, 10, 0.12);
-  --color-danger: #ed4e3b;
-  --color-danger-bg: rgba(237, 78, 59, 0.12);
+  --muted-foreground: #6a6c6f;
+  --accent: #f0f0f0;
+  --accent-foreground: #171717;
+  --destructive: #ed4e3b;
+  --success: #25cb55;
+  --warning: #ffbd0a;
+  /* Signal Blue used as text (links, inline actions). */
+  --link: #005aff;
+  --border: #e0e0e0;
+  --input: #e0e0e0;
+  --ring: #005aff;
+  --radius: 0.25rem;
+  /* The sidebar is charcoal in both themes. */
+  --sidebar: #2a2a2a;
+  --sidebar-foreground: #a2a3a5;
+  --sidebar-primary: #005aff;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: rgba(255, 255, 255, 0.06);
+  --sidebar-accent-foreground: #ffffff;
+  --sidebar-border: rgba(255, 255, 255, 0.1);
+  --sidebar-ring: #2e78ff;
   --sidebar-width: 240px;
   --panel-width: 288px;
 }
 
 .dark {
-  --color-bg-primary: #171717;
-  --color-bg-secondary: #1a1a1a;
-  --color-bg-tertiary: #2a2a2a;
-  --color-bg-sidebar: #2a2a2a;
-  --color-sidebar-muted: #a2a3a5;
-  --color-bg-card: #242424;
-  --color-bg-card-nested: #2a2a2a;
-  --color-text-primary: #f0f0f0;
-  --color-text-secondary: #a2a3a5;
-  --color-text-muted: #8a8b8d;
-  --color-border: #414141;
-  --color-border-light: #2a2a2a;
-  --color-accent: #2e78ff;
-  --color-accent-hover: #a8c3f4;
-  --color-accent-subtle: rgba(46, 120, 255, 0.12);
-  --color-accent-text: #a8c3f4;
-  --color-success: #25cb55;
-  --color-success-bg: rgba(37, 203, 85, 0.15);
-  --color-warning: #ffbd0a;
-  --color-warning-bg: rgba(255, 189, 10, 0.15);
-  --color-danger: #ed4e3b;
-  --color-danger-bg: rgba(237, 78, 59, 0.15);
+  --background: #1a1a1a;
+  --foreground: #f0f0f0;
+  --card: #242424;
+  --card-foreground: #f0f0f0;
+  --popover: #242424;
+  --popover-foreground: #f0f0f0;
+  --primary: #2e78ff;
+  --primary-foreground: #ffffff;
+  --secondary: #2a2a2a;
+  --secondary-foreground: #a2a3a5;
+  --muted: #2a2a2a;
+  --muted-foreground: #8a8b8d;
+  --accent: #2a2a2a;
+  --accent-foreground: #f0f0f0;
+  --destructive: #ed4e3b;
+  --success: #25cb55;
+  --warning: #ffbd0a;
+  --link: #a8c3f4;
+  --border: #414141;
+  --input: #414141;
+  --ring: #2e78ff;
 }
 
 @theme inline {
-  --color-background: var(--color-bg-primary);
-  --color-foreground: var(--color-text-primary);
-  --font-sans: var(--font-inter);
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-heading: var(--font-sans);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-success: var(--success);
+  --color-warning: var(--warning);
+  --color-link: var(--link);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+  /* Tight, consistent corners: 4px everywhere a shadcn component asks for
+     sm/md/lg; larger steps exist only for the rare exception. */
+  --radius-sm: var(--radius);
+  --radius-md: var(--radius);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.5);
+  --radius-2xl: calc(var(--radius) * 2);
+  --radius-3xl: calc(var(--radius) * 3);
+  --radius-4xl: calc(var(--radius) * 4);
 }
 
-html {
-  scroll-behavior: smooth;
+@layer base {
+  * {
+    @apply border-border outline-ring/50;
+  }
+  html {
+    @apply font-sans;
+    scroll-behavior: smooth;
+  }
+  body {
+    @apply bg-background text-foreground;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+  button:not(:disabled),
+  [role="button"]:not(:disabled) {
+    cursor: pointer;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -83,13 +151,8 @@ html {
   }
 }
 
-body {
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
-}
-
 ::selection {
-  background-color: var(--color-accent);
+  background-color: var(--primary);
   color: white;
 }
 
@@ -103,10 +166,10 @@ body {
 }
 
 ::-webkit-scrollbar-thumb {
-  background: var(--color-border);
+  background: var(--border);
   border-radius: 3px;
 }
 
 ::-webkit-scrollbar-thumb:hover {
-  background: var(--color-text-muted);
+  background: var(--muted-foreground);
 }

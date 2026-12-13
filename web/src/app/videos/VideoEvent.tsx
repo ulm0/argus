@@ -71,10 +71,10 @@ export default function VideoEventPage({ folder, event }: Props) {
   if (deleted) {
     return (
       <div className="flex min-h-full flex-col items-center justify-center gap-4 p-8">
-        <p className="text-[var(--color-text-secondary)]">Event deleted.</p>
+        <p className="text-secondary-foreground">Event deleted.</p>
         <a
           href="/videos"
-          className="rounded-sm bg-[var(--color-accent)] px-4 py-2 text-sm font-medium text-white hover:opacity-90"
+          className="rounded-sm bg-primary px-4 py-2 text-sm font-medium text-white hover:opacity-90"
         >
           Back to Videos
         </a>
@@ -85,7 +85,7 @@ export default function VideoEventPage({ folder, event }: Props) {
   if (loading) {
     return (
       <div className="flex min-h-full items-center justify-center">
-        <div className="h-8 w-8 animate-spin rounded-full border-4 border-[var(--color-border)] border-t-[var(--color-accent)]" />
+        <div className="h-8 w-8 animate-spin rounded-full border-4 border-border border-t-primary" />
       </div>
     );
   }
@@ -93,10 +93,10 @@ export default function VideoEventPage({ folder, event }: Props) {
   if (error || !details) {
     return (
       <div className="flex min-h-full flex-col items-center justify-center gap-4 p-8">
-        <p className="text-[var(--color-danger)]">{error ?? "Event not found"}</p>
+        <p className="text-destructive">{error ?? "Event not found"}</p>
         <a
           href="/videos"
-          className="rounded-sm bg-[var(--color-accent)] px-4 py-2 text-sm font-medium text-white hover:opacity-90"
+          className="rounded-sm bg-primary px-4 py-2 text-sm font-medium text-white hover:opacity-90"
         >
           Back to Videos
         </a>
@@ -107,19 +107,19 @@ export default function VideoEventPage({ folder, event }: Props) {
   return (
     <div className="w-full space-y-4 p-4 lg:p-6">
       {/* Breadcrumb */}
-      <nav className="flex items-center gap-2 text-sm text-[var(--color-text-muted)]">
-        <a href="/videos" className="hover:text-[var(--color-text-primary)] transition-colors">
+      <nav className="flex items-center gap-2 text-sm text-muted-foreground">
+        <a href="/videos" className="hover:text-foreground transition-colors">
           Videos
         </a>
         <span>/</span>
         <a
           href={`/videos/${folderHref(folder)}`}
-          className="hover:text-[var(--color-text-primary)] transition-colors"
+          className="hover:text-foreground transition-colors"
         >
           {folder}
         </a>
         <span>/</span>
-        <span className="text-[var(--color-text-primary)] font-medium truncate max-w-[16rem]">
+        <span className="text-foreground font-medium truncate max-w-[16rem]">
           {event}
         </span>
       </nav>
@@ -128,28 +128,28 @@ export default function VideoEventPage({ folder, event }: Props) {
       <div className="flex flex-wrap items-center gap-3">
         {details.reason && (
           <span
-            className="rounded bg-[var(--color-accent-subtle)] px-2 py-0.5 text-xs font-medium text-[var(--color-accent-text)]"
+            className="rounded bg-primary/10 px-2 py-0.5 text-xs font-medium text-link"
             title={details.reason}
           >
             {formatEventReason(details.reason)}
           </span>
         )}
         {details.city && (
-          <span className="text-sm text-[var(--color-text-muted)]">{details.city}</span>
+          <span className="text-sm text-muted-foreground">{details.city}</span>
         )}
         {details.est_lat !== undefined && details.est_lon !== undefined && (
           // Plain text, not a map link: the Pi's AP has no internet. For an
           // encrypted or corrupt clip this is the only location evidence.
-          <span className="text-sm tabular-nums text-[var(--color-text-muted)]">
+          <span className="text-sm tabular-nums text-muted-foreground">
             {details.est_lat.toFixed(5)}, {details.est_lon.toFixed(5)}
           </span>
         )}
         {details.datetime && (
-          <span className="text-sm text-[var(--color-text-muted)]">
+          <span className="text-sm text-muted-foreground">
             {formatDate(details.datetime)}
           </span>
         )}
-        <span className="text-sm text-[var(--color-text-muted)]" title={`${details.size_mb.toFixed(1)} MB`}>
+        <span className="text-sm text-muted-foreground" title={`${details.size_mb.toFixed(1)} MB`}>
           {formatMegabytes(details.size_mb)}
         </span>
         {/* Neighbours come from the event payload — the backend knows the
@@ -158,9 +158,9 @@ export default function VideoEventPage({ folder, event }: Props) {
           <a
             href={`/videos/${folderHref(folder)}/${encodeURIComponent(details.prev)}`}
             title="Go to previous event"
-            className="ml-auto flex items-center gap-2 rounded-md border border-[var(--color-border)] bg-[var(--color-bg-secondary)] p-1 pl-3 text-xs transition-colors hover:bg-[var(--color-bg-tertiary)]"
+            className="ml-auto flex items-center gap-2 rounded-md border border-border bg-background p-1 pl-3 text-xs transition-colors hover:bg-muted"
           >
-            <span className="text-sm font-semibold text-[var(--color-text-primary)]">
+            <span className="text-sm font-semibold text-foreground">
               {details.prev}
             </span>
             <img
@@ -172,7 +172,7 @@ export default function VideoEventPage({ folder, event }: Props) {
                 (e.currentTarget as HTMLImageElement).style.display = "none";
               }}
             />
-            <span className="flex h-7 w-7 items-center justify-center rounded text-[var(--color-text-secondary)]">
+            <span className="flex h-7 w-7 items-center justify-center rounded text-secondary-foreground">
               <svg className="h-4 w-4" fill="currentColor" viewBox="0 0 24 24">
                 <path d="M6 6h2v12H6zm3.5 6L18 6v12z" />
               </svg>
@@ -183,9 +183,9 @@ export default function VideoEventPage({ folder, event }: Props) {
           <a
             href={`/videos/${folderHref(folder)}/${encodeURIComponent(details.next)}`}
             title="Go to next event"
-            className={`${details.prev ? "" : "ml-auto "}flex items-center gap-2 rounded-md border border-[var(--color-border)] bg-[var(--color-bg-secondary)] p-1 pr-3 text-xs transition-colors hover:bg-[var(--color-bg-tertiary)]`}
+            className={`${details.prev ? "" : "ml-auto "}flex items-center gap-2 rounded-md border border-border bg-background p-1 pr-3 text-xs transition-colors hover:bg-muted`}
           >
-            <span className="flex h-7 w-7 items-center justify-center rounded text-[var(--color-text-secondary)]">
+            <span className="flex h-7 w-7 items-center justify-center rounded text-secondary-foreground">
               <svg className="h-4 w-4" fill="currentColor" viewBox="0 0 24 24">
                 <path d="M6 18l8.5-6L6 6v12zM16 6h2v12h-2z" />
               </svg>
@@ -199,7 +199,7 @@ export default function VideoEventPage({ folder, event }: Props) {
                 (e.currentTarget as HTMLImageElement).style.display = "none";
               }}
             />
-            <span className="text-sm font-semibold text-[var(--color-text-primary)]">
+            <span className="text-sm font-semibold text-foreground">
               {details.next}
             </span>
           </a>

@@ -742,7 +742,7 @@ export default function DashcamPlayer({
       <p className="text-sm text-zinc-300">This clip failed to load</p>
       <button
         onClick={retryStream}
-        className="rounded-sm bg-[var(--color-accent)] px-3 py-1.5 text-xs font-medium text-white hover:opacity-90"
+        className="rounded-sm bg-primary px-3 py-1.5 text-xs font-medium text-white hover:opacity-90"
       >
         Retry
       </button>
@@ -1001,7 +1001,7 @@ export default function DashcamPlayer({
             className="relative h-1.5 w-full rounded-full bg-zinc-700 transition-all group-hover:h-2.5"
           >
             <div
-              className="h-full rounded-full bg-[var(--color-accent)]"
+              className="h-full rounded-full bg-primary"
               style={{ width: `${pct(virtualTime, totalDuration)}%` }}
             />
 
@@ -1021,7 +1021,7 @@ export default function DashcamPlayer({
               event.trigger_offset_sec > 0 &&
               totalDuration > 0 && (
                 <div
-                  className="absolute -inset-y-1 w-0.5 bg-[var(--color-danger)]"
+                  className="absolute -inset-y-1 w-0.5 bg-destructive"
                   style={{ left: `${pct(event.trigger_offset_sec, totalDuration)}%` }}
                   title="Trigger"
                 />
@@ -1030,13 +1030,13 @@ export default function DashcamPlayer({
             {/* Export in/out markers */}
             {markIn !== null && (
               <div
-                className="absolute -inset-y-1 w-0.5 bg-[var(--color-success)]"
+                className="absolute -inset-y-1 w-0.5 bg-success"
                 style={{ left: `${pct((multiClip ? clipStart(clipIndex) : 0) + markIn, totalDuration)}%` }}
               />
             )}
             {markOut !== null && (
               <div
-                className="absolute -inset-y-1 w-0.5 bg-[var(--color-success)]"
+                className="absolute -inset-y-1 w-0.5 bg-success"
                 style={{ left: `${pct((multiClip ? clipStart(clipIndex) : 0) + markOut, totalDuration)}%` }}
               />
             )}
@@ -1044,7 +1044,7 @@ export default function DashcamPlayer({
             {/* Handle — always visible once there is something to scrub */}
             {totalDuration > 0 && (
               <div
-                className="absolute top-1/2 h-3.5 w-3.5 -translate-y-1/2 rounded-full bg-[var(--color-accent)] shadow"
+                className="absolute top-1/2 h-3.5 w-3.5 -translate-y-1/2 rounded-full bg-primary shadow"
                 style={{ left: `calc(${pct(virtualTime, totalDuration)}% - 7px)` }}
               />
             )}
@@ -1162,7 +1162,7 @@ export default function DashcamPlayer({
                   <a
                     href={exportUrlFn(activeFile, markIn, markOut)}
                     download
-                    className="rounded bg-[var(--color-accent)] px-2 py-1 text-xs font-medium text-white hover:opacity-90"
+                    className="rounded bg-primary px-2 py-1 text-xs font-medium text-white hover:opacity-90"
                     title={`Export ${formatTime(markIn)}–${formatTime(markOut)}`}
                   >
                     Export clip
@@ -1226,7 +1226,7 @@ export default function DashcamPlayer({
               onClick={toggleViewMode}
               className={`rounded p-1.5 transition-colors ${
                 viewMode === "composed"
-                  ? "text-[var(--color-accent)]"
+                  ? "text-primary"
                   : "text-zinc-400 hover:text-white"
               }`}
               aria-label="Toggle composed view"
@@ -1247,7 +1247,7 @@ export default function DashcamPlayer({
             <button
               onClick={toggleMap}
               className={`rounded p-1.5 transition-colors ${
-                mapEnabled ? "text-[var(--color-accent)]" : "text-zinc-400 hover:text-white"
+                mapEnabled ? "text-primary" : "text-zinc-400 hover:text-white"
               }`}
               aria-label="Toggle map overlay"
               title="Map"
@@ -1264,7 +1264,7 @@ export default function DashcamPlayer({
               className={`
                 rounded p-1.5 transition-colors
                 ${hudEnabled
-                  ? "text-[var(--color-accent)]"
+                  ? "text-primary"
                   : "text-zinc-400 hover:text-white"
                 }
               `}
@@ -1283,7 +1283,7 @@ export default function DashcamPlayer({
             {onDelete && (
               <button
                 onClick={onDelete}
-                className="rounded p-1.5 text-zinc-400 hover:text-[var(--color-danger)] transition-colors"
+                className="rounded p-1.5 text-zinc-400 hover:text-destructive transition-colors"
                 aria-label="Delete event"
               >
                 <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
@@ -1327,7 +1327,7 @@ export default function DashcamPlayer({
                   className={`
                     relative overflow-hidden rounded-sm aspect-video transition-all
                     ${isActive
-                      ? "ring-2 ring-[var(--color-accent)] ring-offset-1 ring-offset-zinc-900"
+                      ? "ring-2 ring-primary ring-offset-1 ring-offset-zinc-900"
                       : "opacity-60 hover:opacity-90"
                     }
                   `}

@@ -254,7 +254,7 @@ export default function Sidebar() {
           </span>
         </div>
         {updateAvailable && latestVersion && latestVersion !== currentVersion && (
-          <span className="inline-flex items-center rounded-full bg-[var(--color-accent)] px-2 py-0.5 text-[11px] font-semibold leading-4 text-white">
+          <span className="inline-flex items-center rounded-full bg-primary px-2 py-0.5 text-[11px] font-semibold leading-4 text-white">
             <span className="relative inline-block w-[110px] overflow-hidden text-center align-middle">
               <span
                 className="inline-flex w-[220px] transition-transform duration-500 ease-in-out"
@@ -283,8 +283,8 @@ export default function Sidebar() {
                 disabled ? "pointer-events-none opacity-50" : ""
               } ${
                 active
-                  ? "bg-[var(--color-accent)] text-white"
-                  : "text-[var(--color-sidebar-muted)] hover:bg-white/[0.06] hover:text-white"
+                  ? "bg-primary text-white"
+                  : "text-sidebar-foreground hover:bg-white/[0.06] hover:text-white"
               }`}
             >
               <span className={active ? "opacity-100" : "opacity-60"}>{link.icon}</span>
@@ -299,7 +299,7 @@ export default function Sidebar() {
         <button
           type="button"
           onClick={toggleTheme}
-          className="flex w-full items-center gap-3 rounded px-3 py-2.5 text-sm font-medium text-[var(--color-sidebar-muted)] transition-all hover:bg-white/[0.06] hover:text-white"
+          className="flex w-full items-center gap-3 rounded px-3 py-2.5 text-sm font-medium text-sidebar-foreground transition-all hover:bg-white/[0.06] hover:text-white"
           aria-label="Toggle theme"
         >
           {resolvedTheme === "dark" ? (
@@ -321,7 +321,7 @@ export default function Sidebar() {
   return (
     <>
       {/* Desktop sidebar */}
-      <aside className="hidden w-60 shrink-0 border-r border-white/10 bg-[var(--color-bg-sidebar)] lg:block">
+      <aside className="hidden w-60 shrink-0 border-r border-white/10 bg-sidebar lg:block">
         {navContent}
       </aside>
 
@@ -329,18 +329,18 @@ export default function Sidebar() {
       <button
         type="button"
         onClick={() => setMobileOpen(!mobileOpen)}
-        className="fixed left-4 top-4 z-50 rounded bg-[var(--color-bg-card)] p-2.5 shadow-lg ring-1 ring-[var(--color-border)] transition-colors hover:bg-[var(--color-bg-tertiary)] lg:hidden"
+        className="fixed left-4 top-4 z-50 rounded bg-card p-2.5 shadow-lg ring-1 ring-border transition-colors hover:bg-muted lg:hidden"
         aria-label="Toggle menu"
         aria-expanded={mobileOpen}
         aria-controls="mobile-nav"
       >
         {mobileOpen ? (
-          <svg className="h-5 w-5 text-[var(--color-text-secondary)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+          <svg className="h-5 w-5 text-secondary-foreground" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
             <line x1={18} y1={6} x2={6} y2={18} />
             <line x1={6} y1={6} x2={18} y2={18} />
           </svg>
         ) : (
-          <svg className="h-5 w-5 text-[var(--color-text-secondary)]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+          <svg className="h-5 w-5 text-secondary-foreground" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
             <line x1={3} y1={12} x2={21} y2={12} />
             <line x1={3} y1={6} x2={21} y2={6} />
             <line x1={3} y1={18} x2={21} y2={18} />
@@ -360,7 +360,7 @@ export default function Sidebar() {
             role="dialog"
             aria-modal="true"
             aria-label="Navigation"
-            className="fixed inset-y-0 left-0 z-40 w-64 border-r border-white/10 bg-[var(--color-bg-sidebar)] shadow-2xl lg:hidden"
+            className="fixed inset-y-0 left-0 z-40 w-64 border-r border-white/10 bg-sidebar shadow-2xl lg:hidden"
           >
             {navContent}
           </aside>
