@@ -8,6 +8,6 @@ allowBuilds:
 overrides:
   postcss@<8.5.10: 8.5.35
   '@babel/core@<=7.29.0': ^7.29.6
-  cross-spawn@<7.1.2: ^7.1.2
+  cross-spawn@<7.1.2: ^8.0.0
   zod@<4.6.6: ^4.6.6
   minimatch@>=7.0.0 <11.0.8: ^11.0.8
