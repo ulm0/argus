@@ -6,6 +6,9 @@ import type { WrapFile } from "@/lib/types";
 import { useFeatureGuard } from "@/hooks/useFeatureGuard";
 import { useToast } from "@/components/Toast";
 import EditModeBanner from "@/components/EditModeBanner";
+import { useConfirm } from "@/components/ConfirmDialog";
+import { Badge } from "@/components/ui/badge";
+import { Card } from "@/components/ui/card";
 
 function formatBytes(bytes: number): string {
   if (bytes === 0) return "0 B";
@@ -18,6 +21,7 @@ function formatBytes(bytes: number): string {
 export default function WrapsPage() {
   const { available, loading: featureLoading } = useFeatureGuard("wraps_available");
   const { showToast } = useToast();
+  const confirm = useConfirm();
   const [wraps, setWraps] = useState<WrapFile[]>([]);
   const [maxCount, setMaxCount] = useState(10);
   const [maxSize, setMaxSize] = useState(1024 * 1024);
@@ -100,7 +104,7 @@ export default function WrapsPage() {
   };
 
   const handleDelete = async (partition: string, filename: string) => {
-    if (!confirm(`Delete "${filename}"?`)) return;
+    if (!(await confirm(`Delete "${filename}"?`, { destructive: true, confirmLabel: "Delete" }))) return;
     try {
       await api.deleteWrap(partition, filename);
       showToast("Wrap deleted");
@@ -136,15 +140,15 @@ export default function WrapsPage() {
     <div className="w-full space-y-6 p-6 lg:p-8">
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-bold text-foreground">Custom Wraps</h1>
-        <span className="rounded bg-muted px-3 py-1 text-sm font-medium text-secondary-foreground">
+        <Badge variant="secondary" className="h-auto rounded bg-muted px-3 py-1 text-sm font-medium text-secondary-foreground">
           {wraps.length} / {maxCount}
-        </span>
+        </Badge>
       </div>
 
       <EditModeBanner />
 
       {/* Upload Zone */}
-      <section className="rounded bg-card p-6 shadow-sm">
+      <Card className="gap-0 p-6">
         <h2 className="text-lg font-semibold text-foreground">Upload</h2>
         <p className="mt-1 text-sm text-muted-foreground">
           PNG only &middot; 512&ndash;1024px &middot; Max {formatBytes(maxSize)} per file &middot; Up to {maxCount} total
@@ -193,7 +197,7 @@ export default function WrapsPage() {
             ))}
           </div>
         )}
-      </section>
+      </Card>
 
       {/* Thumbnail Grid */}
       {wraps.length === 0 ? (
@@ -201,7 +205,7 @@ export default function WrapsPage() {
       ) : (
         <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
           {wraps.map((w) => (
-            <div key={`${w.partition_key}-${w.filename}`} className="group relative overflow-hidden rounded bg-card shadow-sm transition-all hover:shadow-md">
+            <Card key={`${w.partition_key}-${w.filename}`} className="group relative gap-0 py-0 transition-all hover:shadow-md">
               <div className="aspect-square bg-muted">
                 <img src={api.wrapThumbnailURL(w.partition_key, w.filename)} alt={w.filename} className="h-full w-full object-contain p-2" loading="lazy" />
               </div>
@@ -233,7 +237,7 @@ export default function WrapsPage() {
                   </svg>
                 </button>
               </div>
-            </div>
+            </Card>
           ))}
         </div>
       )}
