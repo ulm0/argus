@@ -4,6 +4,14 @@ import { useEffect, useRef, useState, useCallback } from "react";
 import * as api from "@/lib/api";
 import type { LogLine, LogPriority } from "@/lib/types";
 import { useToast } from "@/components/Toast";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
+import { Badge } from "@/components/ui/badge";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Table, TableBody, TableCell, TableRow } from "@/components/ui/table";
+import { cn } from "@/lib/utils";
 
 const MAX_LINES = 1000;
 // How many historical lines the server dumps on every (re)connect.
@@ -196,86 +204,77 @@ export default function LogsPage() {
       {/* Controls */}
       <div className="flex flex-wrap items-center gap-3">
         {/* Unit selector */}
-        <select
-          aria-label="Systemd unit"
-          value={unit}
-          onChange={(e) => setUnit(e.target.value)}
-          className="rounded-sm border border-border bg-muted px-3 py-2 text-sm text-foreground focus:border-primary focus:outline-none"
-        >
-          {UNITS.map((u) => (
-            <option key={u} value={u}>
-              {u}
-            </option>
-          ))}
-        </select>
+        <Select value={unit} onValueChange={setUnit}>
+          <SelectTrigger
+            aria-label="Systemd unit"
+            className="bg-muted text-foreground data-[size=default]:h-9 dark:bg-muted"
+          >
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {UNITS.map((u) => (
+              <SelectItem key={u} value={u}>
+                {u}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
 
         {/* Priority filter */}
-        <select
-          aria-label="Priority filter"
-          value={filter}
-          onChange={(e) => setFilter(e.target.value as LogPriority | "all")}
-          className="rounded-sm border border-border bg-muted px-3 py-2 text-sm text-foreground focus:border-primary focus:outline-none"
-        >
-          <option value="all">All levels</option>
-          <option value="error">Error</option>
-          <option value="warn">Warning</option>
-          <option value="info">Info</option>
-          <option value="debug">Debug</option>
-        </select>
+        <Select value={filter} onValueChange={(v) => setFilter(v as LogPriority | "all")}>
+          <SelectTrigger
+            aria-label="Priority filter"
+            className="bg-muted text-foreground data-[size=default]:h-9 dark:bg-muted"
+          >
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All levels</SelectItem>
+            <SelectItem value="error">Error</SelectItem>
+            <SelectItem value="warn">Warning</SelectItem>
+            <SelectItem value="info">Info</SelectItem>
+            <SelectItem value="debug">Debug</SelectItem>
+          </SelectContent>
+        </Select>
 
         {/* Search */}
-        <input
+        <Input
           type="search"
           aria-label="Search log messages"
           placeholder="Filter messages…"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          className="w-52 rounded-sm border border-border bg-muted px-3 py-2 text-sm text-foreground placeholder:text-muted-foreground focus:border-primary focus:outline-none"
+          className="h-9 w-52 bg-muted text-foreground dark:bg-muted"
         />
 
         {/* Follow toggle */}
-        <label className="flex items-center gap-2 text-sm text-secondary-foreground">
-          <input
-            type="checkbox"
-            checked={follow}
-            onChange={(e) => setFollow(e.target.checked)}
-            className="h-4 w-4 rounded accent-primary"
-          />
+        <Label className="flex items-center gap-2 text-sm font-normal text-secondary-foreground">
+          <Switch checked={follow} onCheckedChange={(checked) => setFollow(checked === true)} />
           Follow
-        </label>
+        </Label>
 
         {/* Reconnect */}
-        <button
-          onClick={connect}
-          className="rounded-sm border border-border bg-muted px-4 py-2 text-sm font-medium text-secondary-foreground transition-all hover:border-primary hover:text-link"
-        >
+        <Button variant="secondary" onClick={connect}>
           Reconnect
-        </button>
+        </Button>
 
         {/* Export */}
-        <button
-          onClick={downloadLines}
-          disabled={visible.length === 0}
-          className="rounded-sm border border-border bg-muted px-4 py-2 text-sm font-medium text-secondary-foreground transition-all hover:border-primary hover:text-link disabled:opacity-50"
-        >
+        <Button variant="secondary" onClick={downloadLines} disabled={visible.length === 0}>
           Download
-        </button>
+        </Button>
 
-        <button
-          onClick={copyLines}
-          disabled={visible.length === 0}
-          className="rounded-sm border border-border bg-muted px-4 py-2 text-sm font-medium text-secondary-foreground transition-all hover:border-primary hover:text-link disabled:opacity-50"
-        >
+        <Button variant="secondary" onClick={copyLines} disabled={visible.length === 0}>
           Copy
-        </button>
+        </Button>
 
         {/* Clear */}
-        <button
+        <Button
+          variant="secondary"
           onClick={clearLines}
-          className="rounded-sm border border-border bg-muted px-4 py-2 text-sm font-medium text-secondary-foreground transition-all hover:border-red-500/50 hover:text-red-400"
+          className="hover:border-red-500/50 hover:text-red-400"
         >
           Clear
-        </button>
+        </Button>
 
         {/* Status indicator */}
         <div className="ml-auto flex items-center gap-2 text-xs text-muted-foreground">
@@ -301,51 +300,54 @@ export default function LogsPage() {
             {connected ? "Waiting for log entries…" : "Not connected."}
           </div>
         ) : (
-          <table className="w-full border-collapse">
-            <tbody>
+          <Table className="border-collapse text-xs">
+            <TableBody>
               {visible.map((line) => {
                 const [date, time] = splitTimestamp(line.timestamp);
                 return (
-                <tr
+                <TableRow
                   key={line.id}
-                  className="border-b border-border/30 hover:bg-muted/50"
+                  className="border-border/30"
                 >
-                  <td className="w-[80px] whitespace-nowrap px-3 py-1 text-muted-foreground sm:w-[180px]">
+                  <TableCell className="w-[80px] px-3 py-1 text-muted-foreground sm:w-[180px]">
                     <span className="hidden sm:inline">{date} </span>
                     {time}
-                  </td>
-                  <td className="w-14 px-2 py-1">
-                    <span
-                      className={`rounded px-1 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${PRIORITY_BADGE[line.priority]}`}
+                  </TableCell>
+                  <TableCell className="w-14 px-2 py-1">
+                    <Badge
+                      className={cn(
+                        "h-auto rounded border-0 px-1 py-0.5 text-[10px] font-semibold uppercase tracking-wide",
+                        PRIORITY_BADGE[line.priority],
+                      )}
                     >
                       {line.priority}
-                    </span>
-                  </td>
-                  <td
-                    className={`px-3 py-1 break-all ${PRIORITY_STYLES[line.priority]}`}
+                    </Badge>
+                  </TableCell>
+                  <TableCell
+                    className={cn("px-3 py-1 break-all whitespace-normal", PRIORITY_STYLES[line.priority])}
                   >
                     {line.message}
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
                 );
               })}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         )}
         <div ref={bottomRef} />
       </div>
 
       {/* Auto-scroll hint */}
       {!autoScroll && (
-        <button
+        <Button
           onClick={() => {
             setAutoScroll(true);
             bottomRef.current?.scrollIntoView({ behavior: "smooth" });
           }}
-          className="self-end rounded-sm bg-primary px-4 py-2 text-sm font-medium text-white shadow-lg transition-all hover:bg-primary/90"
+          className="self-end shadow-lg"
         >
           ↓ Scroll to bottom
-        </button>
+        </Button>
       )}
     </div>
   );
