@@ -4,6 +4,10 @@ allowBuilds:
 
 # Force patched transitive versions (Dependabot GHSA-qx2v-qp2m-jg93,
 # GHSA-4x5r-pxfx-6jf8). next 16.2.6 pulls postcss 8.4.31 and @babel/core 7.29.0.
+# cross-spawn, zod and minimatch are lint-only (eslint chain) but still flagged.
 overrides:
-  postcss@<8.5.10: 8.5.23
+  postcss@<8.5.10: 8.5.35
   '@babel/core@<=7.29.0': ^7.29.6
+  cross-spawn@<7.1.2: ^7.1.2
+  zod@<4.6.6: ^4.6.6
+  minimatch@>=7.0.0 <11.0.8: ^11.0.8
