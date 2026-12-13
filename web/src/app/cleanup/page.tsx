@@ -5,6 +5,13 @@ import * as api from "@/lib/api";
 import type { CleanupPlan, CleanupPolicy, CleanupReport } from "@/lib/types";
 import { formatBytes } from "@/lib/format";
 import { useToast } from "@/components/Toast";
+import { useConfirm } from "@/components/ConfirmDialog";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
+import { Badge } from "@/components/ui/badge";
 
 const DEFAULT_KEEP_LAST = 50;
 
@@ -20,6 +27,7 @@ export default function CleanupPage() {
   const [previewing, setPreviewing] = useState(false);
   const [executing, setExecuting] = useState(false);
   const { showToast } = useToast();
+  const confirm = useConfirm();
 
   const reload = useCallback(() => {
     setLoading(true);
@@ -92,9 +100,10 @@ export default function CleanupPage() {
       const { plan: fresh } = await api.getPreview();
       setPlan(fresh);
       if (
-        !confirm(
+        !(await confirm(
           `Delete ${fresh.total_count} events (${formatBytes(fresh.total_size)})? This cannot be undone.`,
-        )
+          { destructive: true, confirmLabel: "Delete" },
+        ))
       ) {
         return;
       }
@@ -112,7 +121,7 @@ export default function CleanupPage() {
   if (loading) {
     return (
       <div className="flex min-h-full items-center justify-center">
-        <div className="h-8 w-8 animate-spin rounded-full border-4 border-[var(--color-border)] border-t-[var(--color-accent)]" />
+        <div className="h-8 w-8 animate-spin rounded-full border-4 border-border border-t-primary" />
       </div>
     );
   }
@@ -122,8 +131,8 @@ export default function CleanupPage() {
   return (
     <div className="w-full space-y-6 p-6 lg:p-8">
       <div>
-        <h1 className="text-2xl font-bold text-[var(--color-text-primary)]">Cleanup</h1>
-        <p className="mt-1 text-sm text-[var(--color-text-muted)]">
+        <h1 className="text-2xl font-bold text-foreground">Cleanup</h1>
+        <p className="mt-1 text-sm text-muted-foreground">
           For each folder, keep the most recent N events. Older events are deleted whole (all cameras + metadata together).
         </p>
       </div>
@@ -132,118 +141,116 @@ export default function CleanupPage() {
         {folders.map((folder) => {
           const policy = draft[folder];
           return (
-            <div key={folder} className="rounded bg-[var(--color-bg-card)] p-6 shadow-sm">
+            <Card key={folder} className="gap-0 p-6">
               <div className="flex items-center justify-between gap-4">
-                <h2 className="text-lg font-semibold text-[var(--color-text-primary)]">{folder}</h2>
-                <label className="flex items-center gap-2">
-                  <input
-                    type="checkbox"
+                <h2 className="text-lg font-semibold text-foreground">{folder}</h2>
+                <Label className="flex items-center gap-2 font-normal">
+                  <Switch
                     checked={policy.enabled}
-                    onChange={(e) => updatePolicy(folder, { enabled: e.target.checked })}
-                    className="h-4 w-4 rounded border-[var(--color-border)] text-[var(--color-accent)] focus:ring-[var(--color-accent)]"
+                    onCheckedChange={(checked) => updatePolicy(folder, { enabled: checked === true })}
                   />
-                  <span className="text-sm text-[var(--color-text-secondary)]">Enabled</span>
-                </label>
+                  <span className="text-sm text-secondary-foreground">Enabled</span>
+                </Label>
               </div>
 
               {policy.enabled && (
                 <div className="mt-4 grid gap-4 sm:grid-cols-2">
                   <div>
-                    <label className="block text-xs text-[var(--color-text-muted)]">
+                    <Label
+                      htmlFor={`keep-last-${folder}`}
+                      className="block text-xs font-normal text-muted-foreground"
+                    >
                       Keep last N events
-                    </label>
-                    <input
+                    </Label>
+                    <Input
+                      id={`keep-last-${folder}`}
                       type="number"
                       min={1}
                       value={policy.keep_last || ""}
                       onChange={(e) =>
                         updatePolicy(folder, { keep_last: Number(e.target.value) })
                       }
-                      className="mt-1 block w-32 rounded-sm border border-[var(--color-border)] bg-[var(--color-bg-primary)] px-3 py-1.5 text-sm text-[var(--color-text-primary)]"
+                      className="mt-1 block w-32 text-foreground"
                     />
                   </div>
 
-                  <label className="mt-1 flex items-center gap-2 text-sm text-[var(--color-text-secondary)] sm:mt-6">
-                    <input
-                      type="checkbox"
+                  <Label className="mt-1 flex items-center gap-2 text-sm font-normal text-secondary-foreground sm:mt-6">
+                    <Switch
                       checked={policy.boot_cleanup}
-                      onChange={(e) => updatePolicy(folder, { boot_cleanup: e.target.checked })}
-                      className="h-4 w-4 rounded border-[var(--color-border)] text-[var(--color-accent)] focus:ring-[var(--color-accent)]"
+                      onCheckedChange={(checked) => updatePolicy(folder, { boot_cleanup: checked === true })}
                     />
                     Also run automatically on boot
-                  </label>
+                  </Label>
                 </div>
               )}
-            </div>
+            </Card>
           );
         })}
 
         {folders.length === 0 && (
-          <div className="rounded bg-[var(--color-bg-card)] p-12 text-center shadow-sm">
-            <p className="text-sm text-[var(--color-text-muted)]">
+          <Card className="gap-0 p-12 text-center">
+            <p className="text-sm text-muted-foreground">
               No folders detected. Make sure part1 is mounted (Edit mode), then reload.
             </p>
-          </div>
+          </Card>
         )}
       </section>
 
       <div className="flex flex-wrap gap-3">
-        <button
-          onClick={handleSave}
-          disabled={saving || !dirty}
-          className="rounded-sm bg-[var(--color-accent)] px-4 py-2 text-sm font-medium text-white shadow-sm transition-colors hover:bg-[var(--color-accent-hover)] disabled:opacity-50"
-        >
+        <Button onClick={handleSave} disabled={saving || !dirty} className="shadow-sm">
           {saving ? "Saving..." : dirty ? "Save changes" : "Saved"}
-        </button>
-        <button
+        </Button>
+        <Button
+          variant="outline"
           onClick={handlePreview}
           disabled={previewing || dirty}
           title={dirty ? "Save changes first" : "Calculate which events would be deleted"}
-          className="rounded-sm border border-[var(--color-border)] px-4 py-2 text-sm font-medium text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-bg-tertiary)] disabled:opacity-50"
+          className="text-secondary-foreground"
         >
           {previewing ? "Calculating..." : "Calculate impact"}
-        </button>
-        <button
+        </Button>
+        <Button
+          variant="destructive"
           onClick={handleExecute}
           disabled={executing || dirty || folders.length === 0}
           title={dirty ? "Save changes first" : "Run cleanup now"}
-          className="rounded-sm bg-[var(--color-danger)] px-4 py-2 text-sm font-medium text-white shadow-sm transition-colors hover:opacity-90 disabled:opacity-50"
+          className="shadow-sm"
         >
           {executing ? "Running..." : "Clean now"}
-        </button>
+        </Button>
       </div>
 
       {plan && (
-        <section className="rounded bg-[var(--color-bg-card)] p-6 shadow-sm">
+        <Card className="gap-0 p-6">
           <div className="flex items-center justify-between">
-            <h2 className="text-lg font-semibold text-[var(--color-text-primary)]">Impact</h2>
-            <span className="rounded bg-[var(--color-warning-bg)] px-2.5 py-0.5 text-xs font-medium text-[var(--color-warning)]">
+            <h2 className="text-lg font-semibold text-foreground">Impact</h2>
+            <Badge className="h-auto rounded bg-warning/12 px-2.5 py-0.5 text-warning">
               Preview
-            </span>
+            </Badge>
           </div>
           <div className="mt-4 grid grid-cols-2 gap-4">
-            <div className="rounded-sm bg-[var(--color-bg-card-nested)] p-3">
-              <span className="text-xs text-[var(--color-text-muted)]">Events to delete</span>
-              <p className="text-xl font-bold text-[var(--color-text-primary)]">{plan.total_count}</p>
+            <div className="rounded-sm bg-muted p-3">
+              <span className="text-xs text-muted-foreground">Events to delete</span>
+              <p className="text-xl font-bold text-foreground">{plan.total_count}</p>
             </div>
-            <div className="rounded-sm bg-[var(--color-bg-card-nested)] p-3">
-              <span className="text-xs text-[var(--color-text-muted)]">Space to free</span>
-              <p className="text-xl font-bold text-[var(--color-text-primary)]">{formatBytes(plan.total_size)}</p>
+            <div className="rounded-sm bg-muted p-3">
+              <span className="text-xs text-muted-foreground">Space to free</span>
+              <p className="text-xl font-bold text-foreground">{formatBytes(plan.total_size)}</p>
             </div>
           </div>
 
           {Object.entries(plan.breakdown_by_folder).length > 0 && (
             <div className="mt-4 space-y-3">
               {Object.entries(plan.breakdown_by_folder).map(([folder, events]) => (
-                <div key={folder} className="rounded-sm bg-[var(--color-bg-card-nested)] p-3">
+                <div key={folder} className="rounded-sm bg-muted p-3">
                   <div className="flex items-center justify-between">
-                    <span className="text-sm font-semibold text-[var(--color-text-primary)]">{folder}</span>
-                    <span className="text-xs text-[var(--color-text-muted)]">
+                    <span className="text-sm font-semibold text-foreground">{folder}</span>
+                    <span className="text-xs text-muted-foreground">
                       {events.length} event{events.length === 1 ? "" : "s"}
                     </span>
                   </div>
                   {events.length > 0 && (
-                    <p className="mt-1 truncate text-xs text-[var(--color-text-muted)]" title={events.map((e) => e.name).join(", ")}>
+                    <p className="mt-1 truncate text-xs text-muted-foreground" title={events.map((e) => e.name).join(", ")}>
                       Oldest: {events[events.length - 1].name} … Newest in deletion: {events[0].name}
                     </p>
                   )}
@@ -251,35 +258,35 @@ export default function CleanupPage() {
               ))}
             </div>
           )}
-        </section>
+        </Card>
       )}
 
       {lastReport && (
-        <section className="rounded bg-[var(--color-bg-card)] p-6 shadow-sm">
-          <h2 className="text-lg font-semibold text-[var(--color-text-primary)]">Last cleanup</h2>
+        <Card className="gap-0 p-6">
+          <h2 className="text-lg font-semibold text-foreground">Last cleanup</h2>
           <div className="mt-4 grid grid-cols-2 gap-4">
-            <div className="rounded-sm bg-[var(--color-bg-card-nested)] p-3">
-              <span className="text-xs text-[var(--color-text-muted)]">Events deleted</span>
-              <p className="text-xl font-bold text-[var(--color-text-primary)]">{lastReport.deleted_count}</p>
+            <div className="rounded-sm bg-muted p-3">
+              <span className="text-xs text-muted-foreground">Events deleted</span>
+              <p className="text-xl font-bold text-foreground">{lastReport.deleted_count}</p>
             </div>
-            <div className="rounded-sm bg-[var(--color-bg-card-nested)] p-3">
-              <span className="text-xs text-[var(--color-text-muted)]">Space freed</span>
-              <p className="text-xl font-bold text-[var(--color-text-primary)]">
+            <div className="rounded-sm bg-muted p-3">
+              <span className="text-xs text-muted-foreground">Space freed</span>
+              <p className="text-xl font-bold text-foreground">
                 {formatBytes(lastReport.deleted_size_gb * 1024 * 1024 * 1024)}
               </p>
             </div>
           </div>
           {lastReport.errors && lastReport.errors.length > 0 && (
             <div className="mt-4">
-              <p className="text-xs font-semibold text-[var(--color-danger)]">Errors:</p>
+              <p className="text-xs font-semibold text-destructive">Errors:</p>
               <ul className="mt-1 space-y-0.5">
                 {lastReport.errors.map((err, i) => (
-                  <li key={i} className="text-xs text-[var(--color-danger)]">{err}</li>
+                  <li key={i} className="text-xs text-destructive">{err}</li>
                 ))}
               </ul>
             </div>
           )}
-        </section>
+        </Card>
       )}
     </div>
   );

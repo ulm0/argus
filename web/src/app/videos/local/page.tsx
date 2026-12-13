@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { DashcamMP4, findSeiAtTime, downloadCsv } from "@/lib/sei-parser";
 import type { SeiFrame, SeiMetadata } from "@/lib/sei-parser";
 import ArgusHUD from "@/components/ArgusHUD";
+import { Button } from "@/components/ui/button";
 
 interface LocalFile {
   name: string;
@@ -86,20 +87,24 @@ export default function LocalAnalysisPage() {
     return (
       <div className="flex flex-col w-full gap-4 p-4 lg:p-6">
         <div className="flex items-center gap-3 flex-wrap">
-          <button
+          <Button
+            variant="ghost"
+            size="sm"
             onClick={() => { files.forEach((f) => URL.revokeObjectURL(f.url)); setFiles([]); setActive(null); setCurrentSei(null); }}
-            className="text-sm text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)] transition-colors"
+            className="-ml-3 text-sm text-muted-foreground"
           >
             ← Load different files
-          </button>
-          <span className="text-sm font-medium text-[var(--color-text-primary)] truncate max-w-xs">{active.name}</span>
+          </Button>
+          <span className="text-sm font-medium text-foreground truncate max-w-xs">{active.name}</span>
           {seiCount > 0 && (
-            <button
+            <Button
+              variant="outline"
+              size="sm"
               onClick={() => downloadCsv(active.frames, active.name.replace(/\.mp4$/i, "") + ".csv")}
-              className="ml-auto rounded-sm border border-[var(--color-border)] px-3 py-1 text-xs font-medium text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-tertiary)] transition-colors"
+              className="ml-auto text-secondary-foreground"
             >
               Export CSV ({seiCount} frames)
-            </button>
+            </Button>
           )}
         </div>
 
@@ -123,8 +128,8 @@ export default function LocalAnalysisPage() {
                 onClick={() => { setActive(f); setCurrentSei(null); }}
                 className={`rounded px-3 py-1 text-sm transition-colors ${
                   f === active
-                    ? "bg-[var(--color-accent)] text-white"
-                    : "border border-[var(--color-border)] text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-tertiary)]"
+                    ? "bg-primary text-white"
+                    : "border border-border text-secondary-foreground hover:bg-muted"
                 }`}
               >
                 {f.name}
@@ -139,8 +144,8 @@ export default function LocalAnalysisPage() {
   return (
     <div className="flex flex-col items-center justify-center min-h-full gap-6 p-8">
       <div className="text-center space-y-1">
-        <h1 className="text-xl font-semibold text-[var(--color-text-primary)]">Local File Analysis</h1>
-        <p className="text-sm text-[var(--color-text-muted)]">
+        <h1 className="text-xl font-semibold text-foreground">Local File Analysis</h1>
+        <p className="text-sm text-muted-foreground">
           Analyze dashcam MP4 files directly from your computer — no upload required.
         </p>
       </div>
@@ -148,8 +153,8 @@ export default function LocalAnalysisPage() {
       <label
         className={`relative flex flex-col items-center justify-center w-full max-w-lg h-48 rounded-xl border-2 border-dashed transition-colors cursor-pointer ${
           isDragging
-            ? "border-[var(--color-accent)] bg-[var(--color-accent-subtle)]"
-            : "border-[var(--color-border)] hover:border-[var(--color-accent)] hover:bg-[var(--color-bg-secondary)]"
+            ? "border-primary bg-primary/10"
+            : "border-border hover:border-primary hover:bg-background"
         }`}
         onDragOver={(e) => { e.preventDefault(); setIsDragging(true); }}
         onDragLeave={() => setIsDragging(false)}
@@ -158,23 +163,23 @@ export default function LocalAnalysisPage() {
         <input type="file" accept=".mp4" multiple className="sr-only" onChange={onFileInput} />
         {parsing ? (
           <div className="flex flex-col items-center gap-3">
-            <div className="h-6 w-6 animate-spin rounded-full border-2 border-[var(--color-border)] border-t-[var(--color-accent)]" />
-            <span className="text-sm text-[var(--color-text-muted)]">Parsing files…</span>
+            <div className="h-6 w-6 animate-spin rounded-full border-2 border-border border-t-primary" />
+            <span className="text-sm text-muted-foreground">Parsing files…</span>
           </div>
         ) : (
           <div className="flex flex-col items-center gap-2 text-center px-4">
-            <svg className="h-10 w-10 text-[var(--color-text-muted)]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1}>
+            <svg className="h-10 w-10 text-muted-foreground" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5" />
             </svg>
-            <p className="text-sm font-medium text-[var(--color-text-primary)]">Drop MP4 files here</p>
-            <p className="text-xs text-[var(--color-text-muted)]">or click to browse</p>
+            <p className="text-sm font-medium text-foreground">Drop MP4 files here</p>
+            <p className="text-xs text-muted-foreground">or click to browse</p>
           </div>
         )}
       </label>
 
-      {parseError && <p className="text-sm text-[var(--color-danger)]">{parseError}</p>}
+      {parseError && <p className="text-sm text-destructive">{parseError}</p>}
 
-      <p className="text-xs text-[var(--color-text-muted)] max-w-sm text-center">
+      <p className="text-xs text-muted-foreground max-w-sm text-center">
         Files are processed entirely in your browser. Nothing is uploaded.
         SEI telemetry (speed, gear, GPS, etc.) is shown as a live HUD overlay.
       </p>

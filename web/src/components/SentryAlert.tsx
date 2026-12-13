@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import * as api from "@/lib/api";
+import { XIcon } from "lucide-react";
+import { Button } from "@/components/ui/button";
 
 interface SentryEvent {
   event_name: string;
@@ -39,35 +41,46 @@ export default function SentryAlert() {
   if (alerts.length === 0 && !disconnected) return null;
 
   return (
+    <>
     <div
       role="alert"
-      className="fixed bottom-6 right-6 z-50 flex max-w-xs flex-col gap-2"
+      className="fixed bottom-[max(1.5rem,env(safe-area-inset-bottom))] right-6 z-50 flex max-w-xs flex-col gap-2"
     >
       {alerts.map((alert) => (
         <div
           key={keyOf(alert)}
-          className="flex items-start gap-3 rounded-lg bg-[var(--color-bg-card)] border border-[var(--color-border)] px-4 py-3 shadow-lg"
+          className="flex items-start gap-3 rounded-lg bg-card border border-border px-4 py-3 shadow-lg"
         >
-          <div className="mt-0.5 h-2 w-2 shrink-0 rounded-full bg-[var(--color-danger)]" />
+          <div className="mt-0.5 h-2 w-2 shrink-0 rounded-full bg-destructive" />
           <Link href="/videos/SentryClips" className="min-w-0">
-            <p className="text-sm font-semibold text-[var(--color-text-primary)]">New Sentry Event</p>
-            <p className="mt-0.5 text-xs text-[var(--color-text-muted)] truncate">{alert.event_name}</p>
-            <p className="text-xs text-[var(--color-text-muted)]">{alert.cameras} camera{alert.cameras !== 1 ? "s" : ""}</p>
+            <p className="text-sm font-semibold text-foreground">New Sentry Event</p>
+            <p className="mt-0.5 text-xs text-muted-foreground truncate">{alert.event_name}</p>
+            <p className="text-xs text-muted-foreground">{alert.cameras} camera{alert.cameras !== 1 ? "s" : ""}</p>
           </Link>
-          <button
+          <Button
+            variant="ghost"
+            size="icon-sm"
             onClick={() => setAlerts((prev) => prev.filter((a) => keyOf(a) !== keyOf(alert)))}
             aria-label="Dismiss"
-            className="ml-auto shrink-0 text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)]"
+            className="-my-1.5 -mr-2 ml-auto shrink-0 text-muted-foreground hover:text-foreground"
           >
-            ×
-          </button>
+            <XIcon />
+          </Button>
         </div>
       ))}
-      {disconnected && (
-        <p className="rounded-lg bg-[var(--color-bg-card)] border border-[var(--color-border)] px-4 py-2 text-xs text-[var(--color-text-muted)] shadow-lg">
-          Sentry alerts disconnected — retrying
-        </p>
-      )}
     </div>
+    {/* Below lg the pill sits in the empty top bar beside the hamburger, so a
+        flaky link never parks it over page controls. */}
+    {disconnected && (
+      <p
+        role="status"
+        className="fixed right-4 top-4 z-50 flex h-10 items-center gap-2 rounded bg-card px-3 text-xs text-muted-foreground shadow-lg ring-1 ring-border lg:top-auto lg:right-6 lg:bottom-[max(1.5rem,env(safe-area-inset-bottom))]"
+      >
+        <span className="size-1.5 shrink-0 rounded-full bg-warning" aria-hidden />
+        <span className="sm:hidden">Alerts reconnecting…</span>
+        <span className="hidden sm:inline">Sentry alerts disconnected — retrying</span>
+      </p>
+    )}
+    </>
   );
 }

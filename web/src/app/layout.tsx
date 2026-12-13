@@ -6,6 +6,7 @@ import Sidebar from "@/components/Sidebar";
 import SystemPanel from "@/components/SystemPanel";
 import SentryAlert from "@/components/SentryAlert";
 import { ToastProvider } from "@/components/Toast";
+import { ConfirmProvider } from "@/components/ConfirmDialog";
 import "./globals.css";
 
 const inter = Inter({
@@ -46,16 +47,18 @@ export default function RootLayout({
           }}
         />
       </head>
-      <body className="flex h-screen overflow-hidden bg-[var(--color-bg-secondary)] text-[var(--color-text-primary)] font-[family-name:var(--font-inter)]">
+      <body className="flex h-screen overflow-hidden bg-background text-foreground">
         <ThemeProvider>
           <AuthGate>
             <ToastProvider>
-              <Sidebar />
-              {/* pt-16 clears Sidebar's fixed hamburger, which otherwise sits on
-                  every page's <h1> below lg. */}
-              <main className="flex-1 overflow-y-auto pt-16 lg:pt-0">{children}</main>
-              <SystemPanel />
-              <SentryAlert />
+              <ConfirmProvider>
+                <Sidebar />
+                {/* pt-16 clears Sidebar's fixed hamburger, which otherwise sits on
+                    every page's <h1> below lg. */}
+                <main className="flex-1 overflow-y-auto pt-16 lg:pt-0">{children}</main>
+                <SystemPanel />
+                <SentryAlert />
+              </ConfirmProvider>
             </ToastProvider>
           </AuthGate>
         </ThemeProvider>

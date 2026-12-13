@@ -5,35 +5,42 @@ import type React from "react";
 import * as api from "@/lib/api";
 import type { ArchiveStatus, ConfigResponse, APStatus, UpdateStatus, WifiStatus, WifiNetwork, SavedWifiNetwork, BluetoothStatus, BluetoothDevice, TelegramStatus, SambaStatus } from "@/lib/types";
 import { useToast } from "@/components/Toast";
+import { useConfirm } from "@/components/ConfirmDialog";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Switch } from "@/components/ui/switch";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { cn } from "@/lib/utils";
 import { useSpeedUnit } from "@/lib/useSpeedUnit";
 import type { SpeedUnit } from "@/lib/useSpeedUnit";
 import { useMapTheme } from "@/lib/useMapTheme";
 import type { MapTheme } from "@/lib/useMapTheme";
 
-const inputCls =
-  "mt-1 block w-full rounded-sm border border-[var(--color-border)] bg-[var(--color-bg-tertiary)] px-3 py-2.5 text-sm text-[var(--color-text-primary)] shadow-sm transition-all placeholder:text-[var(--color-text-muted)] focus:border-[var(--color-accent)] focus:outline-none focus:ring-2 focus:ring-[var(--color-accent)]/20 disabled:opacity-50";
+const inputCls = "mt-1 h-10 bg-muted";
 
-const cardCls = "rounded bg-[var(--color-bg-card)] p-6 shadow-sm";
+const selectCls = "mt-1 w-full bg-muted data-[size=default]:h-10";
 
-const btnPrimaryCls =
-  "rounded bg-[var(--color-accent)] px-5 py-2.5 text-sm font-semibold text-white transition-all hover:bg-[var(--color-accent-hover)] active:scale-[0.98] disabled:opacity-50";
+const cardCls = "scroll-mt-16 gap-0 p-6";
 
-const sectionTitle = "mb-4 text-base font-semibold text-[var(--color-text-primary)]";
-const fieldLabel = "block text-xs font-medium text-[var(--color-text-muted)] uppercase tracking-wide";
-const roValue = "mt-1 block w-full rounded-sm border border-[var(--color-border)] bg-[var(--color-bg-secondary)] px-3 py-2.5 text-sm text-[var(--color-text-secondary)] select-all";
+const sectionTitle = "mb-4 text-base font-semibold text-foreground";
+const fieldLabel = "block text-xs leading-4 font-medium text-muted-foreground uppercase tracking-wide";
+const roValue = "mt-1 block w-full rounded-sm border border-border bg-background px-3 py-2.5 text-sm text-secondary-foreground select-all";
 const badgeCls = (active: boolean) =>
-  `inline-flex items-center rounded px-2 py-0.5 text-xs font-semibold ${
-    active
-      ? "bg-[var(--color-accent)]/15 text-[var(--color-accent)]"
-      : "bg-[var(--color-bg-tertiary)] text-[var(--color-text-muted)]"
-  }`;
+  cn(
+    "h-auto rounded px-2 py-0.5 font-semibold",
+    active ? "bg-primary/15 text-link" : "bg-muted text-muted-foreground",
+  );
 
 function SectionHeader({ title, description }: { title: React.ReactNode; description?: string }) {
   return (
-    <div className="mb-6 border-b border-[var(--color-border)] pb-3">
-      <h2 className="text-lg font-bold text-[var(--color-text-primary)]">{title}</h2>
+    <div className="mb-6 border-b border-border pb-3">
+      <h2 className="text-lg font-bold text-foreground">{title}</h2>
       {description && (
-        <p className="mt-1 text-sm text-[var(--color-text-muted)]">{description}</p>
+        <p className="mt-1 text-sm text-muted-foreground">{description}</p>
       )}
     </div>
   );
@@ -41,9 +48,9 @@ function SectionHeader({ title, description }: { title: React.ReactNode; descrip
 
 function ReadOnlyBadge() {
   return (
-    <span className="ml-2 rounded bg-[var(--color-bg-tertiary)] px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[var(--color-text-muted)]">
+    <Badge variant="secondary" className="ml-2 h-auto rounded bg-muted px-1.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
       read-only
-    </span>
+    </Badge>
   );
 }
 
@@ -52,6 +59,7 @@ export default function SettingsPage() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState<string | null>(null);
   const { showToast } = useToast();
+  const confirm = useConfirm();
 
   // Editable states — Web
   const [webMaxChimeSize, setWebMaxChimeSize] = useState(0);
@@ -279,7 +287,7 @@ export default function SettingsPage() {
   }, [showToast, refreshBluetooth]);
 
   const removeBluetooth = useCallback(async (mac: string, name: string) => {
-    if (!confirm(`Forget Bluetooth device "${name}"?`)) return;
+    if (!(await confirm(`Forget Bluetooth device "${name}"?`, { destructive: true, confirmLabel: "Forget" }))) return;
     try {
       await api.bluetoothRemove(mac);
       showToast(`Removed ${name}`);
@@ -287,10 +295,10 @@ export default function SettingsPage() {
     } catch (e) {
       showToast(e instanceof Error ? e.message : "Failed", false);
     }
-  }, [showToast, refreshBluetooth]);
+  }, [showToast, refreshBluetooth, confirm]);
 
   const forgetWifi = useCallback(async (uuid: string, name: string) => {
-    if (!confirm(`Forget WiFi network "${name}"? The device will no longer auto-join it.`)) return;
+    if (!(await confirm(`Forget WiFi network "${name}"? The device will no longer auto-join it.`, { destructive: true, confirmLabel: "Forget" }))) return;
     try {
       await api.forgetWifi(uuid);
       showToast(`Forgot ${name}`);
@@ -298,7 +306,7 @@ export default function SettingsPage() {
     } catch (e) {
       showToast(e instanceof Error ? e.message : "Failed to forget network", false);
     }
-  }, [showToast, refreshSavedWifi]);
+  }, [showToast, refreshSavedWifi, confirm]);
 
   const toggleWifiAutoConnect = useCallback(async (n: SavedWifiNetwork) => {
     try {
@@ -398,9 +406,10 @@ export default function SettingsPage() {
     if (
       mode === "off" &&
       apStatus?.active &&
-      !confirm(
+      !(await confirm(
         "The hotspot will stop now and will NOT come back when Wi-Fi drops. If you are connected through it, you will be disconnected.",
-      )
+        { confirmLabel: "Turn hotspot off" },
+      ))
     ) {
       return;
     }
@@ -411,7 +420,7 @@ export default function SettingsPage() {
     } catch (e) {
       showToast(e instanceof Error ? e.message : "Failed", false);
     }
-  }, [showToast, apStatus]);
+  }, [showToast, apStatus, confirm]);
 
   const toggleShareInternet = useCallback(async (enabled: boolean) => {
     try {
@@ -426,9 +435,10 @@ export default function SettingsPage() {
   const connectWifi = useCallback(async () => {
     if (
       apStatus?.active &&
-      !confirm(
+      !(await confirm(
         `Your phone will lose this connection while the Pi joins ${wifiSSID}. Reconnect to the hotspot or to that network afterwards.`,
-      )
+        { confirmLabel: "Connect" },
+      ))
     ) {
       return;
     }
@@ -451,7 +461,7 @@ export default function SettingsPage() {
     } finally {
       setSaving(null);
     }
-  }, [wifiSSID, wifiPass, apStatus]);
+  }, [wifiSSID, wifiPass, apStatus, confirm]);
 
   const scanWifi = useCallback(async () => {
     setScanning(true);
@@ -483,7 +493,7 @@ export default function SettingsPage() {
   // credentials, so removing them needs the handler's explicit flag. Posted
   // directly because configureTelegram() takes no flag argument.
   const clearTelegram = useCallback(async () => {
-    if (!confirm("Clear the stored Telegram bot token and chat ID?")) return;
+    if (!(await confirm("Clear the stored Telegram bot token and chat ID?", { destructive: true, confirmLabel: "Clear" }))) return;
     setSaving("telegram-clear");
     try {
       const res = await fetch("/api/telegram/configure", {
@@ -501,7 +511,7 @@ export default function SettingsPage() {
     } finally {
       setSaving(null);
     }
-  }, [showToast, loadTelegram]);
+  }, [showToast, loadTelegram, confirm]);
 
   const runArchive = useCallback(async () => {
     setSaving("archive-run");
@@ -588,7 +598,7 @@ export default function SettingsPage() {
   if (loading) {
     return (
       <div className="flex min-h-full items-center justify-center p-8">
-        <div className="h-8 w-8 animate-spin rounded-full border-2 border-[var(--color-accent)] border-t-transparent" />
+        <div className="h-8 w-8 animate-spin rounded-full border-2 border-primary border-t-transparent" />
       </div>
     );
   }
@@ -596,10 +606,10 @@ export default function SettingsPage() {
   if (!cfg) {
     return (
       <div className="flex min-h-full flex-col items-center justify-center gap-4 p-8">
-        <p className="text-sm text-[var(--color-text-muted)]">Failed to load configuration.</p>
-        <button className={btnPrimaryCls} onClick={reloadAll}>
+        <p className="text-sm text-muted-foreground">Failed to load configuration.</p>
+        <Button size="lg" onClick={reloadAll}>
           Retry
-        </button>
+        </Button>
       </div>
     );
   }
@@ -607,8 +617,8 @@ export default function SettingsPage() {
   return (
     <div className="mx-auto max-w-3xl space-y-8 p-6">
       <div>
-        <h1 className="text-2xl font-bold text-[var(--color-text-primary)]">Settings</h1>
-        <p className="mt-1 text-sm text-[var(--color-text-muted)]">
+        <h1 className="text-2xl font-bold text-foreground">Settings</h1>
+        <p className="mt-1 text-sm text-muted-foreground">
           View and edit application configuration. Storage settings are set once at setup and
           cannot be changed here.
         </p>
@@ -617,7 +627,7 @@ export default function SettingsPage() {
       {/* Jump nav — twelve stacked cards is a lot of thumb-scrolling on a phone. */}
       {/* top-16 below lg keeps the first chip out from under Sidebar's fixed
           hamburger, the same clearance <main> gets with pt-16. */}
-      <nav className="sticky top-16 z-10 -mx-6 overflow-x-auto bg-[var(--color-bg-secondary)] px-6 py-2 lg:top-0">
+      <nav className="sticky top-16 z-10 -mx-6 overflow-x-auto bg-background px-6 py-2 lg:top-0">
         <div className="flex w-max gap-2">
           {[
             ["ap", "Access Point"],
@@ -637,7 +647,7 @@ export default function SettingsPage() {
             <a
               key={id}
               href={`#${id}`}
-              className="whitespace-nowrap rounded border border-[var(--color-border)] bg-[var(--color-bg-tertiary)] px-3 py-1.5 text-xs font-semibold text-[var(--color-text-secondary)] transition-all hover:border-[var(--color-accent)] hover:text-[var(--color-accent-text)]"
+              className="whitespace-nowrap rounded border border-border bg-muted px-3 py-1.5 text-xs font-semibold text-secondary-foreground transition-all hover:border-primary hover:text-link"
             >
               {label}
             </a>
@@ -646,16 +656,16 @@ export default function SettingsPage() {
       </nav>
 
       {/* ── Access Point ───────────────────────── */}
-      <div id="ap" className={`${cardCls} scroll-mt-16`}>
+      <Card id="ap" className={cardCls}>
         <SectionHeader
           title="Access Point"
           description="Configure the Pi's WiFi hotspot and force mode."
         />
         {apStatus && (
-          <div className="mb-4 flex flex-wrap gap-2 text-xs text-[var(--color-text-muted)]">
-            <span className={`rounded px-2 py-0.5 font-semibold ${apStatus.active ? "bg-[var(--color-success-bg)] text-[var(--color-success)]" : "bg-[var(--color-bg-tertiary)] text-[var(--color-text-muted)]"}`}>
+          <div className="mb-4 flex flex-wrap gap-2 text-xs text-muted-foreground">
+            <Badge className={cn("h-auto rounded px-2 py-0.5 font-semibold", apStatus.active ? "bg-success/12 text-success" : "bg-muted text-muted-foreground")}>
               {apStatus.active ? "Active" : "Inactive"}
-            </span>
+            </Badge>
             {apStatus.active && apStatus.client_count > 0 && (
               <span>{apStatus.client_count} client{apStatus.client_count !== 1 ? "s" : ""} connected</span>
             )}
@@ -663,51 +673,55 @@ export default function SettingsPage() {
         )}
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
-            <label className={fieldLabel} htmlFor="ap-ssid">SSID</label>
-            <input id="ap-ssid" type="text" className={inputCls} value={apSSID} onChange={(e) => setApSSID(e.target.value)} />
+            <Label className={fieldLabel} htmlFor="ap-ssid">SSID</Label>
+            <Input id="ap-ssid" type="text" className={inputCls} value={apSSID} onChange={(e) => setApSSID(e.target.value)} />
           </div>
           <div>
-            <label className={fieldLabel} htmlFor="ap-pass">New passphrase</label>
-            <input id="ap-pass" type="password" className={inputCls} value={apPass} onChange={(e) => setApPass(e.target.value)} placeholder="Leave blank to keep current" />
+            <Label className={fieldLabel} htmlFor="ap-pass">New passphrase</Label>
+            <Input id="ap-pass" type="password" className={inputCls} value={apPass} onChange={(e) => setApPass(e.target.value)} placeholder="Leave blank to keep current" />
           </div>
         </div>
 
         {apStatus?.passphrase && (
           <div className="mt-3">
-            <label className={fieldLabel}>Current passphrase</label>
+            <Label className={fieldLabel}>Current passphrase</Label>
             <div className="flex items-center gap-2">
-              <input
+              <Input
                 type={showApPass ? "text" : "password"}
                 className={inputCls}
                 value={apStatus.passphrase}
                 readOnly
               />
-              <button
+              <Button
                 type="button"
+                variant="outline"
+                size="lg"
                 onClick={() => setShowApPass((v) => !v)}
-                className="shrink-0 rounded border border-[var(--color-border)] px-3 py-2.5 text-sm font-semibold text-[var(--color-text-secondary)] hover:border-[var(--color-accent)]"
+                className="mt-1 px-3"
               >
                 {showApPass ? "Hide" : "Show"}
-              </button>
-              <button
+              </Button>
+              <Button
                 type="button"
+                variant="outline"
+                size="lg"
                 onClick={() => copyText(apStatus.passphrase, "Passphrase")}
-                className="shrink-0 rounded border border-[var(--color-border)] px-3 py-2.5 text-sm font-semibold text-[var(--color-text-secondary)] hover:border-[var(--color-accent)]"
+                className="mt-1 px-3"
               >
                 Copy
-              </button>
+              </Button>
             </div>
           </div>
         )}
 
         <div className="mt-5">
-          <button className={btnPrimaryCls} disabled={saving === "ap-basic"} onClick={saveAP}>
+          <Button size="lg" disabled={saving === "ap-basic"} onClick={saveAP}>
             {saving === "ap-basic" ? "Saving…" : "Save SSID / passphrase"}
-          </button>
+          </Button>
         </div>
 
         <div className="mt-5">
-          <label className={fieldLabel}>Hotspot mode</label>
+          <Label className={fieldLabel}>Hotspot mode</Label>
           <div className="flex flex-wrap gap-2">
             {([
               { mode: "auto", label: "Auto (fallback)", desc: "On only when WiFi/internet is lost" },
@@ -716,22 +730,20 @@ export default function SettingsPage() {
             ] as const).map((o) => {
               const isActive = apStatus?.force_mode === o.mode;
               return (
-                <button
+                <Button
                   key={o.mode}
                   title={o.desc}
+                  variant={isActive ? "default" : "secondary"}
+                  size="lg"
+                  className="px-4"
                   onClick={() => forceAP(o.mode)}
-                  className={`rounded border px-4 py-2.5 text-sm font-semibold transition-all ${
-                    isActive
-                      ? "border-[var(--color-accent)] bg-[var(--color-accent)] text-white"
-                      : "border-[var(--color-border)] bg-[var(--color-bg-tertiary)] text-[var(--color-text-secondary)] hover:border-[var(--color-accent)] hover:text-[var(--color-accent-text)]"
-                  }`}
                 >
                   {o.label}
-                </button>
+                </Button>
               );
             })}
           </div>
-          <p className="mt-2 text-xs text-[var(--color-text-muted)]">
+          <p className="mt-2 text-xs text-muted-foreground">
             {apStatus?.force_mode === "on" && "Hotspot is forced on at all times."}
             {apStatus?.force_mode === "off" && "Hotspot is forced off — it will not start even when WiFi drops."}
             {(apStatus?.force_mode === "auto" || !apStatus?.force_mode) &&
@@ -739,41 +751,40 @@ export default function SettingsPage() {
           </p>
         </div>
 
-        <label className="mt-5 flex items-start gap-3 rounded border border-[var(--color-border)] p-3">
-          <input
-            type="checkbox"
+        <label className="mt-5 flex items-start gap-3 border-t border-border pt-5">
+          <Switch
             className="mt-0.5"
             checked={!!apStatus?.share_internet}
-            onChange={(e) => toggleShareInternet(e.target.checked)}
+            onCheckedChange={(checked) => toggleShareInternet(checked)}
           />
           <span className="text-sm">
-            <span className="font-semibold text-[var(--color-text-primary)]">Share internet to clients</span>
-            <span className="mt-0.5 block text-xs text-[var(--color-text-muted)]">
+            <span className="font-semibold text-foreground">Share internet to clients</span>
+            <span className="mt-0.5 block text-xs text-muted-foreground">
               Route devices that join this hotspot (e.g. the car) out to the Pi&apos;s current
               upstream — Bluetooth tethering or WiFi — via NAT. Off keeps the AP an admin-only portal.
               {apStatus?.share_internet && apStatus?.upstream && (
-                <span className="text-[var(--color-success)]"> Upstream: {apStatus.upstream}.</span>
+                <span className="text-success"> Upstream: {apStatus.upstream}.</span>
               )}
               {apStatus?.share_internet && apStatus?.active && !apStatus?.upstream && (
-                <span className="text-[var(--color-danger)]"> No upstream with internet detected.</span>
+                <span className="text-destructive"> No upstream with internet detected.</span>
               )}
             </span>
           </span>
         </label>
-      </div>
+      </Card>
 
       {/* ── AP Advanced ────────────────────────── */}
-      <div id="ap-advanced" className={`${cardCls} scroll-mt-16`}>
+      <Card id="ap-advanced" className={cardCls}>
         <SectionHeader
           title="Access Point — Advanced"
           description="Fine-tune AP health-check timing. SSID and passphrase are in the Access Point card above."
         />
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
-            <label className={fieldLabel} htmlFor="ap-check-interval">
+            <Label className={fieldLabel} htmlFor="ap-check-interval">
               Health-check interval (s)
-            </label>
-            <input
+            </Label>
+            <Input
               id="ap-check-interval"
               type="number"
               className={inputCls}
@@ -782,10 +793,10 @@ export default function SettingsPage() {
             />
           </div>
           <div>
-            <label className={fieldLabel} htmlFor="ap-disconnect-grace">
+            <Label className={fieldLabel} htmlFor="ap-disconnect-grace">
               Disconnect grace (s)
-            </label>
-            <input
+            </Label>
+            <Input
               id="ap-disconnect-grace"
               type="number"
               className={inputCls}
@@ -794,10 +805,10 @@ export default function SettingsPage() {
             />
           </div>
           <div>
-            <label className={fieldLabel} htmlFor="ap-min-rssi">
+            <Label className={fieldLabel} htmlFor="ap-min-rssi">
               Min RSSI (dBm)
-            </label>
-            <input
+            </Label>
+            <Input
               id="ap-min-rssi"
               type="number"
               className={inputCls}
@@ -806,10 +817,10 @@ export default function SettingsPage() {
             />
           </div>
           <div>
-            <label className={fieldLabel} htmlFor="ap-stable-seconds">
+            <Label className={fieldLabel} htmlFor="ap-stable-seconds">
               Stable seconds
-            </label>
-            <input
+            </Label>
+            <Input
               id="ap-stable-seconds"
               type="number"
               className={inputCls}
@@ -818,10 +829,10 @@ export default function SettingsPage() {
             />
           </div>
           <div>
-            <label className={fieldLabel} htmlFor="ap-ping-target">
+            <Label className={fieldLabel} htmlFor="ap-ping-target">
               Ping target
-            </label>
-            <input
+            </Label>
+            <Input
               id="ap-ping-target"
               type="text"
               className={inputCls}
@@ -830,10 +841,10 @@ export default function SettingsPage() {
             />
           </div>
           <div>
-            <label className={fieldLabel} htmlFor="ap-retry-seconds">
+            <Label className={fieldLabel} htmlFor="ap-retry-seconds">
               STA retry interval (s)
-            </label>
-            <input
+            </Label>
+            <Input
               id="ap-retry-seconds"
               type="number"
               className={inputCls}
@@ -843,8 +854,8 @@ export default function SettingsPage() {
           </div>
         </div>
         <div className="mt-5 flex justify-end">
-          <button
-            className={btnPrimaryCls}
+          <Button
+            size="lg"
             disabled={saving === "ap"}
             onClick={() =>
               saveSection("ap", {
@@ -860,12 +871,12 @@ export default function SettingsPage() {
             }
           >
             {saving === "ap" ? "Saving…" : "Save"}
-          </button>
+          </Button>
         </div>
-      </div>
+      </Card>
 
       {/* ── WiFi Client ─────────────────────────── */}
-      <div id="wifi" className={`${cardCls} scroll-mt-16`}>
+      <Card id="wifi" className={cardCls}>
         <SectionHeader
           title="WiFi Client"
           description="Connect the Pi to an existing WiFi network."
@@ -873,48 +884,50 @@ export default function SettingsPage() {
         {/* The outcome of the last connect attempt, recorded by the backend —
             the only way to learn it when the request itself never came back. */}
         {wifiStatus?.change_status?.message && (
-          <div className="mb-4 flex items-start justify-between gap-3 rounded border border-[var(--color-border)] bg-[var(--color-bg-tertiary)] p-3">
-            <p className="text-sm text-[var(--color-text-primary)]">
+          <div className="mb-4 flex items-start justify-between gap-3 rounded border border-border bg-muted p-3">
+            <p className="text-sm text-foreground">
               {wifiStatus.change_status.message}
             </p>
-            <button
+            <Button
               type="button"
+              variant="ghost"
+              size="sm"
               onClick={dismissWifiChange}
-              className="shrink-0 text-xs font-semibold text-[var(--color-text-muted)] transition-colors hover:text-[var(--color-text-primary)]"
+              className="-my-1.5 shrink-0 font-semibold text-muted-foreground"
             >
               Dismiss
-            </button>
+            </Button>
           </div>
         )}
         {wifiNotice && (
-          <div className="mb-4 rounded border border-[var(--color-warning)] bg-[var(--color-warning-bg)] p-3">
-            <p className="text-sm text-[var(--color-text-primary)]">{wifiNotice}</p>
+          <div className="mb-4 rounded border border-warning bg-warning/12 p-3">
+            <p className="text-sm text-foreground">{wifiNotice}</p>
           </div>
         )}
         {wifiStatus?.connection?.connected && (
-          <p className="mb-4 text-sm text-[var(--color-success)]">
+          <p className="mb-4 text-sm text-success">
             Connected to <strong>{wifiStatus.connection.ssid}</strong>
             {wifiStatus.connection.ip ? ` · ${wifiStatus.connection.ip}` : ""}
           </p>
         )}
         <div className="mb-4">
-          <button className={btnPrimaryCls} disabled={scanning} onClick={scanWifi}>
+          <Button size="lg" disabled={scanning} onClick={scanWifi}>
             {scanning ? "Scanning…" : "Scan Networks"}
-          </button>
+          </Button>
         </div>
         {wifiNetworks.length > 0 && (
-          <div className="mb-4 max-h-40 overflow-y-auto rounded border border-[var(--color-border)]">
+          <div className="mb-4 max-h-40 overflow-y-auto rounded border border-border">
             {wifiNetworks.map((n) => (
               <button
                 key={n.ssid}
                 onClick={() => setWifiSSID(n.ssid)}
-                className={`flex w-full items-center justify-between px-3 py-2 text-left text-sm transition-colors hover:bg-[var(--color-bg-tertiary)] ${wifiSSID === n.ssid ? "bg-[var(--color-bg-tertiary)]" : ""}`}
+                className={`flex w-full items-center justify-between px-3 py-2 text-left text-sm transition-colors hover:bg-muted ${wifiSSID === n.ssid ? "bg-muted" : ""}`}
               >
-                <span className="font-medium text-[var(--color-text-primary)]">{n.ssid}</span>
-                <span className="flex items-center gap-3 text-xs text-[var(--color-text-muted)]">
+                <span className="font-medium text-foreground">{n.ssid}</span>
+                <span className="flex items-center gap-3 text-xs text-muted-foreground">
                   <span>{n.security}</span>
                   <span className="tabular-nums">{n.signal}%</span>
-                  {n.in_use && <span className="rounded bg-[var(--color-success-bg)] px-1.5 py-0.5 text-[var(--color-success)]">Connected</span>}
+                  {n.in_use && <Badge className="h-auto rounded bg-success/12 px-1.5 py-0.5 font-normal text-success">Connected</Badge>}
                 </span>
               </button>
             ))}
@@ -922,168 +935,178 @@ export default function SettingsPage() {
         )}
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
-            <label className={fieldLabel} htmlFor="wifi-ssid">SSID</label>
-            <input id="wifi-ssid" type="text" className={inputCls} value={wifiSSID} onChange={(e) => setWifiSSID(e.target.value)} />
+            <Label className={fieldLabel} htmlFor="wifi-ssid">SSID</Label>
+            <Input id="wifi-ssid" type="text" className={inputCls} value={wifiSSID} onChange={(e) => setWifiSSID(e.target.value)} />
           </div>
           <div>
-            <label className={fieldLabel} htmlFor="wifi-pass">Password</label>
-            <input id="wifi-pass" type="password" className={inputCls} value={wifiPass} onChange={(e) => setWifiPass(e.target.value)} />
+            <Label className={fieldLabel} htmlFor="wifi-pass">Password</Label>
+            <Input id="wifi-pass" type="password" className={inputCls} value={wifiPass} onChange={(e) => setWifiPass(e.target.value)} />
           </div>
         </div>
         <div className="mt-5">
-          <button className={btnPrimaryCls} disabled={saving === "wifi"} onClick={connectWifi}>
+          <Button size="lg" disabled={saving === "wifi"} onClick={connectWifi}>
             {saving === "wifi" ? "Connecting…" : "Connect"}
-          </button>
+          </Button>
         </div>
 
         {savedWifi.length > 0 && (
-          <div className="mt-6 border-t border-[var(--color-border)] pt-4">
-            <p className="mb-1 text-sm font-semibold text-[var(--color-text-primary)]">Saved Networks</p>
-            <p className="mb-3 text-xs text-[var(--color-text-muted)]">
+          <div className="mt-6 border-t border-border pt-4">
+            <p className="mb-1 text-sm font-semibold text-foreground">Saved Networks</p>
+            <p className="mb-3 text-xs text-muted-foreground">
               Networks this device has joined. Toggle auto-join or forget them.
             </p>
-            <div className="divide-y divide-[var(--color-border)] rounded border border-[var(--color-border)]">
+            <div className="divide-y divide-border rounded border border-border">
               {savedWifi.map((n) => (
                 <div key={n.uuid} className="flex items-center justify-between gap-3 px-3 py-2 text-sm">
                   <span className="flex min-w-0 items-center gap-2">
-                    <span className="truncate font-medium text-[var(--color-text-primary)]">{n.name}</span>
+                    <span className="truncate font-medium text-foreground">{n.name}</span>
                     {n.active && (
-                      <span className="shrink-0 rounded bg-[var(--color-success-bg)] px-1.5 py-0.5 text-xs text-[var(--color-success)]">Connected</span>
+                      <Badge className="h-auto shrink-0 rounded bg-success/12 px-1.5 py-0.5 font-normal text-success">Connected</Badge>
                     )}
                   </span>
                   <span className="flex shrink-0 items-center gap-3 text-xs">
-                    <label className="flex items-center gap-1.5 text-[var(--color-text-muted)]">
-                      <input type="checkbox" checked={n.autoconnect} onChange={() => toggleWifiAutoConnect(n)} />
+                    <label className="flex items-center gap-1.5 text-muted-foreground">
+                      <Switch size="sm" checked={n.autoconnect} onCheckedChange={() => toggleWifiAutoConnect(n)} />
                       Auto-join
                     </label>
-                    <button
+                    <Button
+                      variant="outline"
+                      size="sm"
                       onClick={() => forgetWifi(n.uuid, n.name)}
-                      className="rounded border border-[var(--color-border)] px-2 py-1 font-semibold text-[var(--color-text-secondary)] transition-colors hover:border-[var(--color-danger)] hover:text-[var(--color-danger)]"
+                      className="font-semibold text-secondary-foreground hover:border-destructive hover:bg-transparent hover:text-destructive"
                     >
                       Forget
-                    </button>
+                    </Button>
                   </span>
                 </div>
               ))}
             </div>
           </div>
         )}
-      </div>
+      </Card>
 
       {/* ── Bluetooth Tethering ─────────────────── */}
-      <div id="bluetooth" className={`${cardCls} scroll-mt-16`}>
+      <Card id="bluetooth" className={cardCls}>
         <SectionHeader
           title="Bluetooth Tethering"
           description="Pull internet from a paired phone over Bluetooth (PAN), then share it to the car via the AP's 'Share internet' toggle."
         />
         <div className="mb-4 flex flex-wrap items-center gap-2 text-xs">
-          <span className={`rounded px-2 py-0.5 font-semibold ${btStatus?.powered ? "bg-[var(--color-success-bg)] text-[var(--color-success)]" : "bg-[var(--color-bg-tertiary)] text-[var(--color-text-muted)]"}`}>
+          <Badge className={cn("h-auto rounded px-2 py-0.5 font-semibold", btStatus?.powered ? "bg-success/12 text-success" : "bg-muted text-muted-foreground")}>
             {btStatus?.powered ? "On" : "Off"}
-          </span>
-          <span className={`rounded px-2 py-0.5 font-semibold ${btStatus?.tethered ? "bg-[var(--color-success-bg)] text-[var(--color-success)]" : "bg-[var(--color-bg-tertiary)] text-[var(--color-text-muted)]"}`}>
+          </Badge>
+          <Badge className={cn("h-auto rounded px-2 py-0.5 font-semibold", btStatus?.tethered ? "bg-success/12 text-success" : "bg-muted text-muted-foreground")}>
             {btStatus?.tethered ? "Tethered" : "Not tethered"}
-          </span>
+          </Badge>
           {btStatus?.tethered && btStatus?.device_name && (
-            <span className="text-[var(--color-text-muted)]">via {btStatus.device_name}</span>
+            <span className="text-muted-foreground">via {btStatus.device_name}</span>
           )}
         </div>
 
         <div className="mb-4 flex flex-wrap items-center gap-4">
           <label className="flex items-center gap-2 text-sm">
-            <input type="checkbox" checked={!!btStatus?.powered} onChange={(e) => toggleBluetoothPower(e.target.checked)} />
-            <span className="text-[var(--color-text-secondary)]">Bluetooth power</span>
+            <Switch checked={!!btStatus?.powered} onCheckedChange={(checked) => toggleBluetoothPower(checked)} />
+            <span className="text-secondary-foreground">Bluetooth power</span>
           </label>
           <label className="flex items-center gap-2 text-sm">
-            <input type="checkbox" checked={!!btStatus?.discoverable} onChange={(e) => toggleBluetoothDiscoverable(e.target.checked)} disabled={!btStatus?.powered} />
-            <span className="text-[var(--color-text-secondary)]">Discoverable / pairable</span>
+            <Switch checked={!!btStatus?.discoverable} onCheckedChange={(checked) => toggleBluetoothDiscoverable(checked)} disabled={!btStatus?.powered} />
+            <span className="text-secondary-foreground">Discoverable / pairable</span>
           </label>
-          <button className={btnPrimaryCls} disabled={btScanning || !btStatus?.powered} onClick={scanBluetooth}>
+          <Button size="lg" disabled={btScanning || !btStatus?.powered} onClick={scanBluetooth}>
             {btScanning ? "Scanning…" : "Scan"}
-          </button>
-          <button className="rounded border border-[var(--color-border)] px-3 py-1.5 text-sm font-semibold text-[var(--color-text-secondary)] hover:border-[var(--color-accent)]" onClick={refreshBluetooth}>
+          </Button>
+          <Button variant="outline" className="px-3 font-semibold text-secondary-foreground hover:border-primary" onClick={refreshBluetooth}>
             Refresh
-          </button>
+          </Button>
         </div>
 
-        <p className="mb-3 text-xs text-[var(--color-text-muted)]">
+        <p className="mb-3 text-xs text-muted-foreground">
           To tether: turn on Discoverable and pair from your phone (or Scan and Pair a nearby
           device), enable the phone&apos;s Bluetooth tethering, then Connect below.
         </p>
 
         {btDevices.length === 0 ? (
-          <p className="text-sm text-[var(--color-text-muted)]">
+          <p className="text-sm text-muted-foreground">
             No devices yet. Make the Pi discoverable and pair from your phone, or Scan for nearby devices.
           </p>
         ) : (
-          <div className="divide-y divide-[var(--color-border)] rounded border border-[var(--color-border)]">
+          <div className="divide-y divide-border rounded border border-border">
             {btDevices.map((d) => (
               <div key={d.mac} className="flex items-center justify-between gap-3 px-3 py-2 text-sm">
                 <span className="flex min-w-0 items-center gap-2">
-                  <span className="truncate font-medium text-[var(--color-text-primary)]">{d.name}</span>
-                  <span className="shrink-0 text-xs text-[var(--color-text-muted)]">{d.mac}</span>
+                  <span className="truncate font-medium text-foreground">{d.name}</span>
+                  <span className="shrink-0 text-xs text-muted-foreground">{d.mac}</span>
                   {d.connected && (
-                    <span className="shrink-0 rounded bg-[var(--color-success-bg)] px-1.5 py-0.5 text-xs text-[var(--color-success)]">Connected</span>
+                    <Badge className="h-auto shrink-0 rounded bg-success/12 px-1.5 py-0.5 font-normal text-success">Connected</Badge>
                   )}
                   {!d.connected && d.paired && (
-                    <span className="shrink-0 rounded bg-[var(--color-bg-tertiary)] px-1.5 py-0.5 text-xs text-[var(--color-text-muted)]">Paired</span>
+                    <Badge className="h-auto shrink-0 rounded bg-muted px-1.5 py-0.5 font-normal text-muted-foreground">Paired</Badge>
                   )}
                 </span>
                 <span className="flex shrink-0 items-center gap-1.5">
                   {!d.paired && (
-                    <button
+                    <Button
+                      variant="outline"
+                      size="sm"
                       onClick={() => pairBluetooth(d.mac, d.name)}
-                      className="rounded border border-[var(--color-border)] px-2 py-1 text-xs font-semibold text-[var(--color-text-secondary)] transition-colors hover:border-[var(--color-accent)] hover:text-[var(--color-accent-text)]"
+                      className="font-semibold text-secondary-foreground hover:bg-transparent hover:border-primary hover:text-link"
                     >
                       Pair
-                    </button>
+                    </Button>
                   )}
                   {d.paired && (d.connected ? (
-                    <button
+                    <Button
+                      variant="outline"
+                      size="sm"
                       onClick={() => disconnectBluetooth(d.mac, d.name)}
-                      className="rounded border border-[var(--color-border)] px-2 py-1 text-xs font-semibold text-[var(--color-text-secondary)] transition-colors hover:border-[var(--color-danger)] hover:text-[var(--color-danger)]"
+                      className="font-semibold text-secondary-foreground hover:bg-transparent hover:border-destructive hover:text-destructive"
                     >
                       Disconnect
-                    </button>
+                    </Button>
                   ) : (
-                    <button
+                    <Button
+                      variant="outline"
+                      size="sm"
                       onClick={() => connectBluetooth(d.mac, d.name)}
-                      className="rounded border border-[var(--color-border)] px-2 py-1 text-xs font-semibold text-[var(--color-text-secondary)] transition-colors hover:border-[var(--color-accent)] hover:text-[var(--color-accent-text)]"
+                      className="font-semibold text-secondary-foreground hover:bg-transparent hover:border-primary hover:text-link"
                     >
                       Connect
-                    </button>
+                    </Button>
                   ))}
                   {d.paired && (
-                    <button
+                    <Button
+                      variant="outline"
+                      size="sm"
                       onClick={() => removeBluetooth(d.mac, d.name)}
-                      className="rounded border border-[var(--color-border)] px-2 py-1 text-xs font-semibold text-[var(--color-text-muted)] transition-colors hover:border-[var(--color-danger)] hover:text-[var(--color-danger)]"
+                      className="font-semibold text-muted-foreground hover:bg-transparent hover:border-destructive hover:text-destructive"
                     >
                       Forget
-                    </button>
+                    </Button>
                   )}
                 </span>
               </div>
             ))}
           </div>
         )}
-      </div>
+      </Card>
 
       {/* ── Telegram Alerts ─────────────────────── */}
-      <div id="telegram" className={`${cardCls} scroll-mt-16`}>
-        <div className="mb-6 flex items-center justify-between border-b border-[var(--color-border)] pb-3">
+      <Card id="telegram" className={cardCls}>
+        <div className="mb-6 flex items-center justify-between border-b border-border pb-3">
           <div>
-            <h2 className="text-lg font-bold text-[var(--color-text-primary)]">Telegram Alerts</h2>
-            <p className="mt-1 text-sm text-[var(--color-text-muted)]">Send sentry event clips via Telegram bot.</p>
+            <h2 className="text-lg font-bold text-foreground">Telegram Alerts</h2>
+            <p className="mt-1 text-sm text-muted-foreground">Send sentry event clips via Telegram bot.</p>
           </div>
           {telegramStatus && (
             <div className="flex shrink-0 items-center gap-2">
               {/* telegram.enabled is what gates delivery server-side — a stored
                   token alone sends nothing — so the badge reports that flag. */}
-              <span className={`inline-flex items-center gap-1 rounded px-2.5 py-0.5 text-xs font-semibold ${telegramStatus.enabled ? "bg-[var(--color-success-bg)] text-[var(--color-success)]" : "bg-[var(--color-bg-tertiary)] text-[var(--color-text-muted)]"}`}>
-                <span className={`h-1.5 w-1.5 rounded-full ${telegramStatus.enabled ? "bg-[var(--color-success)]" : "bg-[var(--color-text-muted)]"}`} />
+              <Badge className={cn("h-auto rounded px-2.5 py-0.5 font-semibold", telegramStatus.enabled ? "bg-success/12 text-success" : "bg-muted text-muted-foreground")}>
+                <span className={cn("h-1.5 w-1.5 rounded-full", telegramStatus.enabled ? "bg-success" : "bg-muted-foreground")} />
                 {telegramStatus.enabled ? "Alerts on" : "Alerts off"}
-              </span>
+              </Badge>
               {telegramStatus.bot_configured && (
-                <span className="text-xs font-semibold text-[var(--color-text-muted)]">
+                <span className="text-xs font-semibold text-muted-foreground">
                   {telegramStatus.online ? "Online" : "Offline"}
                 </span>
               )}
@@ -1091,7 +1114,7 @@ export default function SettingsPage() {
           )}
         </div>
         {!telegramLoaded && (
-          <p className="mb-4 text-sm text-[var(--color-warning)]">
+          <p className="mb-4 text-sm text-warning">
             Couldn&apos;t load current settings —{" "}
             <button type="button" onClick={loadTelegram} className="font-semibold underline">
               Retry
@@ -1100,71 +1123,84 @@ export default function SettingsPage() {
         )}
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
-            <label className={fieldLabel} htmlFor="tg-token">
-              Bot Token <span className="normal-case font-normal text-[var(--color-text-muted)]">(leave blank to keep current token)</span>
-            </label>
-            <input id="tg-token" type="password" className={inputCls} value={tgBotToken} onChange={(e) => setTgBotToken(e.target.value)} placeholder="leave blank to keep current token" autoComplete="new-password" />
+            <Label className={fieldLabel} htmlFor="tg-token">
+              Bot Token <span className="normal-case font-normal text-muted-foreground">(leave blank to keep current token)</span>
+            </Label>
+            <Input id="tg-token" type="password" className={inputCls} value={tgBotToken} onChange={(e) => setTgBotToken(e.target.value)} placeholder="leave blank to keep current token" autoComplete="new-password" />
           </div>
           <div>
-            <label className={fieldLabel} htmlFor="tg-chat">Chat ID</label>
-            <input id="tg-chat" type="text" className={inputCls} value={tgChatID} onChange={(e) => setTgChatID(e.target.value)} placeholder="-1001234567890" />
+            <Label className={fieldLabel} htmlFor="tg-chat">Chat ID</Label>
+            <Input id="tg-chat" type="text" className={inputCls} value={tgChatID} onChange={(e) => setTgChatID(e.target.value)} placeholder="-1001234567890" />
           </div>
           <div>
-            <label className={fieldLabel} htmlFor="tg-offline">Offline Mode</label>
-            <select id="tg-offline" className={inputCls} value={tgOffline} onChange={(e) => setTgOffline(e.target.value)}>
-              <option value="queue">Queue (send when online)</option>
-              <option value="discard">Discard</option>
-            </select>
+            <Label className={fieldLabel} htmlFor="tg-offline">Offline Mode</Label>
+            <Select value={tgOffline} onValueChange={setTgOffline}>
+              <SelectTrigger id="tg-offline" className={selectCls}>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="queue">Queue (send when online)</SelectItem>
+                <SelectItem value="discard">Discard</SelectItem>
+              </SelectContent>
+            </Select>
           </div>
           <div>
-            <label className={fieldLabel} htmlFor="tg-quality">Video Quality</label>
-            <select id="tg-quality" className={inputCls} value={tgQuality} onChange={(e) => setTgQuality(e.target.value)}>
-              <option value="hd">HD</option>
-              <option value="sd">SD</option>
-              <option value="thumbnail">Thumbnail only</option>
-            </select>
+            <Label className={fieldLabel} htmlFor="tg-quality">Video Quality</Label>
+            <Select value={tgQuality} onValueChange={setTgQuality}>
+              <SelectTrigger id="tg-quality" className={selectCls}>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="hd">HD</SelectItem>
+                <SelectItem value="sd">SD</SelectItem>
+                <SelectItem value="thumbnail">Thumbnail only</SelectItem>
+              </SelectContent>
+            </Select>
           </div>
         </div>
         {telegramStatus?.queue_size != null && telegramStatus.queue_size > 0 && (
-          <p className="mt-3 text-xs text-[var(--color-text-muted)]">
+          <p className="mt-3 text-xs text-muted-foreground">
             {telegramStatus.queue_size} event{telegramStatus.queue_size !== 1 ? "s" : ""} queued
           </p>
         )}
         {telegramStatus?.bot_configured && !telegramStatus.enabled && (
-          <p className="mt-3 text-xs text-[var(--color-warning)]">
+          <p className="mt-3 text-xs text-warning">
             A token is stored but alerting is off — sentry events are not sent. Save a bot
             token and chat ID together to turn it on.
           </p>
         )}
         <div className="mt-5 flex gap-2">
-          <button className={btnPrimaryCls} disabled={saving === "telegram" || !telegramLoaded} onClick={saveTelegram}>
+          <Button size="lg" disabled={saving === "telegram" || !telegramLoaded} onClick={saveTelegram}>
             {saving === "telegram" ? "Saving…" : "Save"}
-          </button>
-          <button
-            className="rounded border border-[var(--color-border)] bg-[var(--color-bg-tertiary)] px-5 py-2.5 text-sm font-semibold text-[var(--color-text-secondary)] transition-all hover:border-[var(--color-accent)] hover:text-[var(--color-accent-text)] disabled:opacity-50"
+          </Button>
+          <Button
+            variant="secondary"
+            size="lg"
             disabled={!telegramStatus?.bot_configured}
             onClick={testTelegram}
           >
             Send Test
-          </button>
-          <button
-            className="rounded border border-[var(--color-border)] bg-[var(--color-bg-tertiary)] px-5 py-2.5 text-sm font-semibold text-[var(--color-danger)] transition-all hover:border-[var(--color-danger)] disabled:opacity-50"
+          </Button>
+          <Button
+            variant="secondary"
+            size="lg"
+            className="text-destructive hover:border-destructive hover:text-destructive"
             disabled={saving === "telegram-clear" || !telegramStatus?.bot_configured}
             onClick={clearTelegram}
           >
             {saving === "telegram-clear" ? "Clearing…" : "Clear credentials"}
-          </button>
+          </Button>
         </div>
-      </div>
+      </Card>
 
       {/* ── Webhook Notifications ──────────────── */}
-      <div id="webhook" className={`${cardCls} scroll-mt-16`}>
+      <Card id="webhook" className={cardCls}>
         <SectionHeader
           title="Webhook Notifications"
           description="POST a JSON payload to any URL when a new Sentry event is detected. Optionally sign payloads with an HMAC-SHA256 secret."
         />
         {!webhookLoaded && (
-          <p className="mb-4 text-sm text-[var(--color-warning)]">
+          <p className="mb-4 text-sm text-warning">
             Couldn&apos;t load current settings —{" "}
             <button type="button" onClick={loadWebhook} className="font-semibold underline">
               Retry
@@ -1173,19 +1209,14 @@ export default function SettingsPage() {
         )}
         <div className="space-y-4">
           <label className="flex items-center gap-3">
-            <input
-              type="checkbox"
-              checked={webhookEnabled}
-              onChange={(e) => setWebhookEnabled(e.target.checked)}
-              className="h-4 w-4 rounded accent-[var(--color-accent)]"
-            />
-            <span className="text-sm text-[var(--color-text-primary)]">Enable webhook notifications</span>
+            <Switch checked={webhookEnabled} onCheckedChange={setWebhookEnabled} />
+            <span className="text-sm text-foreground">Enable webhook notifications</span>
           </label>
           <div>
-            <label className={fieldLabel} htmlFor="webhook-url">
+            <Label className={fieldLabel} htmlFor="webhook-url">
               Webhook URL
-            </label>
-            <input
+            </Label>
+            <Input
               id="webhook-url"
               type="url"
               className={inputCls}
@@ -1195,10 +1226,10 @@ export default function SettingsPage() {
             />
           </div>
           <div>
-            <label className={fieldLabel} htmlFor="webhook-secret">
-              Signing secret <span className="normal-case font-normal text-[var(--color-text-muted)]">(optional — leave blank to keep existing)</span>
-            </label>
-            <input
+            <Label className={fieldLabel} htmlFor="webhook-secret">
+              Signing secret <span className="normal-case font-normal text-muted-foreground">(optional — leave blank to keep existing)</span>
+            </Label>
+            <Input
               id="webhook-secret"
               type="password"
               className={inputCls}
@@ -1210,128 +1241,121 @@ export default function SettingsPage() {
           </div>
         </div>
         <div className="mt-5 flex justify-end">
-          <button
-            className={btnPrimaryCls}
+          <Button
+            size="lg"
             disabled={saving === "webhook" || !webhookLoaded}
             onClick={saveWebhook}
           >
             {saving === "webhook" ? "Saving…" : "Save"}
-          </button>
+          </Button>
         </div>
-      </div>
+      </Card>
 
       {/* ── Samba File Sharing ──────────────────── */}
-      <div id="samba" className={`${cardCls} scroll-mt-16`}>
-        <div className="mb-6 flex items-center justify-between border-b border-[var(--color-border)] pb-3">
+      <Card id="samba" className={cardCls}>
+        <div className="mb-6 flex items-center justify-between border-b border-border pb-3">
           <div>
-            <h2 className="text-lg font-bold text-[var(--color-text-primary)]">Samba File Sharing</h2>
-            <p className="mt-1 text-sm text-[var(--color-text-muted)]">Access partitions over the network in edit mode.</p>
+            <h2 className="text-lg font-bold text-foreground">Samba File Sharing</h2>
+            <p className="mt-1 text-sm text-muted-foreground">Access partitions over the network in edit mode.</p>
           </div>
           {sambaStatus && (
             sambaStatus.enabled ? (
               sambaStatus.password_set ? (
-                <span className="inline-flex items-center gap-1 rounded bg-[var(--color-success-bg)] px-2.5 py-0.5 text-xs font-semibold text-[var(--color-success)]">
-                  <span className="h-1.5 w-1.5 rounded-full bg-[var(--color-success)]" />
+                <Badge className="h-auto rounded bg-success/12 px-2.5 py-0.5 font-semibold text-success">
+                  <span className="h-1.5 w-1.5 rounded-full bg-success" />
                   Configured
-                </span>
+                </Badge>
               ) : (
-                <span className="inline-flex items-center gap-1 rounded bg-[var(--color-warning-bg)] px-2.5 py-0.5 text-xs font-semibold text-[var(--color-warning)]">
-                  <span className="h-1.5 w-1.5 rounded-full bg-[var(--color-warning)]" />
+                <Badge className="h-auto rounded bg-warning/12 px-2.5 py-0.5 font-semibold text-warning">
+                  <span className="h-1.5 w-1.5 rounded-full bg-warning" />
                   No password
-                </span>
+                </Badge>
               )
             ) : (
-              <span className="inline-flex items-center gap-1 rounded bg-[var(--color-bg-tertiary)] px-2.5 py-0.5 text-xs font-semibold text-[var(--color-text-muted)]">
-                <span className="h-1.5 w-1.5 rounded-full bg-[var(--color-text-muted)]" />
+              <Badge className="h-auto rounded bg-muted px-2.5 py-0.5 font-semibold text-muted-foreground">
+                <span className="h-1.5 w-1.5 rounded-full bg-muted-foreground" />
                 Disabled
-              </span>
+              </Badge>
             )
           )}
         </div>
         <label className="mb-4 flex items-center gap-3">
-          <input
-            type="checkbox"
+          <Switch
             checked={!!sambaStatus?.enabled}
             disabled={!sambaStatus || saving === "samba-toggle"}
-            onChange={(e) => toggleSambaEnabled(e.target.checked)}
-            className="h-4 w-4 rounded accent-[var(--color-accent)]"
+            onCheckedChange={(checked) => toggleSambaEnabled(checked)}
           />
-          <span className="text-sm text-[var(--color-text-primary)]">
+          <span className="text-sm text-foreground">
             Enable Samba file sharing
             {saving === "samba-toggle" && (
-              <span className="ml-2 text-xs text-[var(--color-text-muted)]">applying…</span>
+              <span className="ml-2 text-xs text-muted-foreground">applying…</span>
             )}
           </span>
         </label>
         {sambaStatus && sambaStatus.enabled && sambaStatus.shares.length > 0 && (
-          <div className="mb-4 overflow-hidden rounded border border-[var(--color-border)]">
-            <table className="w-full text-sm">
-              <thead>
-                <tr className="bg-[var(--color-bg-tertiary)]">
-                  <th className="px-3 py-2 text-left font-medium text-[var(--color-text-secondary)]">Share</th>
-                  <th className="px-3 py-2 text-left font-medium text-[var(--color-text-secondary)]">Path</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-[var(--color-border-light)]">
+          <div className="mb-4 overflow-hidden rounded border border-border">
+            <Table>
+              <TableHeader className="[&_tr]:border-b-0">
+                <TableRow className="bg-muted hover:bg-muted">
+                  <TableHead className="h-auto px-3 py-2 text-secondary-foreground">Share</TableHead>
+                  <TableHead className="h-auto px-3 py-2 text-secondary-foreground">Path</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody className="divide-y divide-muted">
                 {sambaStatus.shares.map((s) => (
-                  <tr key={s.name}>
-                    <td className="px-3 py-2">
-                      <span className="font-medium text-[var(--color-text-primary)]">{s.label}</span>
-                      <span className="ml-2 font-mono text-xs text-[var(--color-text-muted)]">\\{s.name}</span>
-                    </td>
-                    <td className="px-3 py-2 font-mono text-xs text-[var(--color-text-muted)]">{s.path}</td>
-                  </tr>
+                  <TableRow key={s.name} className="border-b-0 hover:bg-transparent">
+                    <TableCell className="px-3 py-2">
+                      <span className="font-medium text-foreground">{s.label}</span>
+                      <span className="ml-2 font-mono text-xs text-muted-foreground">\\{s.name}</span>
+                    </TableCell>
+                    <TableCell className="px-3 py-2 font-mono text-xs text-muted-foreground">{s.path}</TableCell>
+                  </TableRow>
                 ))}
-              </tbody>
-            </table>
+              </TableBody>
+            </Table>
           </div>
         )}
         <fieldset disabled={!sambaStatus?.enabled} className="contents">
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <div>
-              <label className={fieldLabel} htmlFor="smb-pass">New Password</label>
-              <input id="smb-pass" type="password" className={inputCls} value={sambaPass} onChange={(e) => setSambaPass(e.target.value)} placeholder="Enter new Samba password" />
+              <Label className={fieldLabel} htmlFor="smb-pass">New Password</Label>
+              <Input id="smb-pass" type="password" className={inputCls} value={sambaPass} onChange={(e) => setSambaPass(e.target.value)} placeholder="Enter new Samba password" />
             </div>
             <div>
-              <label className={fieldLabel} htmlFor="smb-confirm">Confirm Password</label>
-              <input id="smb-confirm" type="password" className={inputCls} value={sambaPassConfirm} onChange={(e) => setSambaPassConfirm(e.target.value)} placeholder="Confirm password" />
+              <Label className={fieldLabel} htmlFor="smb-confirm">Confirm Password</Label>
+              <Input id="smb-confirm" type="password" className={inputCls} value={sambaPassConfirm} onChange={(e) => setSambaPassConfirm(e.target.value)} placeholder="Confirm password" />
             </div>
           </div>
           <div className="mt-5 flex flex-wrap gap-2">
-            <button className={btnPrimaryCls} disabled={saving === "samba"} onClick={saveSambaPassword}>
+            <Button size="lg" disabled={saving === "samba"} onClick={saveSambaPassword}>
               {saving === "samba" ? "Saving…" : "Set Password"}
-            </button>
-            <button className="rounded border border-[var(--color-border)] bg-[var(--color-bg-tertiary)] px-4 py-2.5 text-sm font-semibold text-[var(--color-text-secondary)] transition-all hover:border-[var(--color-accent)] hover:text-[var(--color-accent-text)] disabled:opacity-50" onClick={async () => { try { await api.restartSamba(); showToast("Samba services restarted"); } catch (e) { showToast(e instanceof Error ? e.message : "Failed", false); } }}>
+            </Button>
+            <Button variant="secondary" size="lg" className="px-4" onClick={async () => { try { await api.restartSamba(); showToast("Samba services restarted"); } catch (e) { showToast(e instanceof Error ? e.message : "Failed", false); } }}>
               Restart Services
-            </button>
-            <button className="rounded border border-[var(--color-border)] bg-[var(--color-bg-tertiary)] px-4 py-2.5 text-sm font-semibold text-[var(--color-text-secondary)] transition-all hover:border-[var(--color-accent)] hover:text-[var(--color-accent-text)] disabled:opacity-50" onClick={async () => { try { await api.regenerateSambaConfig(); showToast("Samba config regenerated"); } catch (e) { showToast(e instanceof Error ? e.message : "Failed", false); } }}>
+            </Button>
+            <Button variant="secondary" size="lg" className="px-4" onClick={async () => { try { await api.regenerateSambaConfig(); showToast("Samba config regenerated"); } catch (e) { showToast(e instanceof Error ? e.message : "Failed", false); } }}>
               Regenerate Config
-            </button>
+            </Button>
           </div>
         </fieldset>
-      </div>
+      </Card>
 
       {/* ── Clip Archive ───────────────────────── */}
-      <div id="archive" className={`${cardCls} scroll-mt-16`}>
+      <Card id="archive" className={cardCls}>
         <SectionHeader
           title="Clip Archive"
           description="When the Pi joins this WiFi network it copies new Saved and Sentry clips to a mounted folder (e.g. a NAS share), so footage survives the card being overwritten."
         />
         <label className="mb-4 flex items-center gap-3">
-          <input
-            type="checkbox"
-            checked={archiveEnabled}
-            onChange={(e) => setArchiveEnabled(e.target.checked)}
-            className="h-4 w-4 rounded accent-[var(--color-accent)]"
-          />
-          <span className="text-sm text-[var(--color-text-primary)]">Archive clips automatically</span>
+          <Switch checked={archiveEnabled} onCheckedChange={setArchiveEnabled} />
+          <span className="text-sm text-foreground">Archive clips automatically</span>
         </label>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
-            <label className={fieldLabel} htmlFor="archive-ssid">
-              WiFi network <span className="normal-case font-normal text-[var(--color-text-muted)]">(blank = any)</span>
-            </label>
-            <input
+            <Label className={fieldLabel} htmlFor="archive-ssid">
+              WiFi network <span className="normal-case font-normal text-muted-foreground">(blank = any)</span>
+            </Label>
+            <Input
               id="archive-ssid"
               type="text"
               className={inputCls}
@@ -1341,8 +1365,8 @@ export default function SettingsPage() {
             />
           </div>
           <div>
-            <label className={fieldLabel} htmlFor="archive-path">Target folder</label>
-            <input
+            <Label className={fieldLabel} htmlFor="archive-path">Target folder</Label>
+            <Input
               id="archive-path"
               type="text"
               className={inputCls}
@@ -1353,37 +1377,33 @@ export default function SettingsPage() {
           </div>
         </div>
         <label className="mt-4 flex items-center gap-3">
-          <input
-            type="checkbox"
-            checked={archiveIncludeRecent}
-            onChange={(e) => setArchiveIncludeRecent(e.target.checked)}
-            className="h-4 w-4 rounded accent-[var(--color-accent)]"
-          />
-          <span className="text-sm text-[var(--color-text-primary)]">Also archive RecentClips (dashcam loop — a lot of data)</span>
+          <Switch checked={archiveIncludeRecent} onCheckedChange={setArchiveIncludeRecent} />
+          <span className="text-sm text-foreground">Also archive RecentClips (dashcam loop — a lot of data)</span>
         </label>
 
         {archiveStatus && (
-          <p className="mt-4 text-xs text-[var(--color-text-muted)]">
+          <p className="mt-4 text-xs text-muted-foreground">
             {archiveStatus.running ? "Syncing now… " : ""}
             Last run: {archiveStatus.last_run ? new Date(archiveStatus.last_run).toLocaleString() : "never"}
             {" · "}
             {archiveStatus.copied_total} file{archiveStatus.copied_total === 1 ? "" : "s"} copied
             {archiveStatus.last_error && (
-              <span className="mt-1 block text-[var(--color-danger)]">{archiveStatus.last_error}</span>
+              <span className="mt-1 block text-destructive">{archiveStatus.last_error}</span>
             )}
           </p>
         )}
 
         <div className="mt-5 flex flex-wrap justify-end gap-2">
-          <button
-            className="rounded border border-[var(--color-border)] bg-[var(--color-bg-tertiary)] px-5 py-2.5 text-sm font-semibold text-[var(--color-text-secondary)] transition-all hover:border-[var(--color-accent)] hover:text-[var(--color-accent-text)] disabled:opacity-50"
+          <Button
+            variant="secondary"
+            size="lg"
             disabled={saving === "archive-run" || archiveStatus?.running}
             onClick={runArchive}
           >
             {saving === "archive-run" ? "Starting…" : "Sync now"}
-          </button>
-          <button
-            className={btnPrimaryCls}
+          </Button>
+          <Button
+            size="lg"
             disabled={saving === "archive"}
             onClick={() =>
               saveSection("archive", {
@@ -1397,49 +1417,49 @@ export default function SettingsPage() {
             }
           >
             {saving === "archive" ? "Saving…" : "Save"}
-          </button>
+          </Button>
         </div>
-      </div>
+      </Card>
 
       {/* ── Log Level ──────────────────────────── */}
-      <div id="logging" className={`${cardCls} scroll-mt-16`}>
+      <Card id="logging" className={cardCls}>
         <SectionHeader
           title="Logging"
           description="Set the application log verbosity. Changes take effect immediately."
         />
         <div className="max-w-xs">
-          <label className={fieldLabel} htmlFor="log-level">
+          <Label className={fieldLabel} htmlFor="log-level">
             Log level
-          </label>
-          <select
-            id="log-level"
-            value={logLevel}
-            onChange={(e) => setLogLevel(e.target.value)}
-            className={inputCls}
-          >
-            <option value="trace">Trace</option>
-            <option value="debug">Debug</option>
-            <option value="info">Info</option>
-            <option value="warning">Warning</option>
-            <option value="error">Error</option>
-            <option value="fatal">Fatal</option>
-          </select>
+          </Label>
+          <Select value={logLevel} onValueChange={setLogLevel}>
+            <SelectTrigger id="log-level" className={selectCls}>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="trace">Trace</SelectItem>
+              <SelectItem value="debug">Debug</SelectItem>
+              <SelectItem value="info">Info</SelectItem>
+              <SelectItem value="warning">Warning</SelectItem>
+              <SelectItem value="error">Error</SelectItem>
+              <SelectItem value="fatal">Fatal</SelectItem>
+            </SelectContent>
+          </Select>
         </div>
         <div className="mt-5 flex justify-end">
-          <button
-            className={btnPrimaryCls}
+          <Button
+            size="lg"
             disabled={saving === "log_level"}
             onClick={() =>
               saveSection("log_level", { log_level: logLevel })
             }
           >
             {saving === "log_level" ? "Saving…" : "Save"}
-          </button>
+          </Button>
         </div>
-      </div>
+      </Card>
 
       {/* ── Storage (read-only) ─────────────────── */}
-      <div id="storage" className={`${cardCls} scroll-mt-16`}>
+      <Card id="storage" className={cardCls}>
         <SectionHeader
           title={<>Storage<ReadOnlyBadge /></>}
           description="Partition layout configured at setup time. To change these, re-run argus setup."
@@ -1471,57 +1491,47 @@ export default function SettingsPage() {
             { label: "Wraps", active: cfg.storage.wraps_enabled && cfg.storage.part2_enabled },
             { label: "Music", active: cfg.storage.music_enabled },
           ].map(({ label, active, always }) => (
-            <span key={label} className={badgeCls(always ?? active ?? false)}>
+            <Badge key={label} className={badgeCls(always ?? active ?? false)}>
               {label}
-            </span>
+            </Badge>
           ))}
         </div>
-      </div>
+      </Card>
 
       {/* ── Update ─────────────────────────────── */}
-      <div id="updates" className={`${cardCls} scroll-mt-16`}>
+      <Card id="updates" className={cardCls}>
         <SectionHeader
           title="Updates"
           description="Control how Argus checks for and installs new releases."
         />
         {updateStatus && (
-          <p className="mb-4 text-sm text-[var(--color-text-secondary)]">
+          <p className="mb-4 text-sm text-secondary-foreground">
             Current {updateStatus.current}
             {updateStatus.latest ? ` · Latest ${updateStatus.latest}` : ""}
             {updateStatus.update_available && (
-              <span className="ml-2 rounded bg-[var(--color-warning-bg)] px-2 py-0.5 text-xs font-semibold text-[var(--color-warning)]">
+              <Badge className="ml-2 h-auto rounded bg-warning/12 px-2 py-0.5 font-semibold text-warning">
                 Update available
-              </span>
+              </Badge>
             )}
           </p>
         )}
         <div className="space-y-4">
           <label className="flex items-center gap-3">
-            <input
-              type="checkbox"
-              checked={updateAuto}
-              onChange={(e) => setUpdateAuto(e.target.checked)}
-              className="h-4 w-4 rounded accent-[var(--color-accent)]"
-            />
-            <span className="text-sm text-[var(--color-text-primary)]">
+            <Switch checked={updateAuto} onCheckedChange={setUpdateAuto} />
+            <span className="text-sm text-foreground">
               Auto-update on new release
             </span>
           </label>
           <label className="flex items-center gap-3">
-            <input
-              type="checkbox"
-              checked={updateCheckOnStartup}
-              onChange={(e) => setUpdateCheckOnStartup(e.target.checked)}
-              className="h-4 w-4 rounded accent-[var(--color-accent)]"
-            />
-            <span className="text-sm text-[var(--color-text-primary)]">
+            <Switch checked={updateCheckOnStartup} onCheckedChange={setUpdateCheckOnStartup} />
+            <span className="text-sm text-foreground">
               Check for updates on startup
             </span>
           </label>
         </div>
         <div className="mt-5 flex justify-end">
-          <button
-            className={btnPrimaryCls}
+          <Button
+            size="lg"
             disabled={saving === "update"}
             onClick={() =>
               saveSection("update", {
@@ -1530,79 +1540,49 @@ export default function SettingsPage() {
             }
           >
             {saving === "update" ? "Saving…" : "Save"}
-          </button>
+          </Button>
         </div>
-      </div>
+      </Card>
 
       {/* ── Startup & Reliability ─────────────── */}
-      <div id="startup" className={`${cardCls} scroll-mt-16`}>
+      <Card id="startup" className={cardCls}>
         <SectionHeader
           title="Startup & Reliability"
           description="Controls for unattended boot behavior. Most options apply on next service start/boot."
         />
         <div className="space-y-4">
           <label className="flex items-center gap-3">
-            <input
-              type="checkbox"
-              checked={bootPresentOnStart}
-              onChange={(e) => setBootPresentOnStart(e.target.checked)}
-              className="h-4 w-4 rounded accent-[var(--color-accent)]"
-            />
-            <span className="text-sm text-[var(--color-text-primary)]">Present USB automatically on startup</span>
+            <Switch checked={bootPresentOnStart} onCheckedChange={setBootPresentOnStart} />
+            <span className="text-sm text-foreground">Present USB automatically on startup</span>
           </label>
           <label className="flex items-center gap-3">
-            <input
-              type="checkbox"
-              checked={bootBlockUntilReady}
-              onChange={(e) => setBootBlockUntilReady(e.target.checked)}
-              className="h-4 w-4 rounded accent-[var(--color-accent)]"
-            />
-            <span className="text-sm text-[var(--color-text-primary)]">Block startup until boot pipeline completes</span>
+            <Switch checked={bootBlockUntilReady} onCheckedChange={setBootBlockUntilReady} />
+            <span className="text-sm text-foreground">Block startup until boot pipeline completes</span>
           </label>
           <label className="flex items-center gap-3">
-            <input
-              type="checkbox"
-              checked={bootCleanupOnStart}
-              onChange={(e) => setBootCleanupOnStart(e.target.checked)}
-              className="h-4 w-4 rounded accent-[var(--color-accent)]"
-            />
-            <span className="text-sm text-[var(--color-text-primary)]">Run boot cleanup on startup</span>
+            <Switch checked={bootCleanupOnStart} onCheckedChange={setBootCleanupOnStart} />
+            <span className="text-sm text-foreground">Run boot cleanup on startup</span>
           </label>
           <label className="flex items-center gap-3">
-            <input
-              type="checkbox"
-              checked={bootRandomChimeOnStart}
-              onChange={(e) => setBootRandomChimeOnStart(e.target.checked)}
-              className="h-4 w-4 rounded accent-[var(--color-accent)]"
-            />
-            <span className="text-sm text-[var(--color-text-primary)]">Pick a random chime on startup</span>
+            <Switch checked={bootRandomChimeOnStart} onCheckedChange={setBootRandomChimeOnStart} />
+            <span className="text-sm text-foreground">Pick a random chime on startup</span>
           </label>
           <label className="flex items-center gap-3">
-            <input
-              type="checkbox"
-              checked={bootFsckEnabled}
-              onChange={(e) => setBootFsckEnabled(e.target.checked)}
-              className="h-4 w-4 rounded accent-[var(--color-accent)]"
-            />
-            <span className="text-sm text-[var(--color-text-primary)]">Run boot fsck checks</span>
+            <Switch checked={bootFsckEnabled} onCheckedChange={setBootFsckEnabled} />
+            <span className="text-sm text-foreground">Run boot fsck checks</span>
           </label>
           <label className="flex items-center gap-3">
-            <input
-              type="checkbox"
-              checked={watchdogEnabled}
-              onChange={(e) => setWatchdogEnabled(e.target.checked)}
-              className="h-4 w-4 rounded accent-[var(--color-accent)]"
-            />
-            <span className="text-sm text-[var(--color-text-primary)]">Enable hardware watchdog</span>
+            <Switch checked={watchdogEnabled} onCheckedChange={setWatchdogEnabled} />
+            <span className="text-sm text-foreground">Enable hardware watchdog</span>
           </label>
-          <p className="text-xs text-[var(--color-text-muted)]">
-            Uses the Debian <code className="rounded bg-[var(--color-bg-tertiary)] px-1">watchdog</code> daemon (
-            <code className="rounded bg-[var(--color-bg-tertiary)] px-1">/etc/watchdog.conf</code>).
+          <p className="text-xs text-muted-foreground">
+            Uses the Debian <code className="rounded bg-muted px-1">watchdog</code> daemon (
+            <code className="rounded bg-muted px-1">/etc/watchdog.conf</code>).
           </p>
-          <label className={fieldLabel} htmlFor="watchdog-timeout-sec">
+          <Label className={fieldLabel} htmlFor="watchdog-timeout-sec">
             Watchdog timeout (seconds)
-          </label>
-          <input
+          </Label>
+          <Input
             id="watchdog-timeout-sec"
             type="number"
             min={10}
@@ -1611,18 +1591,13 @@ export default function SettingsPage() {
             onChange={(e) => setWatchdogTimeoutSec(Number(e.target.value))}
           />
           <label className="flex items-center gap-3">
-            <input
-              type="checkbox"
-              checked={reapplySysctlOnStart}
-              onChange={(e) => setReapplySysctlOnStart(e.target.checked)}
-              className="h-4 w-4 rounded accent-[var(--color-accent)]"
-            />
-            <span className="text-sm text-[var(--color-text-primary)]">Reapply sysctl profile on startup</span>
+            <Switch checked={reapplySysctlOnStart} onCheckedChange={setReapplySysctlOnStart} />
+            <span className="text-sm text-foreground">Reapply sysctl profile on startup</span>
           </label>
         </div>
         <div className="mt-5 flex justify-end">
-          <button
-            className={btnPrimaryCls}
+          <Button
+            size="lg"
             disabled={saving === "startup"}
             onClick={() =>
               saveSection("startup", {
@@ -1640,22 +1615,22 @@ export default function SettingsPage() {
             }
           >
             {saving === "startup" ? "Saving…" : "Save"}
-          </button>
+          </Button>
         </div>
-      </div>
+      </Card>
 
       {/* ── Web / Chimes Limits ─────────────────── */}
-      <div id="limits" className={`${cardCls} scroll-mt-16`}>
+      <Card id="limits" className={cardCls}>
         <SectionHeader
           title="Chimes &amp; Upload Limits"
           description="Constraints applied when uploading chime audio files and media."
         />
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
-            <label className={fieldLabel} htmlFor="chime-max-size">
+            <Label className={fieldLabel} htmlFor="chime-max-size">
               Max chime file size (bytes)
-            </label>
-            <input
+            </Label>
+            <Input
               id="chime-max-size"
               type="number"
               min={1}
@@ -1665,10 +1640,10 @@ export default function SettingsPage() {
             />
           </div>
           <div>
-            <label className={fieldLabel} htmlFor="chime-max-dur">
+            <Label className={fieldLabel} htmlFor="chime-max-dur">
               Max chime duration (s)
-            </label>
-            <input
+            </Label>
+            <Input
               id="chime-max-dur"
               type="number"
               min={0.1}
@@ -1679,10 +1654,10 @@ export default function SettingsPage() {
             />
           </div>
           <div>
-            <label className={fieldLabel} htmlFor="chime-min-dur">
+            <Label className={fieldLabel} htmlFor="chime-min-dur">
               Min chime duration (s)
-            </label>
-            <input
+            </Label>
+            <Input
               id="chime-min-dur"
               type="number"
               min={0.1}
@@ -1693,10 +1668,10 @@ export default function SettingsPage() {
             />
           </div>
           <div>
-            <label className={fieldLabel} htmlFor="speed-min">
+            <Label className={fieldLabel} htmlFor="speed-min">
               Playback speed min
-            </label>
-            <input
+            </Label>
+            <Input
               id="speed-min"
               type="number"
               min={0.05}
@@ -1707,10 +1682,10 @@ export default function SettingsPage() {
             />
           </div>
           <div>
-            <label className={fieldLabel} htmlFor="speed-max">
+            <Label className={fieldLabel} htmlFor="speed-max">
               Playback speed max
-            </label>
-            <input
+            </Label>
+            <Input
               id="speed-max"
               type="number"
               min={0.05}
@@ -1721,10 +1696,10 @@ export default function SettingsPage() {
             />
           </div>
           <div>
-            <label className={fieldLabel} htmlFor="speed-step">
+            <Label className={fieldLabel} htmlFor="speed-step">
               Playback speed step
-            </label>
-            <input
+            </Label>
+            <Input
               id="speed-step"
               type="number"
               min={0.01}
@@ -1735,10 +1710,10 @@ export default function SettingsPage() {
             />
           </div>
           <div>
-            <label className={fieldLabel} htmlFor="max-upload">
+            <Label className={fieldLabel} htmlFor="max-upload">
               Max upload size (MiB)
-            </label>
-            <input
+            </Label>
+            <Input
               id="max-upload"
               type="number"
               min={1}
@@ -1748,10 +1723,10 @@ export default function SettingsPage() {
             />
           </div>
           <div>
-            <label className={fieldLabel} htmlFor="max-chunk">
+            <Label className={fieldLabel} htmlFor="max-chunk">
               Upload chunk size (MiB)
-            </label>
-            <input
+            </Label>
+            <Input
               id="max-chunk"
               type="number"
               min={1}
@@ -1762,8 +1737,8 @@ export default function SettingsPage() {
           </div>
         </div>
         <div className="mt-5 flex justify-end">
-          <button
-            className={btnPrimaryCls}
+          <Button
+            size="lg"
             disabled={saving === "web"}
             onClick={() =>
               saveSection("web", {
@@ -1781,11 +1756,11 @@ export default function SettingsPage() {
             }
           >
             {saving === "web" ? "Saving…" : "Save"}
-          </button>
+          </Button>
         </div>
-      </div>
+      </Card>
       {/* ── Display Preferences ────────────────── */}
-      <div id="display" className={`${cardCls} scroll-mt-16`}>
+      <Card id="display" className={cardCls}>
         <SectionHeader
           title="Display Preferences"
           description="UI preferences stored in your browser."
@@ -1799,15 +1774,15 @@ export default function SettingsPage() {
                 onClick={() => setSpeedUnit(u)}
                 className={`rounded px-5 py-2 text-sm font-semibold transition-colors ${
                   speedUnit === u
-                    ? "bg-[var(--color-accent)] text-white"
-                    : "bg-[var(--color-bg-tertiary)] text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)]"
+                    ? "bg-primary text-white"
+                    : "bg-muted text-muted-foreground hover:text-foreground"
                 }`}
               >
                 {u.toUpperCase()}
               </button>
             ))}
           </div>
-          <p className="mt-2 text-xs text-[var(--color-text-muted)]">
+          <p className="mt-2 text-xs text-muted-foreground">
             Applies to the dashcam HUD telemetry overlay.
           </p>
         </div>
@@ -1821,19 +1796,19 @@ export default function SettingsPage() {
                 onClick={() => setMapTheme(t)}
                 className={`rounded px-5 py-2 text-sm font-semibold capitalize transition-colors ${
                   mapTheme === t
-                    ? "bg-[var(--color-accent)] text-white"
-                    : "bg-[var(--color-bg-tertiary)] text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)]"
+                    ? "bg-primary text-white"
+                    : "bg-muted text-muted-foreground hover:text-foreground"
                 }`}
               >
                 {t}
               </button>
             ))}
           </div>
-          <p className="mt-2 text-xs text-[var(--color-text-muted)]">
+          <p className="mt-2 text-xs text-muted-foreground">
             Tile style for the in-player GPS map overlay.
           </p>
         </div>
-      </div>
+      </Card>
 
     </div>
   );

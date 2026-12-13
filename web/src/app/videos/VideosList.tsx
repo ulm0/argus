@@ -13,6 +13,13 @@ import type {
   VideoListResponse,
 } from "@/lib/types";
 import { useToast } from "@/components/Toast";
+import { useConfirm } from "@/components/ConfirmDialog";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Badge } from "@/components/ui/badge";
+import { cn } from "@/lib/utils";
 import { eventReasonKind, formatEventReason } from "@/lib/eventReason";
 import { formatMegabytes } from "@/lib/format";
 
@@ -90,6 +97,7 @@ function formatDate(ts: string): string {
 export default function VideosListPage() {
   const pathname = usePathname();
   const { showToast } = useToast();
+  const confirm = useConfirm();
   const [folders, setFolders] = useState<VideoFolder[]>([]);
   // Empty means the TeslaCam drive isn't mounted — a different story from
   // "this folder has no events".
@@ -243,7 +251,7 @@ export default function VideosListPage() {
   }, [hasNext, loadingMore, page, activeTab, loadEvents]);
 
   const handleDelete = async (event: string) => {
-    if (!confirm(`Delete event "${event}"?`)) return;
+    if (!(await confirm(`Delete event "${event}"?`, { destructive: true, confirmLabel: "Delete" }))) return;
     setDeleting(event);
     try {
       await api.deleteEvent(activeTab, event);
@@ -258,7 +266,11 @@ export default function VideosListPage() {
 
   const deleteSelected = async () => {
     const names = [...selected];
-    if (!names.length || !confirm(`Delete ${names.length} events?`)) return;
+    if (
+      !names.length ||
+      !(await confirm(`Delete ${names.length} events?`, { destructive: true, confirmLabel: "Delete" }))
+    )
+      return;
     setBulkBusy(true);
     let failed = 0;
     // Sequential: the Pi has one core and no bulk endpoint.
@@ -309,7 +321,7 @@ export default function VideosListPage() {
   if (loading) {
     return (
       <div className="flex min-h-full items-center justify-center">
-        <div className="h-8 w-8 animate-spin rounded-full border-4 border-[var(--color-border)] border-t-[var(--color-accent)]" />
+        <div className="h-8 w-8 animate-spin rounded-full border-4 border-border border-t-primary" />
       </div>
     );
   }
@@ -317,53 +329,56 @@ export default function VideosListPage() {
   return (
     <div className="w-full space-y-6 p-6 lg:p-8">
       <div className="flex items-center justify-between gap-2">
-        <h1 className="text-2xl font-bold text-[var(--color-text-primary)]">
+        <h1 className="text-2xl font-bold text-foreground">
           Videos
         </h1>
         <a
           href="/videos/local"
-          className="rounded-sm border border-[var(--color-border)] px-3 py-1.5 text-xs font-medium text-[var(--color-text-muted)] hover:text-[var(--color-text-primary)] hover:bg-[var(--color-bg-secondary)] transition-colors"
+          className="rounded-sm border border-border px-3 py-1.5 text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-background transition-colors"
           title="Analyze local MP4 files from your computer"
         >
           Local Analysis
         </a>
         {canEdit ? (
-          <button
+          <Button
+            variant={editMode ? "ghost" : "outline"}
+            size="sm"
             onClick={() => {
               setEditMode(!editMode);
               setSelected(new Set());
             }}
-            className={`rounded-sm px-3 py-1.5 text-sm font-medium transition-colors ${
+            className={cn(
+              "text-sm",
               editMode
-                ? "bg-[var(--color-danger-bg)] text-[var(--color-danger)]"
-                : "border border-[var(--color-border)] text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-tertiary)]"
-            }`}
+                ? "bg-destructive/12 text-destructive hover:bg-destructive/12 hover:text-destructive"
+                : "text-secondary-foreground",
+            )}
           >
             {editMode ? "Done" : "Edit"}
-          </button>
+          </Button>
         ) : (
-          <span className="text-xs text-[var(--color-text-muted)]">
+          <span className="text-xs text-muted-foreground">
             Switch the device to Edit mode to delete clips
           </span>
         )}
       </div>
 
       {/* Folder Tabs — rendered from the API so archive folders show up too */}
-      <div className="flex gap-1 overflow-x-auto rounded bg-[var(--color-bg-tertiary)] p-1">
+      <div className="flex gap-1 overflow-x-auto rounded bg-muted p-1">
         {folders.map((f) => (
           <button
             key={f.path}
             onClick={() => selectTab(f.path)}
             className={`flex-1 shrink-0 whitespace-nowrap rounded px-4 py-2 text-sm font-medium transition-all ${
               activeTab === f.path
-                ? "bg-[var(--color-accent)] text-white shadow-sm"
-                : "text-[var(--color-text-secondary)] hover:text-[var(--color-text-primary)]"
+                ? "bg-primary text-white shadow-sm"
+                : "text-secondary-foreground hover:text-foreground"
             }`}
           >
             <span className="block">{f.name.replace("Clips", "")}</span>
             <span
               className={`block text-xs ${
-                activeTab === f.path ? "text-white/70" : "text-[var(--color-text-muted)]"
+                activeTab === f.path ? "text-white/70" : "text-muted-foreground"
               }`}
             >
               {f.count} events
@@ -375,23 +390,23 @@ export default function VideosListPage() {
       {/* Find controls — "my car was hit around 3pm Tuesday" */}
       {!isRecent && (
         <div className="flex flex-wrap items-center gap-2">
-          <label className="flex items-center gap-2 text-xs text-[var(--color-text-muted)]">
+          <Label className="text-xs font-normal text-muted-foreground">
             Jump to
-            <input
+            <Input
               type="date"
               value={before}
               onChange={(e) => setBefore(e.target.value)}
-              className="rounded-sm border border-[var(--color-border)] bg-[var(--color-bg-secondary)] px-2 py-1.5 text-sm text-[var(--color-text-primary)]"
+              className="w-auto bg-background text-foreground"
             />
-          </label>
+          </Label>
           {REASON_FILTERS.map((f) => (
             <button
               key={f}
               onClick={() => setReasonFilter(f)}
               className={`rounded-full px-3 py-1 text-xs font-medium transition-colors ${
                 reasonFilter === f
-                  ? "bg-[var(--color-accent)] text-white"
-                  : "border border-[var(--color-border)] text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-tertiary)]"
+                  ? "bg-primary text-white"
+                  : "border border-border text-secondary-foreground hover:bg-muted"
               }`}
             >
               {f}
@@ -407,10 +422,10 @@ export default function VideosListPage() {
             <a
               key={s.session}
               href={`/videos/${activeTab}/${s.session}`}
-              className="group relative overflow-hidden rounded bg-[var(--color-bg-card)] shadow-sm transition-all hover:shadow-md"
+              className="group relative overflow-hidden rounded bg-card shadow-sm transition-all hover:shadow-md"
               style={{ contentVisibility: "auto", containIntrinsicSize: "280px" }}
             >
-              <div className="aspect-video bg-[var(--color-bg-tertiary)]">
+              <div className="aspect-video bg-muted">
                 {thumbFailed.has(s.session) ? (
                   <ThumbPlaceholder />
                 ) : (
@@ -424,10 +439,10 @@ export default function VideosListPage() {
                 )}
               </div>
               <div className="p-4">
-                <p className="text-sm font-semibold text-[var(--color-text-primary)]">
+                <p className="text-sm font-semibold text-foreground">
                   {s.session}
                 </p>
-                <div className="mt-1 flex items-center gap-3 text-xs text-[var(--color-text-muted)]">
+                <div className="mt-1 flex items-center gap-3 text-xs text-muted-foreground">
                   <span>{formatDate(s.timestamp)}</span>
                   <span>{s.cameras?.length || 0} cameras</span>
                 </div>
@@ -440,11 +455,11 @@ export default function VideosListPage() {
           {visibleEvents.map((ev) => (
             <div
               key={ev.name}
-              className="group relative overflow-hidden rounded bg-[var(--color-bg-card)] shadow-sm transition-all hover:shadow-md"
+              className="group relative overflow-hidden rounded bg-card shadow-sm transition-all hover:shadow-md"
               style={{ contentVisibility: "auto", containIntrinsicSize: "280px" }}
             >
               <a href={`/videos/${activeTab}/${ev.name}`} className="block">
-                <div className="aspect-video bg-[var(--color-bg-tertiary)]">
+                <div className="aspect-video bg-muted">
                   {thumbFailed.has(ev.name) ? (
                     <ThumbPlaceholder />
                   ) : (
@@ -459,24 +474,25 @@ export default function VideosListPage() {
                 </div>
                 <div className="p-4">
                   <div className="flex items-start justify-between">
-                    <p className="text-sm font-semibold text-[var(--color-text-primary)]">
+                    <p className="text-sm font-semibold text-foreground">
                       {ev.name}
                     </p>
                     {ev.reason && (
-                      <span
-                        className="ml-2 shrink-0 rounded bg-[var(--color-accent-subtle)] px-2 py-0.5 text-xs font-medium text-[var(--color-accent-text)]"
+                      <Badge
+                        variant="secondary"
+                        className="ml-2 rounded bg-primary/10 text-link"
                         title={ev.reason}
                       >
                         {formatEventReason(ev.reason)}
-                      </span>
+                      </Badge>
                     )}
                   </div>
-                  <div className="mt-1 flex items-center gap-3 text-xs text-[var(--color-text-muted)]">
+                  <div className="mt-1 flex items-center gap-3 text-xs text-muted-foreground">
                     <span>{formatDate(ev.datetime)}</span>
                     <span>{formatMegabytes(ev.size_mb)}</span>
                   </div>
                   {ev.city && (
-                    <p className="mt-1 text-xs text-[var(--color-text-muted)]">{ev.city}</p>
+                    <p className="mt-1 text-xs text-muted-foreground">{ev.city}</p>
                   )}
                 </div>
               </a>
@@ -484,7 +500,7 @@ export default function VideosListPage() {
               {/* Pinned events survive cleanup; the badge shows outside edit mode too */}
               {ev.kept && !editMode && (
                 <span
-                  className="absolute left-2 top-2 rounded bg-black/60 p-1.5 text-[var(--color-accent)] backdrop-blur-sm"
+                  className="absolute left-2 top-2 rounded bg-black/60 p-1.5 text-link backdrop-blur-sm"
                   title="Pinned — cleanup will skip this event"
                 >
                   <StarIcon filled />
@@ -493,11 +509,10 @@ export default function VideosListPage() {
 
               {editMode && (
                 <label className="absolute left-2 top-2 flex items-center gap-2 rounded bg-black/60 px-2 py-1.5 backdrop-blur-sm">
-                  <input
-                    type="checkbox"
+                  <Checkbox
                     checked={selected.has(ev.name)}
-                    onChange={() => toggleSelected(ev.name)}
-                    className="h-4 w-4 accent-[var(--color-accent)]"
+                    onCheckedChange={() => toggleSelected(ev.name)}
+                    className="border-white/70"
                   />
                 </label>
               )}
@@ -507,7 +522,7 @@ export default function VideosListPage() {
                   <button
                     onClick={() => toggleKeep(ev.name)}
                     className={`rounded bg-black/60 p-1.5 backdrop-blur-sm transition-colors hover:bg-black/80 ${
-                      ev.kept ? "text-[var(--color-accent)]" : "text-white"
+                      ev.kept ? "text-link" : "text-white"
                     }`}
                     title={ev.kept ? "Unpin from cleanup" : "Pin against cleanup"}
                   >
@@ -533,7 +548,7 @@ export default function VideosListPage() {
                       handleDelete(ev.name);
                     }}
                     disabled={deleting === ev.name}
-                    className="rounded bg-[var(--color-danger)] p-1.5 text-white backdrop-blur-sm transition-colors hover:opacity-90 disabled:opacity-50"
+                    className="rounded bg-destructive p-1.5 text-destructive-foreground backdrop-blur-sm transition-colors hover:opacity-90 disabled:opacity-50"
                     title="Delete"
                   >
                     <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
@@ -549,16 +564,16 @@ export default function VideosListPage() {
 
       {loadingEvents && events.length === 0 && sessions.length === 0 && (
         <div className="flex justify-center py-12">
-          <div className="h-8 w-8 animate-spin rounded-full border-4 border-[var(--color-border)] border-t-[var(--color-accent)]" />
+          <div className="h-8 w-8 animate-spin rounded-full border-4 border-border border-t-primary" />
         </div>
       )}
 
       {loadError && !loadingEvents && (
         <div className="flex flex-col items-center gap-3 py-12 text-center">
-          <p className="text-sm text-[var(--color-danger)]">
+          <p className="text-sm text-destructive">
             Couldn&apos;t reach the device — this is not an empty folder.
           </p>
-          <button
+          <Button
             onClick={() => {
               setLoadError(false);
               if (folders.length) loadEvents(activeTab, 0);
@@ -567,10 +582,9 @@ export default function VideosListPage() {
                 loadFolders();
               }
             }}
-            className="rounded-sm bg-[var(--color-accent)] px-4 py-2 text-sm font-medium text-white hover:opacity-90"
           >
             Retry
-          </button>
+          </Button>
         </div>
       )}
 
@@ -578,7 +592,7 @@ export default function VideosListPage() {
         visibleEvents.length === 0 &&
         sessions.length === 0 &&
         !loadingEvents && (
-          <div className="py-12 text-center text-sm text-[var(--color-text-muted)]">
+          <div className="py-12 text-center text-sm text-muted-foreground">
             {/* Archive folders live on the Pi, not the TeslaCam drive, so an
                 empty one says nothing about the mount — claiming otherwise
                 sends the user hunting a drive fault that isn't there. */}
@@ -594,19 +608,21 @@ export default function VideosListPage() {
 
       {loadingMore && (
         <div className="flex justify-center py-4">
-          <div className="h-6 w-6 animate-spin rounded-full border-4 border-[var(--color-border)] border-t-[var(--color-accent)]" />
+          <div className="h-6 w-6 animate-spin rounded-full border-4 border-border border-t-primary" />
         </div>
       )}
 
       {editMode && selected.size > 0 && (
         <div className="sticky bottom-4 flex justify-center">
-          <button
+          <Button
+            variant="destructive"
+            size="lg"
             onClick={deleteSelected}
             disabled={bulkBusy}
-            className="rounded-sm bg-[var(--color-danger)] px-4 py-3 text-sm font-medium text-white shadow-lg disabled:opacity-50"
+            className="h-11 px-4 shadow-lg"
           >
             {bulkBusy ? "Deleting…" : `Delete selected (${selected.size})`}
-          </button>
+          </Button>
         </div>
       )}
     </div>
@@ -616,7 +632,7 @@ export default function VideosListPage() {
 // Keeps the card's shape when a thumbnail 404s — hiding the <img> collapsed it.
 function ThumbPlaceholder() {
   return (
-    <div className="flex h-full w-full items-center justify-center text-[var(--color-text-muted)]">
+    <div className="flex h-full w-full items-center justify-center text-muted-foreground">
       <svg className="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
         <path strokeLinecap="round" strokeLinejoin="round" d="M6.827 6.175A2.31 2.31 0 015.186 7.23c-.38.054-.757.112-1.134.175C2.999 7.58 2.25 8.507 2.25 9.574V18a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9.574c0-1.067-.75-1.994-1.802-2.169a47.865 47.865 0 00-1.134-.175 2.31 2.31 0 01-1.64-1.055l-.822-1.316a2.192 2.192 0 00-1.736-1.039 48.774 48.774 0 00-5.232 0 2.192 2.192 0 00-1.736 1.039l-.822 1.316z" />
         <path strokeLinecap="round" strokeLinejoin="round" d="M16.5 12.75a4.5 4.5 0 11-9 0 4.5 4.5 0 019 0z" />

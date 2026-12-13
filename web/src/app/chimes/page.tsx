@@ -6,6 +6,15 @@ import type { ChimeGroup, Schedule } from "@/lib/types";
 import { useFeatureGuard } from "@/hooks/useFeatureGuard";
 import { useToast } from "@/components/Toast";
 import EditModeBanner from "@/components/EditModeBanner";
+import { useConfirm } from "@/components/ConfirmDialog";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { cn } from "@/lib/utils";
 
 const LUFS_PRESETS = [
   { label: "Quiet (-20)", value: -20 },
@@ -21,6 +30,7 @@ type UploadResult = { name: string; error?: string };
 export default function ChimesPage() {
   const { available, loading: featureLoading } = useFeatureGuard("chimes_available");
   const { showToast } = useToast();
+  const confirm = useConfirm();
   const [chimes, setChimes] = useState<string[]>([]);
   const [active, setActive] = useState("");
   const [activeExists, setActiveExists] = useState(false);
@@ -188,7 +198,7 @@ export default function ChimesPage() {
   };
 
   const handleDelete = async (filename: string) => {
-    if (!confirm(`Delete "${filename}"?`)) return;
+    if (!(await confirm(`Delete "${filename}"?`, { destructive: true, confirmLabel: "Delete" }))) return;
     try {
       await api.deleteChime(filename);
       showToast("Chime deleted");
@@ -212,7 +222,7 @@ export default function ChimesPage() {
   };
 
   const handleDeleteBoombox = async (filename: string) => {
-    if (!confirm(`Delete "${filename}"?`)) return;
+    if (!(await confirm(`Delete "${filename}"?`, { destructive: true, confirmLabel: "Delete" }))) return;
     try {
       await api.deleteBoombox(filename);
       showToast("Sound deleted");
@@ -238,7 +248,7 @@ export default function ChimesPage() {
   };
 
   const handleDeleteGroup = async (id: string) => {
-    if (!confirm("Delete this group?")) return;
+    if (!(await confirm("Delete this group?", { destructive: true, confirmLabel: "Delete" }))) return;
     try {
       await api.deleteGroup(id);
       showToast("Group deleted");
@@ -317,7 +327,7 @@ export default function ChimesPage() {
   };
 
   const handleDeleteSchedule = async (id: string) => {
-    if (!confirm("Delete this schedule?")) return;
+    if (!(await confirm("Delete this schedule?", { destructive: true, confirmLabel: "Delete" }))) return;
     try {
       await api.deleteSchedule(id);
       setSchedules((prev) => prev.filter((s) => s.id !== id));
@@ -330,7 +340,7 @@ export default function ChimesPage() {
   if (loading) {
     return (
       <div className="flex min-h-full items-center justify-center">
-        <div className="h-8 w-8 animate-spin rounded-full border-4 border-[var(--color-border)] border-t-[var(--color-accent)]" />
+        <div className="h-8 w-8 animate-spin rounded-full border-4 border-border border-t-primary" />
       </div>
     );
   }
@@ -338,12 +348,12 @@ export default function ChimesPage() {
   if (!featureLoading && !available) {
     return (
       <div className="flex min-h-full flex-col items-center justify-center gap-4 p-8 text-center">
-        <svg className="h-12 w-12 text-[var(--color-text-muted)]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
+        <svg className="h-12 w-12 text-muted-foreground" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
           <path strokeLinecap="round" strokeLinejoin="round" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636" />
         </svg>
-        <h1 className="text-xl font-bold text-[var(--color-text-primary)]">Chimes Disabled</h1>
-        <p className="max-w-sm text-sm text-[var(--color-text-muted)]">
-          Chimes are not enabled. Set <code className="rounded bg-[var(--color-bg-tertiary)] px-1">chimes_enabled: true</code> (and <code className="rounded bg-[var(--color-bg-tertiary)] px-1">part2_enabled: true</code>) in your <code className="rounded bg-[var(--color-bg-tertiary)] px-1">config.yaml</code> and restart Argus.
+        <h1 className="text-xl font-bold text-foreground">Chimes Disabled</h1>
+        <p className="max-w-sm text-sm text-muted-foreground">
+          Chimes are not enabled. Set <code className="rounded bg-muted px-1">chimes_enabled: true</code> (and <code className="rounded bg-muted px-1">part2_enabled: true</code>) in your <code className="rounded bg-muted px-1">config.yaml</code> and restart Argus.
         </p>
       </div>
     );
@@ -352,18 +362,17 @@ export default function ChimesPage() {
   if (loadError) {
     return (
       <div className="flex min-h-full flex-col items-center justify-center gap-3 p-8 text-center">
-        <p className="text-sm text-[var(--color-danger)]">
+        <p className="text-sm text-destructive">
           Couldn&apos;t reach the device — this is not an empty library.
         </p>
-        <button
+        <Button
           onClick={() => {
             setLoading(true);
             loadAll();
           }}
-          className="rounded-sm bg-[var(--color-accent)] px-4 py-2 text-sm font-medium text-white hover:opacity-90"
         >
           Retry
-        </button>
+        </Button>
       </div>
     );
   }
@@ -372,7 +381,7 @@ export default function ChimesPage() {
     uploadTarget === target ? (
       <div className="mt-3 space-y-1">
         {uploading && (
-          <p className="text-sm text-[var(--color-text-secondary)]">
+          <p className="text-sm text-secondary-foreground">
             {target === "chimes"
               ? `Processing ${Math.min(uploadDone + 1, uploadTotal)}/${uploadTotal} on device — normalizing takes ~10s`
               : `Uploading ${Math.min(uploadDone + 1, uploadTotal)}/${uploadTotal}`}
@@ -381,7 +390,7 @@ export default function ChimesPage() {
         {uploadResults.map((r) => (
           <p
             key={r.name}
-            className={`truncate text-xs ${r.error ? "text-[var(--color-danger)]" : "text-[var(--color-success)]"}`}
+            className={`truncate text-xs ${r.error ? "text-destructive" : "text-success"}`}
           >
             {r.name} — {r.error ?? "uploaded"}
           </p>
@@ -394,66 +403,65 @@ export default function ChimesPage() {
 
   return (
     <div className="w-full space-y-6 p-6 lg:p-8">
-      <h1 className="text-2xl font-bold text-[var(--color-text-primary)]">
+      <h1 className="text-2xl font-bold text-foreground">
         Lock Chimes
       </h1>
 
       <EditModeBanner />
 
       {/* Active Chime */}
-      <section className="rounded bg-[var(--color-bg-card)] p-6 shadow-sm">
-        <h2 className="text-lg font-semibold text-[var(--color-text-primary)]">
+      <Card className="gap-0 p-6">
+        <h2 className="text-lg font-semibold text-foreground">
           Active Chime
         </h2>
         <div className="mt-3 flex items-center gap-3">
-          <span className="text-sm text-[var(--color-text-secondary)]">
+          <span className="text-sm text-secondary-foreground">
             {activeExists ? active || "LockChime.wav" : "No active chime set"}
           </span>
           {activeExists && (
-            <button
+            <Button
+              variant={playing === "__active__" ? "default" : "outline"}
+              size="sm"
               onClick={() => handlePlay("__active__", api.playActiveChimeURL())}
-              className={`rounded-sm px-3 py-1.5 text-sm font-medium transition-colors ${
-                playing === "__active__"
-                  ? "bg-[var(--color-accent)] text-white"
-                  : "border border-[var(--color-border)] text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-tertiary)]"
-              }`}
+              className={cn("text-sm", playing !== "__active__" && "text-secondary-foreground")}
             >
               {playing === "__active__" ? "Stop" : "Play"}
-            </button>
+            </Button>
           )}
         </div>
         <div className="mt-4 flex flex-wrap items-center gap-3">
-          <label className="flex items-center gap-2 text-sm text-[var(--color-text-secondary)]">
-            <input
-              type="checkbox"
+          <Label className="font-normal text-secondary-foreground">
+            <Switch
               checked={randomMode.enabled}
               disabled={groups.length === 0}
-              onChange={(e) => applyRandomMode(e.target.checked, randomMode.group_id || groups[0]?.id || "")}
-              className="h-4 w-4 rounded border-[var(--color-border)] text-[var(--color-accent)] focus:ring-[var(--color-accent)] disabled:opacity-40"
+              onCheckedChange={(checked) => applyRandomMode(checked === true, randomMode.group_id || groups[0]?.id || "")}
             />
             Random mode
-          </label>
+          </Label>
           {groups.length === 0 ? (
-            <span className="text-xs text-[var(--color-text-muted)]">Create a group first</span>
+            <span className="text-xs text-muted-foreground">Create a group first</span>
           ) : (
-            <select
-              aria-label="Random mode group"
-              value={randomMode.group_id}
-              onChange={(e) => applyRandomMode(randomMode.enabled, e.target.value)}
-              className="rounded-sm border border-[var(--color-border)] bg-[var(--color-bg-primary)] px-3 py-2 text-sm text-[var(--color-text-primary)]"
+            <Select
+              value={randomMode.group_id || "__none__"}
+              onValueChange={(v) => applyRandomMode(randomMode.enabled, v === "__none__" ? "" : v)}
             >
-              <option value="">Select group...</option>
-              {groups.map((g) => (
-                <option key={g.id} value={g.id}>{g.name}</option>
-              ))}
-            </select>
+              <SelectTrigger aria-label="Random mode group" className="bg-card px-3 text-foreground data-[size=default]:h-9">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="__none__">Select group...</SelectItem>
+                {groups.map((g) => (
+                  <SelectItem key={g.id} value={g.id}>{g.name}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
           )}
         </div>
-      </section>
+      </Card>
 
       {/* Upload */}
-      <section className="rounded bg-[var(--color-bg-card)] p-6 shadow-sm">
-        <h2 className="text-lg font-semibold text-[var(--color-text-primary)]">
+      <Card className="gap-0 p-6">
+        <h2 className="text-lg font-semibold text-foreground">
           Upload Chimes
         </h2>
         <label
@@ -469,17 +477,17 @@ export default function ChimesPage() {
           }}
           className={`mt-4 flex cursor-pointer flex-col items-center rounded-sm border-2 border-dashed p-8 transition-colors ${
             dragOver === "chimes"
-              ? "border-[var(--color-accent)] bg-[var(--color-accent-subtle)]"
-              : "border-[var(--color-border)] hover:border-[var(--color-text-muted)]"
+              ? "border-primary bg-primary/10"
+              : "border-border hover:border-muted-foreground"
           } ${uploading ? "pointer-events-none opacity-60" : ""}`}
         >
-          <svg className="h-8 w-8 text-[var(--color-text-muted)]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
+          <svg className="h-8 w-8 text-muted-foreground" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
             <path strokeLinecap="round" strokeLinejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5" />
           </svg>
-          <p className="mt-2 text-sm font-medium text-[var(--color-text-secondary)]">
+          <p className="mt-2 text-sm font-medium text-secondary-foreground">
             Drop files here or click to browse
           </p>
-          <p className="text-xs text-[var(--color-text-muted)]">WAV, MP3, or OGG</p>
+          <p className="text-xs text-muted-foreground">WAV, MP3, or OGG</p>
           <input
             type="file"
             multiple
@@ -494,33 +502,29 @@ export default function ChimesPage() {
         </label>
         {uploadStatus("chimes")}
         <div className="mt-4 space-y-3">
-          <label className="flex items-center gap-2 text-sm text-[var(--color-text-secondary)]">
-            <input
-              type="checkbox"
+          <Label className="font-normal text-secondary-foreground">
+            <Switch
               checked={normalize}
-              onChange={(e) => setNormalize(e.target.checked)}
-              className="h-4 w-4 rounded border-[var(--color-border)] text-[var(--color-accent)] focus:ring-[var(--color-accent)]"
+              onCheckedChange={(checked) => setNormalize(checked === true)}
             />
             Normalize volume
-          </label>
+          </Label>
           {normalize && (
             <div>
-              <label className="block text-sm font-medium text-[var(--color-text-secondary)]">
+              <Label className="block text-secondary-foreground">
                 Target LUFS
-              </label>
+              </Label>
               <div className="mt-1 flex gap-2">
                 {LUFS_PRESETS.map((p) => (
-                  <button
+                  <Button
                     key={p.value}
+                    variant={targetLUFS === p.value ? "default" : "outline"}
+                    size="sm"
                     onClick={() => setTargetLUFS(p.value)}
-                    className={`rounded px-3 py-1.5 text-xs font-medium transition-colors ${
-                      targetLUFS === p.value
-                        ? "bg-[var(--color-accent)] text-white"
-                        : "border border-[var(--color-border)] text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-tertiary)]"
-                    }`}
+                    className={cn(targetLUFS !== p.value && "text-secondary-foreground")}
                   >
                     {p.label}
-                  </button>
+                  </Button>
                 ))}
               </div>
               <input
@@ -530,42 +534,42 @@ export default function ChimesPage() {
                 step={1}
                 value={targetLUFS}
                 onChange={(e) => setTargetLUFS(Number(e.target.value))}
-                className="mt-2 w-full accent-[var(--color-accent)]"
+                className="mt-2 w-full accent-primary"
               />
-              <span className="text-xs text-[var(--color-text-muted)]">{targetLUFS} LUFS</span>
+              <span className="text-xs text-muted-foreground">{targetLUFS} LUFS</span>
             </div>
           )}
         </div>
-      </section>
+      </Card>
 
       {/* Chime Library */}
-      <section className="rounded bg-[var(--color-bg-card)] p-6 shadow-sm">
-        <h2 className="text-lg font-semibold text-[var(--color-text-primary)]">
+      <Card className="gap-0 p-6">
+        <h2 className="text-lg font-semibold text-foreground">
           Library ({chimes.length})
         </h2>
-        <input
+        <Input
           type="search"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder="Filter chimes"
-          className="mt-3 block w-full rounded-sm border border-[var(--color-border)] bg-[var(--color-bg-primary)] px-3 py-2 text-sm text-[var(--color-text-primary)]"
+          className="mt-3 h-9 bg-card px-3 text-foreground"
         />
         {visibleChimes.length === 0 ? (
-          <p className="mt-4 text-sm text-[var(--color-text-muted)]">
+          <p className="mt-4 text-sm text-muted-foreground">
             {chimes.length === 0 ? "No chimes uploaded yet." : "No chimes match that filter."}
           </p>
         ) : (
-          <div className="mt-4 divide-y divide-[var(--color-border)]">
+          <div className="mt-4 divide-y divide-border">
             {visibleChimes.map((c) => (
               <div key={c} className="flex items-center justify-between py-3">
                 <div className="flex min-w-0 flex-1 items-center gap-3 overflow-hidden">
                   {c === active && (
-                    <span className="shrink-0 rounded bg-[var(--color-success-bg)] px-2 py-0.5 text-xs font-medium text-[var(--color-success)]">
+                    <Badge className="rounded bg-success/12 text-success">
                       Active
-                    </span>
+                    </Badge>
                   )}
                   {renaming === c ? (
-                    <input
+                    <Input
                       type="text"
                       value={newName}
                       onChange={(e) => setNewName(e.target.value)}
@@ -577,24 +581,26 @@ export default function ChimesPage() {
                       onBlur={() => handleRename(c)}
                       autoFocus
                       aria-label={`Rename ${c}`}
-                      className="min-w-0 flex-1 rounded border border-[var(--color-accent)] bg-[var(--color-bg-primary)] px-2 py-0.5 text-sm text-[var(--color-text-primary)]"
+                      className="h-auto min-w-0 flex-1 border-primary bg-card px-2 py-0.5 text-sm text-foreground"
                     />
                   ) : (
-                    <span className="truncate text-sm text-[var(--color-text-primary)]">
+                    <span className="truncate text-sm text-foreground">
                       {c}
                     </span>
                   )}
                 </div>
                 <div className="flex shrink-0 items-center gap-2">
-                  <button
+                  <Button
+                    variant="ghost"
+                    size="icon"
                     onClick={() => handlePlay(c, api.playChimeURL(c))}
                     aria-label={playing === c ? `Stop ${c}` : `Play ${c}`}
                     title={playing === c ? `Stop ${c}` : `Play ${c}`}
-                    className={`rounded-sm p-2.5 text-xs transition-colors ${
+                    className={
                       playing === c
-                        ? "bg-[var(--color-accent-subtle)] text-[var(--color-accent)]"
-                        : "text-[var(--color-text-muted)] hover:bg-[var(--color-bg-tertiary)]"
-                    }`}
+                        ? "bg-primary/10 text-link hover:bg-primary/10 hover:text-link"
+                        : "text-muted-foreground"
+                    }
                   >
                     <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                       {playing === c ? (
@@ -603,47 +609,49 @@ export default function ChimesPage() {
                         <path strokeLinecap="round" strokeLinejoin="round" d="M5 3l14 9-14 9V3z" />
                       )}
                     </svg>
-                  </button>
-                  <button onClick={() => handleSetActive(c)} disabled={c === active} aria-label={`Set ${c} as active chime`} title="Set as active chime" className="rounded-sm p-2.5 text-xs text-[var(--color-text-muted)] hover:bg-[var(--color-bg-tertiary)] disabled:opacity-30">
+                  </Button>
+                  <Button variant="ghost" size="icon" onClick={() => handleSetActive(c)} disabled={c === active} aria-label={`Set ${c} as active chime`} title="Set as active chime" className="text-muted-foreground disabled:opacity-30">
                     <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                       <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
                     </svg>
-                  </button>
-                  <button onClick={() => { setRenaming(c); setNewName(c); }} aria-label={`Rename ${c}`} title={`Rename ${c}`} className="rounded-sm p-2.5 text-xs text-[var(--color-text-muted)] transition-colors hover:bg-[var(--color-bg-tertiary)]">
+                  </Button>
+                  <Button variant="ghost" size="icon" onClick={() => { setRenaming(c); setNewName(c); }} aria-label={`Rename ${c}`} title={`Rename ${c}`} className="text-muted-foreground">
                     <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                       <path strokeLinecap="round" strokeLinejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" />
                     </svg>
-                  </button>
-                  <a href={`/api/chimes/download/${encodeURIComponent(c)}`} aria-label={`Download ${c}`} title={`Download ${c}`} className="rounded-sm p-2.5 text-xs text-[var(--color-text-muted)] transition-colors hover:bg-[var(--color-bg-tertiary)]">
-                    <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
-                    </svg>
-                  </a>
-                  <button onClick={() => handleDelete(c)} aria-label={`Delete ${c}`} title={`Delete ${c}`} className="rounded-sm p-2.5 text-xs text-[var(--color-danger)] transition-colors hover:bg-[var(--color-danger-bg)]">
+                  </Button>
+                  <Button asChild variant="ghost" size="icon" className="text-muted-foreground">
+                    <a href={`/api/chimes/download/${encodeURIComponent(c)}`} aria-label={`Download ${c}`} title={`Download ${c}`}>
+                      <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                      </svg>
+                    </a>
+                  </Button>
+                  <Button variant="ghost" size="icon" onClick={() => handleDelete(c)} aria-label={`Delete ${c}`} title={`Delete ${c}`} className="text-destructive hover:bg-destructive/12 hover:text-destructive">
                     <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                       <path strokeLinecap="round" strokeLinejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
                     </svg>
-                  </button>
+                  </Button>
                 </div>
               </div>
             ))}
           </div>
         )}
-      </section>
+      </Card>
 
       {/* Boombox */}
-      <section className="rounded bg-[var(--color-bg-card)] p-6 shadow-sm">
+      <Card className="gap-0 p-6">
         <div className="flex flex-wrap items-center gap-3">
-          <h2 className="text-lg font-semibold text-[var(--color-text-primary)]">
+          <h2 className="text-lg font-semibold text-foreground">
             Boombox ({boombox.length})
           </h2>
           {boombox.length > boomboxMax && (
-            <span className="rounded bg-[var(--color-warning-bg)] px-2 py-0.5 text-xs font-medium text-[var(--color-warning)]">
+            <Badge className="rounded bg-warning/12 text-warning">
               Only the first {boomboxMax} are selectable
-            </span>
+            </Badge>
           )}
         </div>
-        <p className="mt-1 text-sm text-[var(--color-text-muted)]">
+        <p className="mt-1 text-sm text-muted-foreground">
           The car offers the first {boomboxMax} files alphabetically.
         </p>
         <label
@@ -659,14 +667,14 @@ export default function ChimesPage() {
           }}
           className={`mt-4 flex cursor-pointer flex-col items-center rounded-sm border-2 border-dashed p-6 transition-colors ${
             dragOver === "boombox"
-              ? "border-[var(--color-accent)] bg-[var(--color-accent-subtle)]"
-              : "border-[var(--color-border)] hover:border-[var(--color-text-muted)]"
+              ? "border-primary bg-primary/10"
+              : "border-border hover:border-muted-foreground"
           } ${uploading ? "pointer-events-none opacity-60" : ""}`}
         >
-          <p className="text-sm font-medium text-[var(--color-text-secondary)]">
+          <p className="text-sm font-medium text-secondary-foreground">
             Drop Boombox sounds here or click to browse
           </p>
-          <p className="text-xs text-[var(--color-text-muted)]">WAV, MP3, or OGG</p>
+          <p className="text-xs text-muted-foreground">WAV, MP3, or OGG</p>
           <input
             type="file"
             multiple
@@ -680,24 +688,26 @@ export default function ChimesPage() {
         </label>
         {uploadStatus("boombox")}
         {boombox.length === 0 ? (
-          <p className="mt-4 text-sm text-[var(--color-text-muted)]">No Boombox sounds uploaded yet.</p>
+          <p className="mt-4 text-sm text-muted-foreground">No Boombox sounds uploaded yet.</p>
         ) : (
-          <div className="mt-4 divide-y divide-[var(--color-border)]">
+          <div className="mt-4 divide-y divide-border">
             {boombox.map((s, i) => (
               <div key={s} className="flex items-center justify-between py-3">
-                <span className={`truncate text-sm ${i < boomboxMax ? "text-[var(--color-text-primary)]" : "text-[var(--color-text-muted)]"}`}>
+                <span className={`truncate text-sm ${i < boomboxMax ? "text-foreground" : "text-muted-foreground"}`}>
                   {s}
                 </span>
                 <div className="flex shrink-0 items-center gap-2">
-                  <button
+                  <Button
+                    variant="ghost"
+                    size="icon"
                     onClick={() => handlePlay(`boombox/${s}`, api.playBoomboxURL(s))}
                     aria-label={playing === `boombox/${s}` ? `Stop ${s}` : `Play ${s}`}
                     title={playing === `boombox/${s}` ? `Stop ${s}` : `Play ${s}`}
-                    className={`rounded-sm p-2.5 transition-colors ${
+                    className={
                       playing === `boombox/${s}`
-                        ? "bg-[var(--color-accent-subtle)] text-[var(--color-accent)]"
-                        : "text-[var(--color-text-muted)] hover:bg-[var(--color-bg-tertiary)]"
-                    }`}
+                        ? "bg-primary/10 text-link hover:bg-primary/10 hover:text-link"
+                        : "text-muted-foreground"
+                    }
                   >
                     <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                       {playing === `boombox/${s}` ? (
@@ -706,63 +716,63 @@ export default function ChimesPage() {
                         <path strokeLinecap="round" strokeLinejoin="round" d="M5 3l14 9-14 9V3z" />
                       )}
                     </svg>
-                  </button>
-                  <button onClick={() => handleDeleteBoombox(s)} aria-label={`Delete ${s}`} title={`Delete ${s}`} className="rounded-sm p-2.5 text-[var(--color-danger)] transition-colors hover:bg-[var(--color-danger-bg)]">
+                  </Button>
+                  <Button variant="ghost" size="icon" onClick={() => handleDeleteBoombox(s)} aria-label={`Delete ${s}`} title={`Delete ${s}`} className="text-destructive hover:bg-destructive/12 hover:text-destructive">
                     <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                       <path strokeLinecap="round" strokeLinejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
                     </svg>
-                  </button>
+                  </Button>
                 </div>
               </div>
             ))}
           </div>
         )}
-      </section>
+      </Card>
 
       {/* Groups */}
-      <section className="rounded bg-[var(--color-bg-card)] p-6 shadow-sm">
+      <Card className="gap-0 p-6">
         <div className="flex items-center justify-between">
-          <h2 className="text-lg font-semibold text-[var(--color-text-primary)]">Groups</h2>
-          <button onClick={() => setShowGroupForm(!showGroupForm)} className="rounded-sm border border-[var(--color-border)] px-3 py-1.5 text-sm font-medium text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-bg-tertiary)]">
+          <h2 className="text-lg font-semibold text-foreground">Groups</h2>
+          <Button variant="outline" size="sm" onClick={() => setShowGroupForm(!showGroupForm)} className="text-sm text-secondary-foreground">
             {showGroupForm ? "Cancel" : "New Group"}
-          </button>
+          </Button>
         </div>
         {showGroupForm && (
-          <div className="mt-4 space-y-3 rounded-sm bg-[var(--color-bg-card-nested)] p-4">
-            <input type="text" placeholder="Group name" value={newGroupName} onChange={(e) => setNewGroupName(e.target.value)} className="block w-full rounded-sm border border-[var(--color-border)] bg-[var(--color-bg-primary)] px-3 py-2 text-sm text-[var(--color-text-primary)]" />
-            <input type="text" placeholder="Description" value={newGroupDesc} onChange={(e) => setNewGroupDesc(e.target.value)} className="block w-full rounded-sm border border-[var(--color-border)] bg-[var(--color-bg-primary)] px-3 py-2 text-sm text-[var(--color-text-primary)]" />
-            <button onClick={handleCreateGroup} className="rounded bg-[var(--color-accent)] px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-[var(--color-accent-hover)]">Create</button>
+          <div className="mt-4 space-y-3 rounded-sm bg-muted p-4">
+            <Input type="text" placeholder="Group name" value={newGroupName} onChange={(e) => setNewGroupName(e.target.value)} className="h-9 bg-card px-3 text-sm text-foreground" />
+            <Input type="text" placeholder="Description" value={newGroupDesc} onChange={(e) => setNewGroupDesc(e.target.value)} className="h-9 bg-card px-3 text-sm text-foreground" />
+            <Button onClick={handleCreateGroup}>Create</Button>
           </div>
         )}
         {groups.length === 0 ? (
-          <p className="mt-4 text-sm text-[var(--color-text-muted)]">No groups yet.</p>
+          <p className="mt-4 text-sm text-muted-foreground">No groups yet.</p>
         ) : (
           <div className="mt-4 space-y-4">
             {groups.map((g) => (
-              <div key={g.id} className="rounded-sm border border-[var(--color-border)] p-4">
+              <div key={g.id} className="rounded-sm border border-border p-4">
                 <div className="flex items-start justify-between">
                   <div>
-                    <h3 className="font-semibold text-[var(--color-text-primary)]">{g.name}</h3>
-                    {g.description && <p className="text-xs text-[var(--color-text-muted)]">{g.description}</p>}
-                    <p className="mt-1 text-xs text-[var(--color-text-muted)]">{g.chimes?.length || 0} chimes</p>
+                    <h3 className="text-base font-semibold text-foreground">{g.name}</h3>
+                    {g.description && <p className="text-xs text-muted-foreground">{g.description}</p>}
+                    <p className="mt-1 text-xs text-muted-foreground">{g.chimes?.length || 0} chimes</p>
                   </div>
                   <div className="flex gap-2">
-                    <button onClick={() => setEditingGroup(editingGroup === g.id ? null : g.id)} aria-label={`Edit ${g.name}`} title={`Edit ${g.name}`} className="rounded-sm p-2.5 text-[var(--color-text-muted)] hover:bg-[var(--color-bg-tertiary)]">
+                    <Button variant="ghost" size="icon" onClick={() => setEditingGroup(editingGroup === g.id ? null : g.id)} aria-label={`Edit ${g.name}`} title={`Edit ${g.name}`} className="text-muted-foreground">
                       <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>
-                    </button>
-                    <button onClick={() => handleDeleteGroup(g.id)} aria-label={`Delete ${g.name}`} title={`Delete ${g.name}`} className="rounded-sm p-2.5 text-[var(--color-danger)] hover:bg-[var(--color-danger-bg)]">
+                    </Button>
+                    <Button variant="ghost" size="icon" onClick={() => handleDeleteGroup(g.id)} aria-label={`Delete ${g.name}`} title={`Delete ${g.name}`} className="text-destructive hover:bg-destructive/12 hover:text-destructive">
                       <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
-                    </button>
+                    </Button>
                   </div>
                 </div>
                 {editingGroup === g.id && (
                   <div className="mt-3 space-y-1">
-                    <p className="text-xs font-medium text-[var(--color-text-secondary)]">Toggle chimes in this group:</p>
+                    <p className="text-xs font-medium text-secondary-foreground">Toggle chimes in this group:</p>
                     <div className="flex flex-wrap gap-1">
                       {chimes.map((c) => {
                         const inGroup = g.chimes?.includes(c) ?? false;
                         return (
-                          <button key={c} onClick={() => handleToggleChimeInGroup(g.id, c, inGroup)} className={`rounded px-2.5 py-1 text-xs font-medium transition-colors ${inGroup ? "bg-[var(--color-accent-subtle)] text-[var(--color-accent)]" : "bg-[var(--color-bg-tertiary)] text-[var(--color-text-muted)] hover:bg-[var(--color-border)]"}`}>
+                          <button key={c} onClick={() => handleToggleChimeInGroup(g.id, c, inGroup)} className={`rounded px-2.5 py-1 text-xs font-medium transition-colors ${inGroup ? "bg-primary/10 text-link" : "bg-muted text-muted-foreground hover:bg-border"}`}>
                             {c}
                           </button>
                         );
@@ -774,63 +784,65 @@ export default function ChimesPage() {
             ))}
           </div>
         )}
-      </section>
+      </Card>
 
       {/* Schedules */}
-      <section className="rounded bg-[var(--color-bg-card)] p-6 shadow-sm">
+      <Card className="gap-0 p-6">
         <div className="flex items-center justify-between">
-          <h2 className="text-lg font-semibold text-[var(--color-text-primary)]">Schedules</h2>
-          <button onClick={() => setShowScheduleForm(!showScheduleForm)} className="rounded-sm border border-[var(--color-border)] px-3 py-1.5 text-sm font-medium text-[var(--color-text-secondary)] transition-colors hover:bg-[var(--color-bg-tertiary)]">
+          <h2 className="text-lg font-semibold text-foreground">Schedules</h2>
+          <Button variant="outline" size="sm" onClick={() => setShowScheduleForm(!showScheduleForm)} className="text-sm text-secondary-foreground">
             {showScheduleForm ? "Cancel" : "Add Schedule"}
-          </button>
+          </Button>
         </div>
         {showScheduleForm && (
-          <div className="mt-4 space-y-3 rounded-sm bg-[var(--color-bg-card-nested)] p-4">
-            <input type="text" placeholder="Schedule name" value={schedName} onChange={(e) => setSchedName(e.target.value)} className="block w-full rounded-sm border border-[var(--color-border)] bg-[var(--color-bg-primary)] px-3 py-2 text-sm text-[var(--color-text-primary)]" />
-            <select value={schedChime} onChange={(e) => setSchedChime(e.target.value)} className="block w-full rounded-sm border border-[var(--color-border)] bg-[var(--color-bg-primary)] px-3 py-2 text-sm text-[var(--color-text-primary)]">
-              <option value="">Select chime...</option>
-              {chimes.map((c) => <option key={c} value={c}>{c}</option>)}
-            </select>
-            <input type="time" value={schedTime} onChange={(e) => setSchedTime(e.target.value)} className="block w-full rounded-sm border border-[var(--color-border)] bg-[var(--color-bg-primary)] px-3 py-2 text-sm text-[var(--color-text-primary)]" />
+          <div className="mt-4 space-y-3 rounded-sm bg-muted p-4">
+            <Input type="text" placeholder="Schedule name" value={schedName} onChange={(e) => setSchedName(e.target.value)} className="h-9 bg-card px-3 text-sm text-foreground" />
+            <Select value={schedChime} onValueChange={setSchedChime}>
+              <SelectTrigger className="w-full bg-card px-3 text-foreground data-[size=default]:h-9">
+                <SelectValue placeholder="Select chime..." />
+              </SelectTrigger>
+              <SelectContent>
+                {chimes.map((c) => <SelectItem key={c} value={c}>{c}</SelectItem>)}
+              </SelectContent>
+            </Select>
+            <Input type="time" value={schedTime} onChange={(e) => setSchedTime(e.target.value)} className="h-9 bg-card px-3 text-sm text-foreground" />
             <div className="flex flex-wrap gap-2">
               {DAY_LABELS.map((label, day) => {
                 const on = schedDays.includes(day);
                 return (
-                  <button
+                  <Button
                     key={day}
+                    variant={on ? "default" : "outline"}
+                    size="sm"
                     aria-pressed={on}
                     onClick={() =>
                       setSchedDays((prev) =>
                         prev.includes(day) ? prev.filter((d) => d !== day) : [...prev, day],
                       )
                     }
-                    className={`rounded px-3 py-2 text-xs font-medium transition-colors ${
-                      on
-                        ? "bg-[var(--color-accent)] text-white"
-                        : "border border-[var(--color-border)] text-[var(--color-text-secondary)] hover:bg-[var(--color-bg-tertiary)]"
-                    }`}
+                    className={cn(!on && "text-secondary-foreground")}
                   >
                     {label}
-                  </button>
+                  </Button>
                 );
               })}
             </div>
-            <label className="flex items-center gap-2 text-sm text-[var(--color-text-secondary)]">
-              <input type="checkbox" checked={schedEnabled} onChange={(e) => setSchedEnabled(e.target.checked)} className="h-4 w-4 rounded border-[var(--color-border)] text-[var(--color-accent)] focus:ring-[var(--color-accent)]" />
+            <Label className="font-normal text-secondary-foreground">
+              <Switch checked={schedEnabled} onCheckedChange={(checked) => setSchedEnabled(checked === true)} />
               Enabled
-            </label>
-            <button onClick={handleAddSchedule} disabled={schedDays.length === 0} className="rounded bg-[var(--color-accent)] px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-[var(--color-accent-hover)] disabled:opacity-40">Create Schedule</button>
+            </Label>
+            <Button onClick={handleAddSchedule} disabled={schedDays.length === 0} className="disabled:opacity-40">Create Schedule</Button>
           </div>
         )}
         {schedules.length === 0 ? (
-          <p className="mt-4 text-sm text-[var(--color-text-muted)]">No schedules configured.</p>
+          <p className="mt-4 text-sm text-muted-foreground">No schedules configured.</p>
         ) : (
-          <div className="mt-4 divide-y divide-[var(--color-border)]">
+          <div className="mt-4 divide-y divide-border">
             {schedules.map((s) => (
               <div key={s.id} className="flex items-center justify-between py-3">
                 <div>
-                  <p className="text-sm font-medium text-[var(--color-text-primary)]">{s.name}</p>
-                  <p className="text-xs text-[var(--color-text-muted)]">
+                  <p className="text-sm font-medium text-foreground">{s.name}</p>
+                  <p className="text-xs text-muted-foreground">
                     {s.chime_filename} &middot; {s.time}
                     {s.days?.length && s.days.length < 7
                       ? ` · ${s.days.map((d) => DAY_LABELS[d]).join(", ")}`
@@ -838,18 +850,18 @@ export default function ChimesPage() {
                   </p>
                 </div>
                 <div className="flex items-center gap-2">
-                  <button onClick={() => handleToggleSchedule(s.id)} className={`rounded px-2.5 py-1 text-xs font-medium ${s.enabled ? "bg-[var(--color-success-bg)] text-[var(--color-success)]" : "bg-[var(--color-bg-tertiary)] text-[var(--color-text-muted)]"}`}>
+                  <button onClick={() => handleToggleSchedule(s.id)} className={`rounded px-2.5 py-1 text-xs font-medium ${s.enabled ? "bg-success/12 text-success" : "bg-muted text-muted-foreground"}`}>
                     {s.enabled ? "On" : "Off"}
                   </button>
-                  <button onClick={() => handleDeleteSchedule(s.id)} aria-label={`Delete schedule ${s.name ?? s.id}`} title="Delete schedule" className="rounded-sm p-2.5 text-[var(--color-danger)] hover:bg-[var(--color-danger-bg)]">
+                  <Button variant="ghost" size="icon" onClick={() => handleDeleteSchedule(s.id)} aria-label={`Delete schedule ${s.name ?? s.id}`} title="Delete schedule" className="text-destructive hover:bg-destructive/12 hover:text-destructive">
                     <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
-                  </button>
+                  </Button>
                 </div>
               </div>
             ))}
           </div>
         )}
-      </section>
+      </Card>
     </div>
   );
 }

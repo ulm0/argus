@@ -28,7 +28,7 @@ export default function VideoSessionPage({ folder, session }: Props) {
   if (loading) {
     return (
       <div className="flex min-h-full items-center justify-center">
-        <div className="h-8 w-8 animate-spin rounded-full border-4 border-[var(--color-border)] border-t-[var(--color-accent)]" />
+        <div className="h-8 w-8 animate-spin rounded-full border-4 border-border border-t-primary" />
       </div>
     );
   }
@@ -36,10 +36,10 @@ export default function VideoSessionPage({ folder, session }: Props) {
   if (error || !details) {
     return (
       <div className="flex min-h-full flex-col items-center justify-center gap-4 p-8">
-        <p className="text-[var(--color-danger)]">{error ?? "Session not found"}</p>
+        <p className="text-destructive">{error ?? "Session not found"}</p>
         <a
           href="/videos"
-          className="rounded-sm bg-[var(--color-accent)] px-4 py-2 text-sm font-medium text-white hover:opacity-90"
+          className="rounded-sm bg-primary px-4 py-2 text-sm font-medium text-white hover:opacity-90"
         >
           Back to Videos
         </a>
@@ -50,19 +50,19 @@ export default function VideoSessionPage({ folder, session }: Props) {
   return (
     <div className="w-full space-y-4 p-4 lg:p-6">
       {/* Breadcrumb */}
-      <nav className="flex items-center gap-2 text-sm text-[var(--color-text-muted)]">
-        <a href="/videos" className="hover:text-[var(--color-text-primary)] transition-colors">
+      <nav className="flex items-center gap-2 text-sm text-muted-foreground">
+        <a href="/videos" className="hover:text-foreground transition-colors">
           Videos
         </a>
         <span>/</span>
         <a
           href={`/videos/${folder.split("/").map(encodeURIComponent).join("/")}`}
-          className="hover:text-[var(--color-text-primary)] transition-colors"
+          className="hover:text-foreground transition-colors"
         >
           {folder}
         </a>
         <span>/</span>
-        <span className="text-[var(--color-text-primary)] font-medium truncate max-w-[16rem]">
+        <span className="text-foreground font-medium truncate max-w-[16rem]">
           {session}
         </span>
       </nav>
@@ -70,11 +70,11 @@ export default function VideoSessionPage({ folder, session }: Props) {
       {/* Metadata */}
       <div className="flex flex-wrap items-center gap-3">
         {details.datetime && (
-          <span className="text-sm text-[var(--color-text-muted)]">
+          <span className="text-sm text-muted-foreground">
             {formatDate(details.datetime)}
           </span>
         )}
-        <span className="text-sm text-[var(--color-text-muted)]" title={`${details.size_mb.toFixed(1)} MB`}>
+        <span className="text-sm text-muted-foreground" title={`${details.size_mb.toFixed(1)} MB`}>
           {formatMegabytes(details.size_mb)}
         </span>
       </div>

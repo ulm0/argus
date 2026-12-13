@@ -2,15 +2,17 @@
 
 import { useState } from "react";
 import * as api from "@/lib/api";
+import { Button } from "@/components/ui/button";
+import { useConfirm } from "@/components/ConfirmDialog";
 
-const btnCls =
-  "flex-1 rounded border border-[var(--color-border)] bg-[var(--color-bg-card)] px-3 py-2 text-xs font-semibold text-[var(--color-text-secondary)] transition-all disabled:opacity-50";
+const btnCls = "flex-1 bg-card px-3 text-xs font-semibold";
 
 // PowerControls is rendered both in SystemPanel (xl and up) and in the dashboard's
 // xl:hidden card, so a phone can sign out and reboot a wedged gadget without
 // having to pull the plug.
 export default function PowerControls() {
   const [powerAction, setPowerAction] = useState<"reboot" | "poweroff" | null>(null);
+  const confirm = useConfirm();
 
   const handleLogout = async () => {
     try {
@@ -27,7 +29,13 @@ export default function PowerControls() {
       action === "reboot"
         ? "Reboot the device?"
         : "Shut down Argus? Dashcam/Sentry recording stops and the device stays OFF until power is physically reconnected.";
-    if (!confirm(msg)) return;
+    if (
+      !(await confirm(msg, {
+        destructive: action === "poweroff",
+        confirmLabel: action === "reboot" ? "Restart" : "Shut down",
+      }))
+    )
+      return;
     setPowerAction(action);
     try {
       if (action === "reboot") await api.rebootSystem();
@@ -41,27 +49,30 @@ export default function PowerControls() {
   return (
     <>
       <div className="mt-3 flex gap-2">
-        <button
+        <Button
+          variant="secondary"
           onClick={() => handlePower("reboot")}
           disabled={powerAction !== null}
-          className={`${btnCls} hover:border-[var(--color-warning)] hover:text-[var(--color-warning)]`}
+          className={`${btnCls} hover:border-warning hover:text-warning`}
         >
           {powerAction === "reboot" ? "Rebooting..." : "Restart"}
-        </button>
-        <button
+        </Button>
+        <Button
+          variant="secondary"
           onClick={() => handlePower("poweroff")}
           disabled={powerAction !== null}
-          className={`${btnCls} hover:border-[var(--color-danger)] hover:text-[var(--color-danger)]`}
+          className={`${btnCls} hover:border-destructive hover:text-destructive`}
         >
           {powerAction === "poweroff" ? "Shutting down..." : "Shut down"}
-        </button>
+        </Button>
       </div>
-      <button
+      <Button
+        variant="secondary"
         onClick={handleLogout}
-        className={`${btnCls} mt-2 w-full hover:border-[var(--color-text-primary)] hover:text-[var(--color-text-primary)]`}
+        className={`${btnCls} mt-2 w-full hover:border-foreground hover:text-foreground`}
       >
         Sign out
-      </button>
+      </Button>
     </>
   );
 }

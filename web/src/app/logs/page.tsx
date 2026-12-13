@@ -4,6 +4,14 @@ import { useEffect, useRef, useState, useCallback } from "react";
 import * as api from "@/lib/api";
 import type { LogLine, LogPriority } from "@/lib/types";
 import { useToast } from "@/components/Toast";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
+import { Badge } from "@/components/ui/badge";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Table, TableBody, TableCell, TableRow } from "@/components/ui/table";
+import { cn } from "@/lib/utils";
 
 const MAX_LINES = 1000;
 // How many historical lines the server dumps on every (re)connect.
@@ -17,17 +25,17 @@ type KeyedLine = LogLine & { id: number };
 const lineKey = (l: LogLine) => `${l.timestamp}|${l.priority}|${l.message}`;
 
 const PRIORITY_STYLES: Record<LogPriority, string> = {
-  error: "text-red-400",
-  warn:  "text-amber-400",
-  info:  "text-[var(--color-text-primary)]",
-  debug: "text-[var(--color-text-muted)]",
+  error: "text-destructive",
+  warn:  "text-warning",
+  info:  "text-foreground",
+  debug: "text-muted-foreground",
 };
 
 const PRIORITY_BADGE: Record<LogPriority, string> = {
-  error: "bg-red-500/15 text-red-400",
-  warn:  "bg-amber-500/15 text-amber-400",
-  info:  "bg-[var(--color-accent)]/10 text-[var(--color-accent)]",
-  debug: "bg-[var(--color-bg-tertiary)] text-[var(--color-text-muted)]",
+  error: "bg-destructive/12 text-destructive",
+  warn:  "bg-warning/12 text-warning",
+  info:  "bg-primary/10 text-link",
+  debug: "bg-muted text-muted-foreground",
 };
 
 const UNITS = ["argus", "NetworkManager", "hostapd", "smbd", "sshd", "kernel"];
@@ -187,8 +195,8 @@ export default function LogsPage() {
   return (
     <div className="flex h-full flex-col p-6 gap-4">
       <div>
-        <h1 className="text-2xl font-bold text-[var(--color-text-primary)]">Journal Logs</h1>
-        <p className="mt-1 text-sm text-[var(--color-text-muted)]">
+        <h1 className="text-2xl font-bold text-foreground">Journal Logs</h1>
+        <p className="mt-1 text-sm text-muted-foreground">
           Live stream of systemd journal entries.
         </p>
       </div>
@@ -196,91 +204,82 @@ export default function LogsPage() {
       {/* Controls */}
       <div className="flex flex-wrap items-center gap-3">
         {/* Unit selector */}
-        <select
-          aria-label="Systemd unit"
-          value={unit}
-          onChange={(e) => setUnit(e.target.value)}
-          className="rounded-sm border border-[var(--color-border)] bg-[var(--color-bg-tertiary)] px-3 py-2 text-sm text-[var(--color-text-primary)] focus:border-[var(--color-accent)] focus:outline-none"
-        >
-          {UNITS.map((u) => (
-            <option key={u} value={u}>
-              {u}
-            </option>
-          ))}
-        </select>
+        <Select value={unit} onValueChange={setUnit}>
+          <SelectTrigger
+            aria-label="Systemd unit"
+            className="bg-muted text-foreground data-[size=default]:h-9 dark:bg-muted"
+          >
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {UNITS.map((u) => (
+              <SelectItem key={u} value={u}>
+                {u}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
 
         {/* Priority filter */}
-        <select
-          aria-label="Priority filter"
-          value={filter}
-          onChange={(e) => setFilter(e.target.value as LogPriority | "all")}
-          className="rounded-sm border border-[var(--color-border)] bg-[var(--color-bg-tertiary)] px-3 py-2 text-sm text-[var(--color-text-primary)] focus:border-[var(--color-accent)] focus:outline-none"
-        >
-          <option value="all">All levels</option>
-          <option value="error">Error</option>
-          <option value="warn">Warning</option>
-          <option value="info">Info</option>
-          <option value="debug">Debug</option>
-        </select>
+        <Select value={filter} onValueChange={(v) => setFilter(v as LogPriority | "all")}>
+          <SelectTrigger
+            aria-label="Priority filter"
+            className="bg-muted text-foreground data-[size=default]:h-9 dark:bg-muted"
+          >
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            <SelectItem value="all">All levels</SelectItem>
+            <SelectItem value="error">Error</SelectItem>
+            <SelectItem value="warn">Warning</SelectItem>
+            <SelectItem value="info">Info</SelectItem>
+            <SelectItem value="debug">Debug</SelectItem>
+          </SelectContent>
+        </Select>
 
         {/* Search */}
-        <input
+        <Input
           type="search"
           aria-label="Search log messages"
           placeholder="Filter messages…"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          className="w-52 rounded-sm border border-[var(--color-border)] bg-[var(--color-bg-tertiary)] px-3 py-2 text-sm text-[var(--color-text-primary)] placeholder:text-[var(--color-text-muted)] focus:border-[var(--color-accent)] focus:outline-none"
+          className="h-9 w-52 bg-muted text-foreground dark:bg-muted"
         />
 
         {/* Follow toggle */}
-        <label className="flex items-center gap-2 text-sm text-[var(--color-text-secondary)]">
-          <input
-            type="checkbox"
-            checked={follow}
-            onChange={(e) => setFollow(e.target.checked)}
-            className="h-4 w-4 rounded accent-[var(--color-accent)]"
-          />
+        <Label className="flex items-center gap-2 text-sm font-normal text-secondary-foreground">
+          <Switch checked={follow} onCheckedChange={(checked) => setFollow(checked === true)} />
           Follow
-        </label>
+        </Label>
 
         {/* Reconnect */}
-        <button
-          onClick={connect}
-          className="rounded-sm border border-[var(--color-border)] bg-[var(--color-bg-tertiary)] px-4 py-2 text-sm font-medium text-[var(--color-text-secondary)] transition-all hover:border-[var(--color-accent)] hover:text-[var(--color-accent-text)]"
-        >
+        <Button variant="secondary" onClick={connect}>
           Reconnect
-        </button>
+        </Button>
 
         {/* Export */}
-        <button
-          onClick={downloadLines}
-          disabled={visible.length === 0}
-          className="rounded-sm border border-[var(--color-border)] bg-[var(--color-bg-tertiary)] px-4 py-2 text-sm font-medium text-[var(--color-text-secondary)] transition-all hover:border-[var(--color-accent)] hover:text-[var(--color-accent-text)] disabled:opacity-50"
-        >
+        <Button variant="secondary" onClick={downloadLines} disabled={visible.length === 0}>
           Download
-        </button>
+        </Button>
 
-        <button
-          onClick={copyLines}
-          disabled={visible.length === 0}
-          className="rounded-sm border border-[var(--color-border)] bg-[var(--color-bg-tertiary)] px-4 py-2 text-sm font-medium text-[var(--color-text-secondary)] transition-all hover:border-[var(--color-accent)] hover:text-[var(--color-accent-text)] disabled:opacity-50"
-        >
+        <Button variant="secondary" onClick={copyLines} disabled={visible.length === 0}>
           Copy
-        </button>
+        </Button>
 
         {/* Clear */}
-        <button
+        <Button
+          variant="secondary"
           onClick={clearLines}
-          className="rounded-sm border border-[var(--color-border)] bg-[var(--color-bg-tertiary)] px-4 py-2 text-sm font-medium text-[var(--color-text-secondary)] transition-all hover:border-red-500/50 hover:text-red-400"
+          className="hover:border-destructive/50 hover:text-destructive"
         >
           Clear
-        </button>
+        </Button>
 
         {/* Status indicator */}
-        <div className="ml-auto flex items-center gap-2 text-xs text-[var(--color-text-muted)]">
+        <div className="ml-auto flex items-center gap-2 text-xs text-muted-foreground">
           <span
-            className={`h-2 w-2 rounded-full ${connected ? "bg-emerald-400" : "bg-[var(--color-text-muted)]"}`}
+            className={`h-2 w-2 rounded-full ${connected ? "bg-emerald-400" : "bg-muted-foreground"}`}
           />
           {connected ? "Connected" : "Disconnected"}
           <span className="ml-2">
@@ -293,59 +292,62 @@ export default function LogsPage() {
       <div
         ref={containerRef}
         onScroll={handleScroll}
-        className="flex-1 overflow-y-auto rounded bg-[var(--color-bg-card)] shadow-sm font-mono text-xs"
+        className="flex-1 overflow-y-auto rounded bg-card shadow-sm font-mono text-xs"
         style={{ minHeight: 0 }}
       >
         {visible.length === 0 ? (
-          <div className="flex h-32 items-center justify-center text-[var(--color-text-muted)]">
+          <div className="flex h-32 items-center justify-center text-muted-foreground">
             {connected ? "Waiting for log entries…" : "Not connected."}
           </div>
         ) : (
-          <table className="w-full border-collapse">
-            <tbody>
+          <Table className="border-collapse text-xs">
+            <TableBody>
               {visible.map((line) => {
                 const [date, time] = splitTimestamp(line.timestamp);
                 return (
-                <tr
+                <TableRow
                   key={line.id}
-                  className="border-b border-[var(--color-border)]/30 hover:bg-[var(--color-bg-tertiary)]/50"
+                  className="border-border/30"
                 >
-                  <td className="w-[80px] whitespace-nowrap px-3 py-1 text-[var(--color-text-muted)] sm:w-[180px]">
+                  <TableCell className="w-[80px] px-3 py-1 text-muted-foreground sm:w-[180px]">
                     <span className="hidden sm:inline">{date} </span>
                     {time}
-                  </td>
-                  <td className="w-14 px-2 py-1">
-                    <span
-                      className={`rounded px-1 py-0.5 text-[10px] font-semibold uppercase tracking-wide ${PRIORITY_BADGE[line.priority]}`}
+                  </TableCell>
+                  <TableCell className="w-14 px-2 py-1">
+                    <Badge
+                      className={cn(
+                        "h-auto rounded border-0 px-1 py-0.5 text-[11px] font-semibold uppercase tracking-wide",
+                        PRIORITY_BADGE[line.priority],
+                      )}
                     >
                       {line.priority}
-                    </span>
-                  </td>
-                  <td
-                    className={`px-3 py-1 break-all ${PRIORITY_STYLES[line.priority]}`}
+                    </Badge>
+                  </TableCell>
+                  <TableCell
+                    className={cn("px-3 py-1 break-all whitespace-normal", PRIORITY_STYLES[line.priority])}
                   >
                     {line.message}
-                  </td>
-                </tr>
+                  </TableCell>
+                </TableRow>
                 );
               })}
-            </tbody>
-          </table>
+            </TableBody>
+          </Table>
         )}
         <div ref={bottomRef} />
       </div>
 
       {/* Auto-scroll hint */}
       {!autoScroll && (
-        <button
+        <Button
           onClick={() => {
             setAutoScroll(true);
             bottomRef.current?.scrollIntoView({ behavior: "smooth" });
           }}
-          className="self-end rounded-sm bg-[var(--color-accent)] px-4 py-2 text-sm font-medium text-white shadow-lg transition-all hover:bg-[var(--color-accent-hover)]"
+          className="self-end shadow-lg"
         >
           ↓ Scroll to bottom
-        </button>
+        </Button>
       )}
     </div>
   );
