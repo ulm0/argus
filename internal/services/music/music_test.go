@@ -89,3 +89,24 @@ func TestSaveFileRejectsTraversal(t *testing.T) {
 	}
 	noFileOutside(t, mount)
 }
+
+func TestConfine(t *testing.T) {
+	base := filepath.FromSlash("/mnt/music/Music")
+	cases := []struct {
+		name string
+		p    string
+		ok   bool
+	}{
+		{"base itself", base, true},
+		{"nested file", filepath.Join(base, "Album", "a.mp3"), true},
+		{"sibling escape", base + "-evil", false},
+		{"parent", filepath.Dir(base), false},
+		{"unrelated", filepath.FromSlash("/etc/passwd"), false},
+	}
+	for _, c := range cases {
+		got, ok := confine(c.p, base)
+		if ok != c.ok || (ok && got != c.p) || (!ok && got != "") {
+			t.Errorf("%s: confine(%q) = (%q, %v), want ok=%v", c.name, c.p, got, ok, c.ok)
+		}
+	}
+}

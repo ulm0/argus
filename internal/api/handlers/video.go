@@ -628,7 +628,20 @@ func (h *VideoHandler) Keep(w http.ResponseWriter, r *http.Request) {
 // separator prevents sibling-directory escapes that a bare strings.HasPrefix
 // allows (e.g. base="/mnt/TeslaCam" p="/mnt/TeslaCam-evil").
 func withinBase(p, base string) bool {
-	return p == base || strings.HasPrefix(p, base+string(filepath.Separator))
+	_, ok := confine(p, base)
+	return ok
+}
+
+// confine is withinBase that returns the checked path, so callers use only
+// the value that passed the check (and CodeQL can see the guard).
+func confine(p, base string) (string, bool) {
+	if p == base {
+		return base, true
+	}
+	if strings.HasPrefix(p, base+string(filepath.Separator)) {
+		return p, true
+	}
+	return "", false
 }
 
 // resolveFolderPath resolves a folder name (from the API) to its absolute path on disk.
@@ -640,10 +653,7 @@ func (h *VideoHandler) resolveFolderPath(folder string) string {
 			return ""
 		}
 		sub := strings.TrimPrefix(folder, "archive/")
-		p := filepath.Join(archivePath, filepath.Clean(sub))
-		if !withinBase(p, archivePath) {
-			return ""
-		}
+		p, _ := confine(filepath.Join(archivePath, filepath.Clean(sub)), archivePath)
 		return p
 	}
 
@@ -651,10 +661,7 @@ func (h *VideoHandler) resolveFolderPath(folder string) string {
 	if tcPath == "" {
 		return ""
 	}
-	p := filepath.Join(tcPath, filepath.Clean(folder))
-	if !withinBase(p, tcPath) {
-		return ""
-	}
+	p, _ := confine(filepath.Join(tcPath, filepath.Clean(folder)), tcPath)
 	return p
 }
 
