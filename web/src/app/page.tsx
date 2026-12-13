@@ -6,6 +6,12 @@ import PowerControls from "@/components/PowerControls";
 import { EDIT_MODE_CONFIRM } from "@/components/EditModeBanner";
 import { StatusBadge, SignalStrength } from "@/components/SystemPanel";
 import { useToast } from "@/components/Toast";
+import { useConfirm } from "@/components/ConfirmDialog";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Progress } from "@/components/ui/progress";
+import { cn } from "@/lib/utils";
 import type {
   CompleteAnalytics,
   SystemMetrics,
@@ -28,7 +34,17 @@ const HEALTH_COLOR: Record<string, string> = {
   critical: "text-destructive bg-destructive/12",
 };
 
-const cardCls = "rounded bg-card p-5 shadow-sm";
+const cardCls = "gap-0 p-5";
+
+// Same 90/75 thresholds for every bar on the page. Progress has no indicator
+// prop, so the fill colour is set on its indicator slot from the root.
+function barColor(pct: number): string {
+  return pct > 90
+    ? "*:data-[slot=progress-indicator]:bg-destructive"
+    : pct > 75
+      ? "*:data-[slot=progress-indicator]:bg-warning"
+      : "";
+}
 
 export default function HomePage() {
   const [analytics, setAnalytics] = useState<CompleteAnalytics | null>(null);
@@ -44,6 +60,7 @@ export default function HomePage() {
   const [lastSuccess, setLastSuccess] = useState<number | null>(null);
   const [unreachable, setUnreachable] = useState(false);
   const { showToast } = useToast();
+  const confirm = useConfirm();
 
   const load = useCallback(async () => {
     if (document.hidden) return;
@@ -101,7 +118,8 @@ export default function HomePage() {
 
   const switchMode = useCallback(
     async (mode: "present" | "edit") => {
-      if (mode === "edit" && !confirm(EDIT_MODE_CONFIRM)) return;
+      if (mode === "edit" && !(await confirm(EDIT_MODE_CONFIRM, { confirmLabel: "Switch to Edit mode" })))
+        return;
       setSwitching(true);
       try {
         if (mode === "present") await api.switchToPresent();
@@ -112,7 +130,7 @@ export default function HomePage() {
       }
       setSwitching(false);
     },
-    [showToast],
+    [showToast, confirm],
   );
 
   if (loading) {
@@ -136,12 +154,14 @@ export default function HomePage() {
             Device unreachable
             {lastSuccess && ` — showing data from ${new Date(lastSuccess).toLocaleTimeString()}`}
           </p>
-          <button
+          <Button
+            variant="outline"
+            size="sm"
             onClick={load}
-            className="shrink-0 rounded border border-warning px-3 py-1.5 text-xs font-semibold text-warning"
+            className="shrink-0 border-warning bg-transparent font-semibold text-warning hover:bg-warning/12 hover:text-warning dark:border-warning dark:bg-transparent"
           >
             Retry
-          </button>
+          </Button>
         </div>
       )}
 
@@ -156,7 +176,7 @@ export default function HomePage() {
 
       {/* Health alerts — first, not three phone-screens down */}
       {health?.alerts && health.alerts.length > 0 && (
-        <div className={`${cardCls} border-l-2 border-warning`}>
+        <Card className={cn(cardCls, "border-l-2 border-warning")}>
           <h2 className="mb-3 text-sm font-semibold text-foreground">
             Health Alerts
           </h2>
@@ -167,11 +187,11 @@ export default function HomePage() {
               </li>
             ))}
           </ul>
-        </div>
+        </Card>
       )}
 
       {/* Mode, connectivity and power — hidden on xl where SystemPanel is visible */}
-      <div className={`xl:hidden ${cardCls}`}>
+      <Card className={cn("xl:hidden", cardCls)}>
         <div className="flex items-center justify-between">
           <div>
             <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
@@ -233,17 +253,17 @@ export default function HomePage() {
           </span>
           <PowerControls />
         </div>
-      </div>
+      </Card>
 
       {/* Storage */}
       {analytics?.partition_usage && analytics.partition_usage.length > 0 && (
-        <div className={cardCls}>
+        <Card className={cardCls}>
           <div className="mb-4 flex items-center justify-between">
             <h2 className="text-sm font-semibold text-foreground">Storage</h2>
             {health && (
-              <span className={`rounded px-2 py-0.5 text-[10px] font-semibold capitalize ${HEALTH_COLOR[health.status]}`}>
+              <Badge className={cn("h-auto rounded text-[10px] font-semibold capitalize", HEALTH_COLOR[health.status])}>
                 {health.status}
-              </span>
+              </Badge>
             )}
           </div>
           <div className="space-y-4">
@@ -255,31 +275,23 @@ export default function HomePage() {
                     {fmt(p.used_bytes)} / {fmt(p.total_bytes)}
                   </span>
                 </div>
-                <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
-                  <div
-                    className={`h-full rounded-full transition-all ${
-                      p.percent_used > 90
-                        ? "bg-destructive"
-                        : p.percent_used > 75
-                          ? "bg-warning"
-                          : "bg-primary"
-                    }`}
-                    style={{ width: `${Math.min(100, p.percent_used)}%` }}
-                  />
-                </div>
+                <Progress
+                  value={Math.min(100, p.percent_used)}
+                  className={cn("h-1.5", barColor(p.percent_used))}
+                />
                 <p className="mt-0.5 text-right text-[10px] tabular-nums text-muted-foreground">
                   {p.percent_used.toFixed(0)}% · {fmt(p.free_bytes)} free
                 </p>
               </div>
             ))}
           </div>
-        </div>
+        </Card>
       )}
 
       {/* Clips + System side by side */}
       <div className="grid gap-6 sm:grid-cols-2">
         {analytics?.video_statistics && analytics.video_statistics.length > 0 && (
-          <div className={cardCls}>
+          <Card className={cardCls}>
             <h2 className="mb-4 text-sm font-semibold text-foreground">Clips</h2>
             <div className="divide-y divide-muted">
               {analytics.video_statistics.map((s) => (
@@ -291,11 +303,11 @@ export default function HomePage() {
                 </div>
               ))}
             </div>
-          </div>
+          </Card>
         )}
 
         {metrics && (
-          <div className={cardCls}>
+          <Card className={cardCls}>
             <h2 className="mb-4 text-sm font-semibold text-foreground">System</h2>
             <div className="space-y-4">
               <UsageBar
@@ -317,7 +329,7 @@ export default function HomePage() {
                 </div>
               )}
             </div>
-          </div>
+          </Card>
         )}
       </div>
     </div>
@@ -341,20 +353,9 @@ function UsageBar({
           {suffix ?? `${pct.toFixed(0)}%`}
         </span>
       </div>
-      <div className="h-1.5 w-full overflow-hidden rounded-full bg-muted">
-        {/* Same 90/75 thresholds as the storage bars above — two bars on one page
-            disagreeing on "red" is worse than either threshold being wrong. */}
-        <div
-          className={`h-full rounded-full transition-all ${
-            pct > 90
-              ? "bg-destructive"
-              : pct > 75
-                ? "bg-warning"
-                : "bg-primary"
-          }`}
-          style={{ width: `${Math.min(100, pct)}%` }}
-        />
-      </div>
+      {/* Same 90/75 thresholds as the storage bars above — two bars on one page
+          disagreeing on "red" is worse than either threshold being wrong. */}
+      <Progress value={Math.min(100, pct)} className={cn("h-1.5", barColor(pct))} />
     </div>
   );
 }

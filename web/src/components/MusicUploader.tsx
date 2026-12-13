@@ -2,6 +2,8 @@
 
 import { useCallback, useRef, useState } from "react";
 import { formatBytes } from "./FileSize";
+import { Button } from "@/components/ui/button";
+import { Progress } from "@/components/ui/progress";
 
 type FileStatus = "pending" | "uploading" | "complete" | "error";
 
@@ -299,28 +301,19 @@ export default function MusicUploader({
       {queue.length > 0 && (
         <div className="flex items-center gap-2 flex-wrap">
           {pendingCount > 0 && !isUploading && (
-            <button
-              onClick={startUpload}
-              className="rounded bg-primary px-4 py-2 text-sm font-medium text-white hover:bg-primary/90 transition-colors"
-            >
+            <Button onClick={startUpload}>
               Upload {pendingCount} file{pendingCount !== 1 ? "s" : ""}
-            </button>
+            </Button>
           )}
           {isUploading && (
-            <button
-              onClick={cancelUpload}
-              className="rounded bg-destructive px-4 py-2 text-sm font-medium text-white hover:opacity-90 transition-colors"
-            >
+            <Button variant="destructive" onClick={cancelUpload}>
               Cancel
-            </button>
+            </Button>
           )}
           {completedCount > 0 && (
-            <button
-              onClick={clearCompleted}
-              className="rounded border border-border px-4 py-2 text-sm font-medium text-secondary-foreground hover:bg-muted transition-colors"
-            >
+            <Button variant="outline" onClick={clearCompleted} className="text-secondary-foreground">
               Clear completed
-            </button>
+            </Button>
           )}
         </div>
       )}
@@ -345,24 +338,21 @@ export default function MusicUploader({
                   )}
                 </p>
                 {item.status === "uploading" && (
-                  <div className="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-muted">
-                    <div
-                      className="h-full rounded-full bg-primary transition-all duration-300"
-                      style={{ width: `${item.progress}%` }}
-                    />
-                  </div>
+                  <Progress value={item.progress} className="mt-1.5 h-1.5" />
                 )}
               </div>
               {item.status !== "uploading" && (
-                <button
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
                   onClick={() => removeItem(item.id)}
-                  className="shrink-0 rounded p-1 text-muted-foreground hover:text-foreground transition-colors"
+                  className="text-muted-foreground"
                   aria-label="Remove"
                 >
                   <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                     <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
                   </svg>
-                </button>
+                </Button>
               )}
             </li>
           ))}
