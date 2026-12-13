@@ -5,6 +5,9 @@ import * as api from "@/lib/api";
 import PowerControls from "@/components/PowerControls";
 import { EDIT_MODE_CONFIRM } from "@/components/EditModeBanner";
 import { useToast } from "@/components/Toast";
+import { useConfirm } from "@/components/ConfirmDialog";
+import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 import type {
   AppStatus,
   APStatus,
@@ -108,6 +111,7 @@ export default function SystemPanel() {
   // two poll intervals — derived from the polling already in place.
   const [failedPolls, setFailedPolls] = useState(0);
   const { showToast } = useToast();
+  const confirm = useConfirm();
 
   const loadAll = useCallback(async () => {
     if (document.hidden) return;
@@ -164,7 +168,7 @@ export default function SystemPanel() {
   }, [loadAll]);
 
   const handleModeSwitch = async (mode: "present" | "edit") => {
-    if (mode === "edit" && !confirm(EDIT_MODE_CONFIRM)) return;
+    if (mode === "edit" && !(await confirm(EDIT_MODE_CONFIRM, { confirmLabel: "Switch to Edit mode" }))) return;
     setSwitching(true);
     try {
       if (mode === "present") await api.switchToPresent();
@@ -203,28 +207,28 @@ export default function SystemPanel() {
             {status && <ModeBadge mode={status.mode} label={status.mode_label} />}
           </div>
           <div className="mt-3 flex gap-2">
-            <button
+            <Button
+              variant="secondary"
               onClick={() => handleModeSwitch("present")}
               disabled={switching || status?.mode === "present"}
-              className={`flex-1 rounded px-3 py-2 text-xs font-semibold transition-all ${
-                status?.mode === "present"
-                  ? "bg-success text-white"
-                  : "border border-border bg-card text-secondary-foreground hover:border-primary hover:text-link"
-              }`}
+              className={cn(
+                "flex-1 px-3 text-xs font-semibold disabled:opacity-100",
+                status?.mode === "present" ? "border-transparent bg-success text-white" : "bg-card",
+              )}
             >
               {switching ? "..." : "Present"}
-            </button>
-            <button
+            </Button>
+            <Button
+              variant="secondary"
               onClick={() => handleModeSwitch("edit")}
               disabled={switching || status?.mode === "edit"}
-              className={`flex-1 rounded px-3 py-2 text-xs font-semibold transition-all ${
-                status?.mode === "edit"
-                  ? "bg-warning text-white"
-                  : "border border-border bg-card text-secondary-foreground hover:border-primary hover:text-link"
-              }`}
+              className={cn(
+                "flex-1 px-3 text-xs font-semibold disabled:opacity-100",
+                status?.mode === "edit" ? "border-transparent bg-warning text-white" : "bg-card",
+              )}
             >
               {switching ? "..." : "Edit"}
-            </button>
+            </Button>
           </div>
           <p className="mt-2 text-[10px] text-muted-foreground">
             Present: car records · Edit: manage files

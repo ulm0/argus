@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react";
 import * as api from "@/lib/api";
 import { useToast } from "@/components/Toast";
+import { useConfirm } from "@/components/ConfirmDialog";
+import { Button } from "@/components/ui/button";
 
 // Switching to Edit is destructive to recording, so every entry point warns with
 // the same words — a user who learns the consequence in one place must not meet a
@@ -17,6 +19,7 @@ export default function EditModeBanner() {
   const [mode, setMode] = useState<string | null>(null);
   const [switching, setSwitching] = useState(false);
   const { showToast } = useToast();
+  const confirm = useConfirm();
 
   useEffect(() => {
     let alive = true;
@@ -31,7 +34,7 @@ export default function EditModeBanner() {
   }, []);
 
   const handleSwitch = async () => {
-    if (!confirm(EDIT_MODE_CONFIRM)) return;
+    if (!(await confirm(EDIT_MODE_CONFIRM, { confirmLabel: "Switch to Edit mode" }))) return;
     setSwitching(true);
     try {
       await api.switchToEdit();
@@ -52,13 +55,9 @@ export default function EditModeBanner() {
       <p className="min-w-0 flex-1 text-sm text-foreground">
         Device is in Present mode &mdash; uploads and deletes need Edit mode.
       </p>
-      <button
-        onClick={handleSwitch}
-        disabled={switching}
-        className="rounded bg-primary px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-primary/90 disabled:opacity-60"
-      >
+      <Button onClick={handleSwitch} disabled={switching} className="disabled:opacity-60">
         {switching ? "Switching…" : "Switch to Edit"}
-      </button>
+      </Button>
     </div>
   );
 }

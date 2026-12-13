@@ -4,6 +4,8 @@ import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTheme } from "@/components/ThemeProvider";
+import { Button } from "@/components/ui/button";
+import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
 import { getStatus, getUpdateStatus } from "@/lib/api";
 import type { AppStatus } from "@/lib/types";
 
@@ -183,15 +185,6 @@ export default function Sidebar() {
   }, [resolvedTheme]);
 
   useEffect(() => {
-    if (!mobileOpen) return;
-    const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") setMobileOpen(false);
-    };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [mobileOpen]);
-
-  useEffect(() => {
     if (
       !(updateAvailable && latestVersion && latestVersion !== currentVersion) ||
       window.matchMedia("(prefers-reduced-motion: reduce)").matches
@@ -325,47 +318,31 @@ export default function Sidebar() {
         {navContent}
       </aside>
 
-      {/* Mobile hamburger button */}
-      <button
-        type="button"
-        onClick={() => setMobileOpen(!mobileOpen)}
-        className="fixed left-4 top-4 z-50 rounded bg-card p-2.5 shadow-lg ring-1 ring-border transition-colors hover:bg-muted lg:hidden"
-        aria-label="Toggle menu"
-        aria-expanded={mobileOpen}
-        aria-controls="mobile-nav"
-      >
-        {mobileOpen ? (
-          <svg className="h-5 w-5 text-secondary-foreground" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
-            <line x1={18} y1={6} x2={6} y2={18} />
-            <line x1={6} y1={6} x2={18} y2={18} />
-          </svg>
-        ) : (
-          <svg className="h-5 w-5 text-secondary-foreground" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
-            <line x1={3} y1={12} x2={21} y2={12} />
-            <line x1={3} y1={6} x2={21} y2={6} />
-            <line x1={3} y1={18} x2={21} y2={18} />
-          </svg>
-        )}
-      </button>
-
-      {/* Mobile overlay */}
-      {mobileOpen && (
-        <>
-          <div
-            className="fixed inset-0 z-40 bg-black/50 backdrop-blur-sm lg:hidden"
-            onClick={() => setMobileOpen(false)}
-          />
-          <aside
-            id="mobile-nav"
-            role="dialog"
-            aria-modal="true"
-            aria-label="Navigation"
-            className="fixed inset-y-0 left-0 z-40 w-64 border-r border-white/10 bg-sidebar shadow-2xl lg:hidden"
+      {/* Mobile drawer */}
+      <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
+        <SheetTrigger asChild>
+          <Button
+            variant="ghost"
+            size="icon"
+            className="fixed left-4 top-4 z-50 bg-card shadow-lg ring-1 ring-border transition-colors hover:bg-muted lg:hidden dark:hover:bg-muted"
+            aria-label="Toggle menu"
           >
-            {navContent}
-          </aside>
-        </>
-      )}
+            <svg className="h-5 w-5 text-secondary-foreground" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+              <line x1={3} y1={12} x2={21} y2={12} />
+              <line x1={3} y1={6} x2={21} y2={6} />
+              <line x1={3} y1={18} x2={21} y2={18} />
+            </svg>
+          </Button>
+        </SheetTrigger>
+        <SheetContent
+          side="left"
+          aria-describedby={undefined}
+          className="gap-0 border-white/10 bg-sidebar text-sidebar-foreground shadow-2xl data-[side=left]:w-64 data-[side=left]:sm:max-w-none lg:hidden [&>[data-slot=sheet-close]]:hover:bg-white/[0.06] [&>[data-slot=sheet-close]]:hover:text-white"
+        >
+          <SheetTitle className="sr-only">Navigation</SheetTitle>
+          {navContent}
+        </SheetContent>
+      </Sheet>
     </>
   );
 }

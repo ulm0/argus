@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import * as api from "@/lib/api";
+import { Button } from "@/components/ui/button";
 
 interface SentryEvent {
   event_name: string;
@@ -54,13 +55,15 @@ export default function SentryAlert() {
             <p className="mt-0.5 text-xs text-muted-foreground truncate">{alert.event_name}</p>
             <p className="text-xs text-muted-foreground">{alert.cameras} camera{alert.cameras !== 1 ? "s" : ""}</p>
           </Link>
-          <button
+          <Button
+            variant="ghost"
+            size="icon-xs"
             onClick={() => setAlerts((prev) => prev.filter((a) => keyOf(a) !== keyOf(alert)))}
             aria-label="Dismiss"
-            className="ml-auto shrink-0 text-muted-foreground hover:text-foreground"
+            className="ml-auto shrink-0 text-base text-muted-foreground hover:text-foreground"
           >
             ×
-          </button>
+          </Button>
         </div>
       ))}
       {disconnected && (
