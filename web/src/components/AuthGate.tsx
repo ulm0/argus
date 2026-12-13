@@ -117,7 +117,7 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
             />
           </div>
 
-          {error && <p className="mb-3 text-sm text-red-500">{error}</p>}
+          {error && <p className="mb-3 text-sm text-destructive">{error}</p>}
 
           <Button type="submit" disabled={submitting} className="w-full px-3">
             {submitting ? "Signing in…" : "Sign in"}

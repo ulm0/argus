@@ -25,16 +25,16 @@ type KeyedLine = LogLine & { id: number };
 const lineKey = (l: LogLine) => `${l.timestamp}|${l.priority}|${l.message}`;
 
 const PRIORITY_STYLES: Record<LogPriority, string> = {
-  error: "text-red-400",
-  warn:  "text-amber-400",
+  error: "text-destructive",
+  warn:  "text-warning",
   info:  "text-foreground",
   debug: "text-muted-foreground",
 };
 
 const PRIORITY_BADGE: Record<LogPriority, string> = {
-  error: "bg-red-500/15 text-red-400",
-  warn:  "bg-amber-500/15 text-amber-400",
-  info:  "bg-primary/10 text-primary",
+  error: "bg-destructive/12 text-destructive",
+  warn:  "bg-warning/12 text-warning",
+  info:  "bg-primary/10 text-link",
   debug: "bg-muted text-muted-foreground",
 };
 
@@ -271,7 +271,7 @@ export default function LogsPage() {
         <Button
           variant="secondary"
           onClick={clearLines}
-          className="hover:border-red-500/50 hover:text-red-400"
+          className="hover:border-destructive/50 hover:text-destructive"
         >
           Clear
         </Button>
@@ -316,7 +316,7 @@ export default function LogsPage() {
                   <TableCell className="w-14 px-2 py-1">
                     <Badge
                       className={cn(
-                        "h-auto rounded border-0 px-1 py-0.5 text-[10px] font-semibold uppercase tracking-wide",
+                        "h-auto rounded border-0 px-1 py-0.5 text-[11px] font-semibold uppercase tracking-wide",
                         PRIORITY_BADGE[line.priority],
                       )}
                     >

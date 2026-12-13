@@ -1,11 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useTheme } from "@/components/ThemeProvider";
 import { Button } from "@/components/ui/button";
-import { Sheet, SheetContent, SheetTitle, SheetTrigger } from "@/components/ui/sheet";
+import dynamic from "next/dynamic";
 import { getStatus, getUpdateStatus } from "@/lib/api";
 import type { AppStatus } from "@/lib/types";
 
@@ -156,11 +156,25 @@ function MoonIcon({ className }: { className?: string }) {
   );
 }
 
+const MobileNavDrawer = dynamic(() => import("./MobileNavDrawer"), { ssr: false });
+
 export default function Sidebar() {
   const pathname = usePathname();
   const { resolvedTheme, setTheme } = useTheme();
   const [status, setStatus] = useState<AppStatus | null>(null);
   const [mobileOpen, setMobileOpen] = useState(false);
+  // The drawer's code is fetched the first time it is wanted, not on page load.
+  const [drawerWanted, setDrawerWanted] = useState(false);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
+
+  // The drawer only exists below lg; growing past it would otherwise leave its
+  // scrim covering the desktop layout.
+  useEffect(() => {
+    const mq = window.matchMedia("(min-width: 1024px)");
+    const close = () => { if (mq.matches) setMobileOpen(false); };
+    mq.addEventListener("change", close);
+    return () => mq.removeEventListener("change", close);
+  }, []);
   const [currentVersion, setCurrentVersion] = useState("dev");
   const [latestVersion, setLatestVersion] = useState<string | null>(null);
   const [updateAvailable, setUpdateAvailable] = useState(false);
@@ -319,30 +333,30 @@ export default function Sidebar() {
       </aside>
 
       {/* Mobile drawer */}
-      <Sheet open={mobileOpen} onOpenChange={setMobileOpen}>
-        <SheetTrigger asChild>
-          <Button
-            variant="ghost"
-            size="icon"
-            className="fixed left-4 top-4 z-50 bg-card shadow-lg ring-1 ring-border transition-colors hover:bg-muted lg:hidden dark:hover:bg-muted"
-            aria-label="Toggle menu"
-          >
-            <svg className="h-5 w-5 text-secondary-foreground" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
-              <line x1={3} y1={12} x2={21} y2={12} />
-              <line x1={3} y1={6} x2={21} y2={6} />
-              <line x1={3} y1={18} x2={21} y2={18} />
-            </svg>
-          </Button>
-        </SheetTrigger>
-        <SheetContent
-          side="left"
-          aria-describedby={undefined}
-          className="gap-0 border-white/10 bg-sidebar text-sidebar-foreground shadow-2xl data-[side=left]:w-64 data-[side=left]:sm:max-w-none lg:hidden [&>[data-slot=sheet-close]]:hover:bg-white/[0.06] [&>[data-slot=sheet-close]]:hover:text-white"
-        >
-          <SheetTitle className="sr-only">Navigation</SheetTitle>
+      <Button
+        ref={menuButtonRef}
+        variant="ghost"
+        size="icon"
+        className="fixed left-4 top-4 z-50 bg-card shadow-lg ring-1 ring-border transition-colors hover:bg-muted lg:hidden dark:hover:bg-muted"
+        aria-label="Toggle menu"
+        aria-expanded={mobileOpen}
+        onPointerDown={() => setDrawerWanted(true)}
+        onClick={() => {
+          setDrawerWanted(true);
+          setMobileOpen(true);
+        }}
+      >
+        <svg className="h-5 w-5 text-secondary-foreground" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2} strokeLinecap="round" strokeLinejoin="round">
+          <line x1={3} y1={12} x2={21} y2={12} />
+          <line x1={3} y1={6} x2={21} y2={6} />
+          <line x1={3} y1={18} x2={21} y2={18} />
+        </svg>
+      </Button>
+      {drawerWanted && (
+        <MobileNavDrawer open={mobileOpen} onOpenChange={setMobileOpen} returnFocusTo={menuButtonRef}>
           {navContent}
-        </SheetContent>
-      </Sheet>
+        </MobileNavDrawer>
+      )}
     </>
   );
 }

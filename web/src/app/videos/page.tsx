@@ -1,9 +1,13 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { usePathname } from "next/navigation";
 import VideosListPage from "./VideosList";
-import VideoEventPage from "./VideoEvent";
-import VideoSessionPage from "./VideoSession";
+
+// The event and session views carry the player, HUD and SEI parser; the list
+// (the page people land on) should not download them.
+const VideoEventPage = dynamic(() => import("./VideoEvent"));
+const VideoSessionPage = dynamic(() => import("./VideoSession"));
 
 export default function VideosPage() {
   const pathname = usePathname();

@@ -976,7 +976,9 @@ export default function DashcamPlayer({
       )}
 
       {/* Controls */}
-      <div className="bg-zinc-900 px-3 py-2 space-y-2">
+      {/* The control bar is always dark; scope it to dark tokens so state and
+          link colors keep their contrast in light mode too. */}
+      <div className="dark bg-zinc-900 px-3 py-2 space-y-2">
         {/* Seek bar — spans the whole event, not just the current clip. The
             -my-2/py-2 wrapper is the touch target; the bar itself stays thin. */}
         <div
@@ -1224,7 +1226,7 @@ export default function DashcamPlayer({
               onClick={toggleViewMode}
               className={`rounded p-1.5 transition-colors ${
                 viewMode === "composed"
-                  ? "text-primary"
+                  ? "text-link"
                   : "text-zinc-400 hover:text-white"
               }`}
               aria-label="Toggle composed view"
@@ -1245,7 +1247,7 @@ export default function DashcamPlayer({
             <button
               onClick={toggleMap}
               className={`rounded p-1.5 transition-colors ${
-                mapEnabled ? "text-primary" : "text-zinc-400 hover:text-white"
+                mapEnabled ? "text-link" : "text-zinc-400 hover:text-white"
               }`}
               aria-label="Toggle map overlay"
               title="Map"
@@ -1262,7 +1264,7 @@ export default function DashcamPlayer({
               className={`
                 rounded p-1.5 transition-colors
                 ${hudEnabled
-                  ? "text-primary"
+                  ? "text-link"
                   : "text-zinc-400 hover:text-white"
                 }
               `}
@@ -1310,7 +1312,7 @@ export default function DashcamPlayer({
 
       {/* Camera thumbnails — hidden in composed mode (all cameras already visible) */}
       {viewMode === "single" && cameras.length > 1 && (
-        <div className="bg-zinc-900 px-3 pb-3">
+        <div className="dark bg-zinc-900 px-3 pb-3">
           <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${Math.min(cameras.length, 6)}, 1fr)` }}>
             {cameras.map((cam) => {
               const file = event.camera_videos[cam];

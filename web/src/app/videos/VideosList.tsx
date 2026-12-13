@@ -500,7 +500,7 @@ export default function VideosListPage() {
               {/* Pinned events survive cleanup; the badge shows outside edit mode too */}
               {ev.kept && !editMode && (
                 <span
-                  className="absolute left-2 top-2 rounded bg-black/60 p-1.5 text-primary backdrop-blur-sm"
+                  className="absolute left-2 top-2 rounded bg-black/60 p-1.5 text-link backdrop-blur-sm"
                   title="Pinned — cleanup will skip this event"
                 >
                   <StarIcon filled />
@@ -522,7 +522,7 @@ export default function VideosListPage() {
                   <button
                     onClick={() => toggleKeep(ev.name)}
                     className={`rounded bg-black/60 p-1.5 backdrop-blur-sm transition-colors hover:bg-black/80 ${
-                      ev.kept ? "text-primary" : "text-white"
+                      ev.kept ? "text-link" : "text-white"
                     }`}
                     title={ev.kept ? "Unpin from cleanup" : "Pin against cleanup"}
                   >
@@ -548,7 +548,7 @@ export default function VideosListPage() {
                       handleDelete(ev.name);
                     }}
                     disabled={deleting === ev.name}
-                    className="rounded bg-destructive p-1.5 text-white backdrop-blur-sm transition-colors hover:opacity-90 disabled:opacity-50"
+                    className="rounded bg-destructive p-1.5 text-destructive-foreground backdrop-blur-sm transition-colors hover:opacity-90 disabled:opacity-50"
                     title="Delete"
                   >
                     <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>

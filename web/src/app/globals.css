@@ -17,18 +17,23 @@
   --primary: #005aff;
   --primary-foreground: #ffffff;
   --secondary: #f0f0f0;
-  --secondary-foreground: #757575;
+  --secondary-foreground: #5f6164;
   --muted: #f0f0f0;
   /* 4.5:1 on the white card background — muted carries every field label and
      timestamp, and bright sunlight is exactly when it gets read. */
   --muted-foreground: #6a6c6f;
   --accent: #f0f0f0;
   --accent-foreground: #171717;
-  --destructive: #ed4e3b;
-  --success: #25cb55;
-  --warning: #ffbd0a;
-  /* Signal Blue used as text (links, inline actions). */
-  --link: #005aff;
+  /* State colors are tuned to read as text in sunlight (>= 4.5:1 on cards,
+     wells and their own 12% tints) and to carry white text as fills. */
+  --destructive: #b02a19;
+  --destructive-foreground: #ffffff;
+  --success: #11702f;
+  --success-foreground: #ffffff;
+  --warning: #865000;
+  --warning-foreground: #ffffff;
+  /* Signal Blue used as text (links, inline actions, active icons). */
+  --link: #004ccc;
   --border: #e0e0e0;
   --input: #e0e0e0;
   --ring: #005aff;
@@ -53,21 +58,27 @@
   --card-foreground: #f0f0f0;
   --popover: #242424;
   --popover-foreground: #f0f0f0;
-  --primary: #2e78ff;
+  /* Deep enough to carry white button text (4.9:1); blue text uses --link. */
+  --primary: #1a66f5;
   --primary-foreground: #ffffff;
   --secondary: #2a2a2a;
-  --secondary-foreground: #a2a3a5;
+  --secondary-foreground: #b4b5b7;
   --muted: #2a2a2a;
-  --muted-foreground: #8a8b8d;
+  --muted-foreground: #9c9d9f;
   --accent: #2a2a2a;
   --accent-foreground: #f0f0f0;
-  --destructive: #ed4e3b;
+  /* Bright state colors read well on graphite; as fills they take dark text. */
+  --destructive: #f6877a;
+  --destructive-foreground: #2a0904;
   --success: #25cb55;
+  --success-foreground: #04230e;
   --warning: #ffbd0a;
+  --warning-foreground: #2b1d00;
   --link: #a8c3f4;
   --border: #414141;
   --input: #414141;
   --ring: #2e78ff;
+  --sidebar-primary: #1a66f5;
 }
 
 @theme inline {
@@ -88,8 +99,11 @@
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
   --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
   --color-success: var(--success);
+  --color-success-foreground: var(--success-foreground);
   --color-warning: var(--warning);
+  --color-warning-foreground: var(--warning-foreground);
   --color-link: var(--link);
   --color-border: var(--border);
   --color-input: var(--input);
@@ -115,7 +129,7 @@
 
 @layer base {
   * {
-    @apply border-border outline-ring/50;
+    @apply border-border outline-ring;
   }
   html {
     @apply font-sans;
@@ -125,6 +139,10 @@
     @apply bg-background text-foreground;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+  }
+  /* Helper copy wraps on narrow phones; avoid one-word last lines. */
+  p {
+    text-wrap: pretty;
   }
   button:not(:disabled),
   [role="button"]:not(:disabled) {

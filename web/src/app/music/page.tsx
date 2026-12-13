@@ -211,13 +211,13 @@ export default function MusicPage() {
 
       {/* Breadcrumbs */}
       <div className="flex flex-wrap items-center gap-1 text-sm">
-        <button onClick={() => navigate("")} className="rounded px-1.5 py-0.5 font-medium text-primary hover:bg-primary/10">Music</button>
+        <button onClick={() => navigate("")} className="rounded px-1.5 py-0.5 font-medium text-link hover:bg-primary/10">Music</button>
         {breadcrumbs.map((seg, i) => {
           const path = breadcrumbs.slice(0, i + 1).join("/");
           return (
             <span key={path} className="flex items-center gap-1">
               <span className="text-muted-foreground">/</span>
-              <button onClick={() => navigate(path)} className="rounded px-1.5 py-0.5 font-medium text-primary hover:bg-primary/10">{seg}</button>
+              <button onClick={() => navigate(path)} className="rounded px-1.5 py-0.5 font-medium text-link hover:bg-primary/10">{seg}</button>
             </span>
           );
         })}
@@ -266,7 +266,7 @@ export default function MusicPage() {
                     <span className="shrink-0 text-muted-foreground">
                       <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}><path strokeLinecap="round" strokeLinejoin="round" d="M2.25 12.75V12A2.25 2.25 0 014.5 9.75h15A2.25 2.25 0 0121.75 12v.75m-8.69-6.44l-2.12-2.12a1.5 1.5 0 00-1.061-.44H4.5A2.25 2.25 0 002.25 6v12a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9a2.25 2.25 0 00-2.25-2.25h-5.379a1.5 1.5 0 01-1.06-.44z" /></svg>
                     </span>
-                    <button onClick={() => navigate(d.path)} className="min-w-0 truncate text-left text-sm font-medium text-primary hover:underline">
+                    <button onClick={() => navigate(d.path)} className="min-w-0 truncate text-left text-sm font-medium text-link hover:underline">
                       {d.name}
                     </button>
                   </div>
@@ -291,7 +291,7 @@ export default function MusicPage() {
                     <span className="text-xs tabular-nums text-muted-foreground">{formatBytes(f.size)}</span>
                     <div className="flex items-center gap-2">
                       {isAudio(f.name) && (
-                        <Button variant="ghost" size="icon" onClick={() => handlePlay(f.path)} aria-label={playing === f.path ? `Stop ${f.name}` : `Play ${f.name}`} title={playing === f.path ? `Stop ${f.name}` : `Play ${f.name}`} className={playing === f.path ? "bg-primary/10 text-primary hover:bg-primary/10 hover:text-primary" : "text-muted-foreground"}>
+                        <Button variant="ghost" size="icon" onClick={() => handlePlay(f.path)} aria-label={playing === f.path ? `Stop ${f.name}` : `Play ${f.name}`} title={playing === f.path ? `Stop ${f.name}` : `Play ${f.name}`} className={playing === f.path ? "bg-primary/10 text-link hover:bg-primary/10 hover:text-link" : "text-muted-foreground"}>
                           <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                             {playing === f.path ? <path strokeLinecap="round" strokeLinejoin="round" d="M6 4h4v16H6zM14 4h4v16h-4z" /> : <path strokeLinecap="round" strokeLinejoin="round" d="M5 3l14 9-14 9V3z" />}
                           </svg>

@@ -149,7 +149,7 @@ export default function HomePage() {
   return (
     <div className="w-full space-y-6 p-6 lg:p-8">
       {unreachable && (
-        <div className="flex items-center justify-between gap-3 rounded border-l-2 border-warning bg-warning/12 px-4 py-3">
+        <div className="flex items-center justify-between gap-3 rounded border border-warning/40 bg-warning/12 px-4 py-3">
           <p className="text-xs font-semibold text-warning">
             Device unreachable
             {lastSuccess && ` — showing data from ${new Date(lastSuccess).toLocaleTimeString()}`}
@@ -176,7 +176,7 @@ export default function HomePage() {
 
       {/* Health alerts — first, not three phone-screens down */}
       {health?.alerts && health.alerts.length > 0 && (
-        <Card className={cn(cardCls, "border-l-2 border-warning")}>
+        <Card className={cn(cardCls, "ring-1 ring-warning/40")}>
           <h2 className="mb-3 text-sm font-semibold text-foreground">
             Health Alerts
           </h2>
@@ -210,8 +210,8 @@ export default function HomePage() {
                 className={`rounded px-4 py-2 text-xs font-semibold capitalize transition-all disabled:opacity-60 ${
                   status?.mode === m
                     ? m === "present"
-                      ? "bg-success text-white"
-                      : "bg-warning text-white"
+                      ? "bg-success text-success-foreground"
+                      : "bg-warning text-success-foreground"
                     : "border border-border text-secondary-foreground hover:border-primary hover:text-link"
                 }`}
               >
@@ -220,7 +220,7 @@ export default function HomePage() {
             ))}
           </div>
         </div>
-        <p className="mt-2 text-[10px] text-muted-foreground">
+        <p className="mt-2 text-[11px] text-muted-foreground">
           Present: car records · Edit: manage files
         </p>
 
@@ -261,7 +261,7 @@ export default function HomePage() {
           <div className="mb-4 flex items-center justify-between">
             <h2 className="text-sm font-semibold text-foreground">Storage</h2>
             {health && (
-              <Badge className={cn("h-auto rounded text-[10px] font-semibold capitalize", HEALTH_COLOR[health.status])}>
+              <Badge className={cn("h-auto rounded text-[11px] font-semibold capitalize", HEALTH_COLOR[health.status])}>
                 {health.status}
               </Badge>
             )}
@@ -279,7 +279,7 @@ export default function HomePage() {
                   value={Math.min(100, p.percent_used)}
                   className={cn("h-1.5", barColor(p.percent_used))}
                 />
-                <p className="mt-0.5 text-right text-[10px] tabular-nums text-muted-foreground">
+                <p className="mt-0.5 text-right text-[11px] tabular-nums text-muted-foreground">
                   {p.percent_used.toFixed(0)}% · {fmt(p.free_bytes)} free
                 </p>
               </div>

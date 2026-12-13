@@ -598,7 +598,7 @@ export default function ChimesPage() {
                     title={playing === c ? `Stop ${c}` : `Play ${c}`}
                     className={
                       playing === c
-                        ? "bg-primary/10 text-primary hover:bg-primary/10 hover:text-primary"
+                        ? "bg-primary/10 text-link hover:bg-primary/10 hover:text-link"
                         : "text-muted-foreground"
                     }
                   >
@@ -705,7 +705,7 @@ export default function ChimesPage() {
                     title={playing === `boombox/${s}` ? `Stop ${s}` : `Play ${s}`}
                     className={
                       playing === `boombox/${s}`
-                        ? "bg-primary/10 text-primary hover:bg-primary/10 hover:text-primary"
+                        ? "bg-primary/10 text-link hover:bg-primary/10 hover:text-link"
                         : "text-muted-foreground"
                     }
                   >
@@ -772,7 +772,7 @@ export default function ChimesPage() {
                       {chimes.map((c) => {
                         const inGroup = g.chimes?.includes(c) ?? false;
                         return (
-                          <button key={c} onClick={() => handleToggleChimeInGroup(g.id, c, inGroup)} className={`rounded px-2.5 py-1 text-xs font-medium transition-colors ${inGroup ? "bg-primary/10 text-primary" : "bg-muted text-muted-foreground hover:bg-border"}`}>
+                          <button key={c} onClick={() => handleToggleChimeInGroup(g.id, c, inGroup)} className={`rounded px-2.5 py-1 text-xs font-medium transition-colors ${inGroup ? "bg-primary/10 text-link" : "bg-muted text-muted-foreground hover:bg-border"}`}>
                             {c}
                           </button>
                         );

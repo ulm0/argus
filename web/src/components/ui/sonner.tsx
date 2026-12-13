@@ -30,11 +30,11 @@ const Toaster = ({ ...props }: ToasterProps) => {
         // Solid state fills, as before the migration: a pale tint is unreadable
         // on a phone in direct sun. The close button sits on the right edge.
         classNames: {
-          toast: "cn-toast",
-          success: "!bg-success !text-white !border-transparent",
-          error: "!bg-destructive !text-white !border-transparent",
+          toast: "cn-toast !pr-12",
+          success: "!bg-success !text-success-foreground !border-transparent",
+          error: "!bg-destructive !text-destructive-foreground !border-transparent",
           closeButton:
-            "!left-auto !right-1 !top-1/2 !-translate-y-1/2 !translate-x-0 !border-0 !bg-transparent !text-white/70 hover:!text-white",
+            "!left-auto !right-1 !top-1/2 !size-9 !-translate-y-1/2 !translate-x-0 !border-0 !bg-transparent !text-current !opacity-70 hover:!opacity-100 [&_svg]:!size-4",
         },
       }}
       {...props}

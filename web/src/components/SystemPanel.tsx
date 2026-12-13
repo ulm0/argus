@@ -79,7 +79,7 @@ export function SignalStrength({ rssi }: { rssi: number }) {
           />
         ))}
       </div>
-      <span className="text-[10px] tabular-nums text-muted-foreground">{rssi} dBm</span>
+      <span className="text-[11px] tabular-nums text-muted-foreground">{rssi} dBm</span>
     </div>
   );
 }
@@ -87,7 +87,7 @@ export function SignalStrength({ rssi }: { rssi: number }) {
 export function StatusBadge({ active, activeLabel, inactiveLabel }: { active: boolean; activeLabel: string; inactiveLabel: string }) {
   return (
     <span
-      className={`inline-flex items-center gap-1 rounded px-2 py-0.5 text-[10px] font-semibold ${
+      className={`inline-flex items-center gap-1 rounded px-2 py-0.5 text-[11px] font-semibold ${
         active
           ? "bg-success/12 text-success"
           : "bg-muted text-muted-foreground"
@@ -192,7 +192,7 @@ export default function SystemPanel() {
             System Status
           </h2>
           {failedPolls >= 2 && (
-            <span className="rounded bg-warning/12 px-2 py-0.5 text-[10px] font-semibold text-warning">
+            <span className="rounded bg-warning/12 px-2 py-0.5 text-[11px] font-semibold text-warning">
               Data stale
             </span>
           )}
@@ -213,7 +213,7 @@ export default function SystemPanel() {
               disabled={switching || status?.mode === "present"}
               className={cn(
                 "flex-1 px-3 text-xs font-semibold disabled:opacity-100",
-                status?.mode === "present" ? "border-transparent bg-success text-white" : "bg-card",
+                status?.mode === "present" ? "border-transparent bg-success text-success-foreground" : "bg-card",
               )}
             >
               {switching ? "..." : "Present"}
@@ -224,13 +224,13 @@ export default function SystemPanel() {
               disabled={switching || status?.mode === "edit"}
               className={cn(
                 "flex-1 px-3 text-xs font-semibold disabled:opacity-100",
-                status?.mode === "edit" ? "border-transparent bg-warning text-white" : "bg-card",
+                status?.mode === "edit" ? "border-transparent bg-warning text-warning-foreground" : "bg-card",
               )}
             >
               {switching ? "..." : "Edit"}
             </Button>
           </div>
-          <p className="mt-2 text-[10px] text-muted-foreground">
+          <p className="mt-2 text-[11px] text-muted-foreground">
             Present: car records · Edit: manage files
           </p>
         </div>
@@ -287,7 +287,7 @@ export default function SystemPanel() {
                 </p>
               )}
               {wifiStatus.connection.ip && (
-                <p className="font-mono text-[10px] text-muted-foreground">{wifiStatus.connection.ip}</p>
+                <p className="font-mono text-[11px] text-muted-foreground">{wifiStatus.connection.ip}</p>
               )}
               {wifiStatus.connection.signal != null && (
                 <SignalStrength rssi={wifiStatus.connection.signal} />

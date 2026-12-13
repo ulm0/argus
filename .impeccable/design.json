@@ -47,17 +47,17 @@
       "go-green": {
         "role": "state",
         "displayName": "Go Green",
-        "canonical": "#25cb55"
+        "canonical": "#11702f"
       },
       "caution-amber": {
         "role": "state",
         "displayName": "Caution Amber",
-        "canonical": "#ffbd0a"
+        "canonical": "#865000"
       },
       "alarm-red": {
         "role": "state",
         "displayName": "Alarm Red",
-        "canonical": "#ed4e3b"
+        "canonical": "#b02a19"
       }
     },
     "typographyMeta": {
@@ -147,7 +147,7 @@
       "refersTo": "button-primary",
       "description": "The single most important action on a screen.",
       "html": "<button class=\"ds-btn-primary\">Save changes</button>",
-      "css": ".ds-btn-primary { background: #005aff; color: #fff; font: 500 14px/20px Inter, system-ui, sans-serif; padding: 8px 16px; border: 0; border-radius: 4px; cursor: pointer; transition: background-color 150ms; } .ds-btn-primary:hover { background: #2e78ff; } .ds-btn-primary:focus-visible { outline: 2px solid #005aff; outline-offset: 2px; } .ds-btn-primary:active { background: #003fb3; } .ds-btn-primary:disabled { opacity: .5; }"
+      "css": ".ds-btn-primary { background: #005aff; color: #fff; font: 500 14px/20px Inter, system-ui, sans-serif; padding: 8px 16px; border: 0; border-radius: 4px; cursor: pointer; transition: background-color 150ms; } .ds-btn-primary:hover { background: rgb(0 90 255 / .9); } .ds-btn-primary:focus-visible { outline: 2px solid #005aff; outline-offset: 2px; } .ds-btn-primary:active { background: #003fb3; } .ds-btn-primary:disabled { opacity: .5; }"
     },
     {
       "name": "Secondary Button",
@@ -155,7 +155,7 @@
       "refersTo": "button-secondary",
       "description": "Supporting actions; hover moves to Signal Blue.",
       "html": "<button class=\"ds-btn-secondary\">Run fsck</button>",
-      "css": ".ds-btn-secondary { background: #f0f0f0; color: #757575; font: 500 14px/20px Inter, system-ui, sans-serif; padding: 8px 16px; border: 1px solid #e0e0e0; border-radius: 4px; cursor: pointer; transition: all 150ms; } .ds-btn-secondary:hover { border-color: #005aff; color: #005aff; } .ds-btn-secondary:focus-visible { outline: 2px solid #005aff; outline-offset: 2px; } .ds-btn-secondary:active { background: #e0e0e0; }"
+      "css": ".ds-btn-secondary { background: #f0f0f0; color: #5f6164; font: 500 14px/20px Inter, system-ui, sans-serif; padding: 8px 16px; border: 1px solid #e0e0e0; border-radius: 4px; cursor: pointer; transition: all 150ms; } .ds-btn-secondary:hover { border-color: #005aff; color: #004ccc; } .ds-btn-secondary:focus-visible { outline: 2px solid #005aff; outline-offset: 2px; } .ds-btn-secondary:active { background: #e0e0e0; }"
     },
     {
       "name": "Danger Button",
@@ -163,7 +163,7 @@
       "refersTo": "button-danger",
       "description": "Destructive actions.",
       "html": "<button class=\"ds-btn-danger\">Delete clip</button>",
-      "css": ".ds-btn-danger { background: #ed4e3b; color: #fff; font: 500 14px/20px Inter, system-ui, sans-serif; padding: 8px 16px; border: 0; border-radius: 4px; cursor: pointer; } .ds-btn-danger:hover { opacity: .9; } .ds-btn-danger:focus-visible { outline: 2px solid #ed4e3b; outline-offset: 2px; } .ds-btn-danger:active { opacity: .8; }"
+      "css": ".ds-btn-danger { background: #b02a19; color: #fff; font: 500 14px/20px Inter, system-ui, sans-serif; padding: 8px 16px; border: 0; border-radius: 4px; cursor: pointer; } .ds-btn-danger:hover { opacity: .9; } .ds-btn-danger:focus-visible { outline: 2px solid #b02a19; outline-offset: 2px; } .ds-btn-danger:active { opacity: .8; }"
     },
     {
       "name": "Card",
@@ -195,7 +195,7 @@
       "refersTo": "badge-status",
       "description": "Uppercase micro tag on a well chip.",
       "html": "<span class=\"ds-tag\">Locked</span> <span class=\"ds-tag-ok\">Mounted</span>",
-      "css": ".ds-tag { display: inline-block; background: #f0f0f0; color: #6a6c6f; font: 600 10px/14px Inter, system-ui, sans-serif; text-transform: uppercase; letter-spacing: .025em; padding: 2px 6px; border-radius: 4px; } .ds-tag-ok { display: inline-block; background: rgb(37 203 85 / .12); color: #25cb55; font: 500 12px/16px Inter, system-ui, sans-serif; padding: 2px 6px; border-radius: 4px; }"
+      "css": ".ds-tag { display: inline-block; background: #f0f0f0; color: #6a6c6f; font: 600 11px/16px Inter, system-ui, sans-serif; text-transform: uppercase; letter-spacing: .025em; padding: 2px 6px; border-radius: 4px; } .ds-tag-ok { display: inline-block; background: rgb(17 112 47 / .12); color: #11702f; font: 500 12px/16px Inter, system-ui, sans-serif; padding: 2px 6px; border-radius: 4px; }"
     },
     {
       "name": "Telemetry HUD",
@@ -248,7 +248,7 @@
       "Do use Signal Blue (#005aff / #2e78ff) for the single most important action and the active location, and nowhere else.",
       "Do use the shadcn primitives in `components/ui/` for standard controls, and the semantic color utilities (`bg-primary`, `text-muted-foreground`, `bg-success/12`, \u2026) so light and dark themes stay in step.",
       "Do keep corners at 4px for cards, buttons, inputs, and tags.",
-      "Do keep muted text at or above 4.5:1 on its surface (#6a6c6f on white, #8a8b8d on graphite).",
+      "Do keep muted text at or above 4.5:1 on its surface (#6a6c6f on white, #9c9d9f on graphite).",
       "Do give icon-only controls at least 10px padding around a 20px icon.",
       "Do keep the spinner moving under reduced motion, and cut every other transition to near-zero.",
       "Do self-host every font and asset; the console must render with no internet."

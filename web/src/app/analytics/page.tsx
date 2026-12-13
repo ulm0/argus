@@ -387,7 +387,7 @@ export default function AnalyticsPage() {
         {fsckStatus?.running && (
           <div className="mt-4 rounded-sm bg-primary/10 p-4">
             <div className="flex items-center justify-between">
-              <p className="text-sm font-medium text-primary">
+              <p className="text-sm font-medium text-link">
                 Running on {fsckStatus.partition || "…"}
               </p>
               <Button
@@ -455,19 +455,19 @@ export default function AnalyticsPage() {
                       <div className="flex flex-wrap items-baseline gap-2">
                         <span className="font-medium text-foreground">{h.partition}</span>
                         {h.fs_type && (
-                          <Badge className="h-auto rounded bg-muted px-1.5 py-0.5 text-[10px] font-normal uppercase tracking-wide text-muted-foreground">
+                          <Badge className="h-auto rounded bg-muted px-1.5 py-0.5 text-[11px] font-normal uppercase tracking-wide text-muted-foreground">
                             {h.fs_type}
                           </Badge>
                         )}
                         {h.mode && (
-                          <Badge className="h-auto rounded bg-muted px-1.5 py-0.5 text-[10px] font-normal uppercase tracking-wide text-muted-foreground">
+                          <Badge className="h-auto rounded bg-muted px-1.5 py-0.5 text-[11px] font-normal uppercase tracking-wide text-muted-foreground">
                             {h.mode}
                           </Badge>
                         )}
                         <span className="text-xs text-muted-foreground">{formatDate(h.started_at)}</span>
                       </div>
                       <div className="flex items-center gap-2">
-                        <span className="text-[10px] tabular-nums text-muted-foreground">
+                        <span className="text-[11px] tabular-nums text-muted-foreground">
                           exit {h.exit_code}
                         </span>
                         <Badge className={cn("h-auto rounded px-2 py-0.5", h.status === "done" ? "bg-success/12 text-success" : h.status === "failed" ? "bg-destructive/12 text-destructive" : "bg-muted text-muted-foreground")}>

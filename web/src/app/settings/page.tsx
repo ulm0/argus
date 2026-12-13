@@ -32,7 +32,7 @@ const roValue = "mt-1 block w-full rounded-sm border border-border bg-background
 const badgeCls = (active: boolean) =>
   cn(
     "h-auto rounded px-2 py-0.5 font-semibold",
-    active ? "bg-primary/15 text-primary" : "bg-muted text-muted-foreground",
+    active ? "bg-primary/15 text-link" : "bg-muted text-muted-foreground",
   );
 
 function SectionHeader({ title, description }: { title: React.ReactNode; description?: string }) {
@@ -48,7 +48,7 @@ function SectionHeader({ title, description }: { title: React.ReactNode; descrip
 
 function ReadOnlyBadge() {
   return (
-    <Badge variant="secondary" className="ml-2 h-auto rounded bg-muted px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground">
+    <Badge variant="secondary" className="ml-2 h-auto rounded bg-muted px-1.5 py-0.5 text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">
       read-only
     </Badge>
   );
@@ -751,7 +751,7 @@ export default function SettingsPage() {
           </p>
         </div>
 
-        <label className="mt-5 flex items-start gap-3 rounded border border-border p-3">
+        <label className="mt-5 flex items-start gap-3 border-t border-border pt-5">
           <Switch
             className="mt-0.5"
             checked={!!apStatus?.share_internet}

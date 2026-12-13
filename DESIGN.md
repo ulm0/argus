@@ -4,7 +4,7 @@ description: Your car's footage, on your Pi, in your pocket.
 colors:
   signal-blue: "#005aff"
   signal-blue-hover: "#2e78ff"
-  signal-blue-dark: "#2e78ff"
+  signal-blue-dark: "#1a66f5"
   signal-blue-text-dark: "#a8c3f4"
   paper: "#ffffff"
   paper-recessed: "#fafafa"
@@ -16,16 +16,21 @@ colors:
   charcoal-sidebar: "#2a2a2a"
   sidebar-muted: "#a2a3a5"
   ink: "#171717"
-  ink-secondary: "#757575"
+  ink-secondary: "#5f6164"
   ink-muted: "#6a6c6f"
   ink-dark: "#f0f0f0"
-  ink-secondary-dark: "#a2a3a5"
-  ink-muted-dark: "#8a8b8d"
+  ink-secondary-dark: "#b4b5b7"
+  ink-muted-dark: "#9c9d9f"
   hairline: "#e0e0e0"
   hairline-dark: "#414141"
-  go-green: "#25cb55"
-  caution-amber: "#ffbd0a"
-  alarm-red: "#ed4e3b"
+  link: "#004ccc"
+  link-dark: "#a8c3f4"
+  go-green: "#11702f"
+  go-green-dark: "#25cb55"
+  caution-amber: "#865000"
+  caution-amber-dark: "#ffbd0a"
+  alarm-red: "#b02a19"
+  alarm-red-dark: "#f6877a"
 typography:
   headline:
     fontFamily: "Inter, ui-sans-serif, system-ui, sans-serif"
@@ -49,7 +54,7 @@ typography:
     lineHeight: 1.333
   micro:
     fontFamily: "Inter, ui-sans-serif, system-ui, sans-serif"
-    fontSize: "10px"
+    fontSize: "11px"
     fontWeight: 600
     letterSpacing: "0.025em"
   hud-readout:
@@ -144,27 +149,28 @@ Light and dark themes are equal citizens. The theme follows the OS by default an
 Neutral paper and graphite planes, with one electric blue and three state colors held in reserve.
 
 ### Primary
-- **Signal Blue** (#005aff light, #2e78ff dark; token `primary`): the only accent. It marks the active nav item, primary buttons, text selection, focus borders, and spinner heads. Hover lifts to #2e78ff in light mode. In dark mode, text uses the softened #a8c3f4 to stay legible on graphite. Tinted backgrounds use 8% (light) or 12% (dark) Signal Blue.
+- **Signal Blue** (#005aff light, #1a66f5 dark; token `primary`): the only accent. It marks the active nav item, primary buttons, text selection, focus borders, and spinner heads. Hover is 90% opacity. Focus rings are full-strength `ring` (#005aff light, #2e78ff dark). Blue used as text is `link`: a deeper #004ccc in light mode and the softened #a8c3f4 in dark, so it passes 4.5:1 on every surface. Tinted backgrounds use 8% (light) or 12% (dark) Signal Blue.
 
 ### Neutral
 - **Paper** (#ffffff) / **Graphite Card** (#242424; `card`): card and input surfaces.
 - **Paper Recessed** (#fafafa) / **Graphite Recessed** (#1a1a1a; `background`): the app background behind cards.
 - **Paper Well** (#f0f0f0) / **Graphite Well** (#2a2a2a; `muted`, `secondary`, `accent`): nested panels, secondary buttons, tag chips, and progress tracks.
 - **Charcoal Sidebar** (#2a2a2a), with **Sidebar Muted** (#a2a3a5) labels: navigation chrome, identical in both themes.
-- **Ink** (#171717 / #f0f0f0; `foreground`), **Ink Secondary** (#757575 / #a2a3a5; `secondary-foreground`), **Ink Muted** (#6a6c6f / #8a8b8d; `muted-foreground`): text hierarchy. Signal Blue used as text is `link` (#005aff / #a8c3f4).
+- **Ink** (#171717 / #f0f0f0; `foreground`), **Ink Secondary** (#5f6164 / #b4b5b7; `secondary-foreground`), **Ink Muted** (#6a6c6f / #9c9d9f; `muted-foreground`): text hierarchy, each at least 4.5:1 on its card and well. Signal Blue used as text is `link` (#004ccc / #a8c3f4).
 - **Hairline** (#e0e0e0 / #414141; `border`, `input`): borders, dividers, and scrollbar thumbs.
 
 ### State
-- **Go Green** (#25cb55; `success`): healthy, connected, done. Its background tint is `success/12`.
-- **Caution Amber** (#ffbd0a; `warning`): warnings and Edit-mode notices.
-- **Alarm Red** (#ed4e3b; `destructive`): destructive actions, errors, and Sentry alerts.
+Each state color has a light and a dark value, both chosen so the color reads as text on its own 12% tint, and a paired `*-foreground` for text on a solid fill (white in light mode, a near-black of the same hue in dark).
+- **Go Green** (#11702f / #25cb55; `success`): healthy, connected, done. Its background tint is `success/12`.
+- **Caution Amber** (#865000 / #ffbd0a; `warning`): warnings and Edit-mode notices.
+- **Alarm Red** (#b02a19 / #f6877a; `destructive`): destructive actions, errors, and Sentry alerts.
 
 ### Named Rules
 **The One Signal Rule.** Signal Blue is the only hue that means "act here" or "you are here." If a second color starts doing that job, it's wrong.
 
 **The State-Only Rule.** Green, amber, and red appear only when they report real device or request state. Never use them for decoration or categories.
 
-**The Sunlight Rule.** Muted text stays at or above 4.5:1 on its card (#6a6c6f on white). Field labels and timestamps get read in direct sun, so no lighter grays.
+**The Sunlight Rule.** Muted text stays at or above 4.5:1 on its card (#6a6c6f on white, #9c9d9f on graphite). Field labels and timestamps get read in direct sun, so no lighter grays.
 
 ## Typography
 
@@ -177,7 +183,7 @@ The scale is compact and phone-sized. 14px body and 12px labels carry almost eve
 - **Title** (600, 18px, 28px line-height): card and section `<h2>`.
 - **Body** (400–500, 14px, 20px line-height): content, controls, nav items, buttons.
 - **Label** (500, 12px, 16px line-height): field labels, metadata, timestamps, usually in Ink Muted.
-- **Micro** (600, 10–11px, uppercase, 0.025–0.05em tracking): status tags and section eyebrows on Paper Well chips.
+- **Micro** (600, 11px minimum, uppercase, 0.025–0.05em tracking): status tags and section eyebrows on Paper Well chips.
 - **HUD Readout** (700, 36px, line-height 1, white at 95%): the speed readout over video. It is paired with 11px, 600-weight, tracked labels at 70% white.
 
 ### Named Rules
@@ -213,13 +219,13 @@ Depth is mostly tonal: a recessed background, white or graphite cards, and wells
 
 ## Components
 
-All standard controls come from shadcn/ui in `web/src/components/ui/` (Button, Card, Input, Label, Checkbox, Switch, Select, Dialog, AlertDialog, Sheet, Sonner, Badge, Progress, Table, Separator). The primitives were tuned to this system: 36px default control height, 4px corners, borderless cards with `shadow-sm`, a solid destructive button, and a black 50% scrim behind dialogs and the drawer. Confirmation prompts go through `useConfirm()` (`components/ConfirmDialog.tsx`), never `window.confirm()`; toasts go through `useToast().showToast()`, backed by Sonner. Bespoke surfaces stay hand-built: the video player controls, the telemetry HUD, the map overlay, segmented toggles and list tiles.
+All standard controls come from shadcn/ui in `web/src/components/ui/` (Button, Card, Input, Label, Checkbox, Switch, Select, Dialog, AlertDialog, Sheet, Sonner, Badge, Progress, Table, Separator). The primitives were tuned to this system: 36px default control height, 4px corners, borderless cards with `shadow-sm`, a solid destructive button, and a black 50% scrim behind dialogs and the drawer. Confirmation prompts go through `useConfirm()` (`components/ConfirmDialog.tsx`), never `window.confirm()`; toasts go through `useToast().showToast()`, backed by Sonner (success fades after 3s; errors stay until dismissed with their close button). The confirm dialog and the mobile drawer are loaded on first use, so Radix's dialog code stays out of the first page load. On/off controls use `Switch` at 44×24px, a comfortable thumb target. Bespoke surfaces stay hand-built: the video player controls, the telemetry HUD, the map overlay, segmented toggles and list tiles. The player's control bars are always dark, so they carry the `dark` class to pick up the dark-theme tokens in either theme.
 
 ### Buttons
 Compact and squared-off, they read as switches, not marketing calls to action.
 - **Primary** (`Button`, default variant): Signal Blue fill, white 14px/500 text, 8×16px padding, 4px radius. Hover lifts to Signal Blue Hover (some instances use 90% opacity instead). Disabled is 50% opacity.
 - **Secondary** (`variant="secondary"`): a Paper Well fill with a 1px Hairline border and Ink Secondary 14px/500–600 text. Hover moves the border and text to Signal Blue. A plain bordered variant without fill hovers to Paper Well.
-- **Danger** (`variant="destructive"`): Alarm Red fill with white text. The icon-only danger variant is red text that gets a red-tint background on hover.
+- **Danger** (`variant="destructive"`): Alarm Red fill with `destructive-foreground` text. The icon-only danger variant is red text that gets a red-tint background on hover.
 - **Icon buttons:** `size="icon"` (40px) for a thumb-sized hit area; `icon-sm` (32px) only in dense rows.
 
 ### Cards
@@ -232,7 +238,7 @@ Compact and squared-off, they read as switches, not marketing calls to action.
 The charcoal sidebar has a wordmark (17px, 600, wide tracking, white) and mode pills at the top. Nav items are 14px/500 with 10×12px padding and a 4px radius, Sidebar Muted at rest. Hover adds a 6% white wash and white text. Active is a solid Signal Blue fill with white text. Disabled items are 50% opacity and ignore pointer events.
 
 ### Badges and Pills
-- **Status tag:** a Paper Well chip, 10px uppercase Micro text in Ink Muted, 2×6px padding, 4px radius.
+- **Status tag:** a Paper Well chip, 11px uppercase Micro text in Ink Muted, 2×6px padding, 4px radius.
 - **State tint:** state color text on its tint background (Go Green on its 12% tint, for example).
 - **Mode pill (sidebar):** fully rounded, 11px. Outlined in white 15% at rest; a solid Signal Blue fill when it marks the current mode.
 
@@ -251,7 +257,7 @@ A dark overlay on footage with a white 10% hairline and a deep shadow. The 36px 
 - **Do** use Signal Blue (#005aff / #2e78ff) for the single most important action and the active location, and nowhere else.
 - **Do** use the shadcn primitives in `components/ui/` for standard controls, and the semantic color utilities (`bg-primary`, `text-muted-foreground`, `bg-success/12`, …) so light and dark themes stay in step.
 - **Do** keep corners at 4px for cards, buttons, inputs, and tags.
-- **Do** keep muted text at or above 4.5:1 on its surface (#6a6c6f on white, #8a8b8d on graphite).
+- **Do** keep muted text at or above 4.5:1 on its surface (#6a6c6f on white, #9c9d9f on graphite).
 - **Do** give icon-only controls at least 10px padding around a 20px icon.
 - **Do** keep the spinner moving under reduced motion, and cut every other transition to near-zero.
 - **Do** self-host every font and asset; the console must render with no internet.

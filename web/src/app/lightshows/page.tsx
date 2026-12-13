@@ -237,7 +237,7 @@ export default function LightshowsPage() {
                           <Badge className="h-auto rounded bg-primary/10 text-link">FSEQ</Badge>
                         )}
                         {s.audio_file && (
-                          <Badge className="h-auto rounded bg-primary/10 text-primary">Audio</Badge>
+                          <Badge className="h-auto rounded bg-primary/10 text-link">Audio</Badge>
                         )}
                         <span className="text-xs text-muted-foreground">
                           {PARTITION_LABELS[s.partition_key] ?? s.partition_key}
@@ -252,7 +252,7 @@ export default function LightshowsPage() {
                           onClick={() => handlePlayAudio(s.partition_key, s.audio_file!)}
                           aria-label={playing === audioKey ? `Stop ${s.base_name}` : `Play ${s.base_name}`}
                           title={playing === audioKey ? `Stop ${s.base_name}` : `Play ${s.base_name}`}
-                          className={playing === audioKey ? "bg-primary/10 text-primary hover:bg-primary/10 hover:text-primary" : "text-muted-foreground"}
+                          className={playing === audioKey ? "bg-primary/10 text-link hover:bg-primary/10 hover:text-link" : "text-muted-foreground"}
                         >
                           <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
                             {playing === audioKey ? (
