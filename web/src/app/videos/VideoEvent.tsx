@@ -6,7 +6,13 @@ import type { AppStatus, CameraName, VideoEvent } from "@/lib/types";
 import DashcamPlayer from "@/components/DashcamPlayer";
 import { useToast } from "@/components/Toast";
 import { useConfirm } from "@/components/ConfirmDialog";
+import { ChevronLeft, CircleAlert, MapPin, SkipBack, SkipForward, Trash2 } from "lucide-react";
+import PageHeader from "@/components/PageHeader";
+import { Alert, AlertAction, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
 import { cameraFromIndex, formatEventReason } from "@/lib/eventReason";
 import { formatMegabytes } from "@/lib/format";
 
@@ -73,145 +79,102 @@ export default function VideoEventPage({ folder, event }: Props) {
 
   if (deleted) {
     return (
-      <div className="flex min-h-full flex-col items-center justify-center gap-4 p-8">
-        <p className="text-secondary-foreground">Event deleted.</p>
-        <a
-          href="/videos"
-          className="rounded-sm bg-primary px-4 py-2 text-sm font-medium text-white hover:opacity-90"
-        >
-          Back to Videos
-        </a>
+      <div className="w-full space-y-5 p-5 lg:p-8">
+        <PageHeader title="Event deleted" description={event} actions={<BackLink />} />
+        <Card className="items-center gap-3 px-6 py-10 text-center">
+          <Trash2 className="size-8 text-muted-foreground" />
+          <p className="text-base font-semibold text-foreground">Event deleted.</p>
+          <Button asChild>
+            <a href="/videos">Back to Videos</a>
+          </Button>
+        </Card>
       </div>
     );
   }
 
   if (loading) {
     return (
-      <div className="flex min-h-full items-center justify-center">
-        <div className="h-8 w-8 animate-spin rounded-full border-4 border-border border-t-primary" />
+      <div className="w-full space-y-5 p-5 lg:p-8" aria-busy="true">
+        <PageHeader title={<Skeleton className="h-10 w-56 bg-card/60" />} actions={<BackLink />} />
+        <Skeleton className="aspect-video w-full rounded-2xl" />
+        <Skeleton className="h-12 w-full rounded-2xl" />
       </div>
     );
   }
 
   if (error || !details) {
     return (
-      <div className="flex min-h-full flex-col items-center justify-center gap-4 p-8">
-        <p className="text-destructive">{error ?? "Event not found"}</p>
-        <a
-          href="/videos"
-          className="rounded-sm bg-primary px-4 py-2 text-sm font-medium text-white hover:opacity-90"
-        >
-          Back to Videos
-        </a>
+      <div className="w-full space-y-5 p-5 lg:p-8">
+        <PageHeader title="Event" description={event} actions={<BackLink />} />
+        <Alert variant="destructive">
+          <CircleAlert />
+          <AlertTitle>{error ?? "Event not found"}</AlertTitle>
+          <AlertAction>
+            <Button asChild size="sm" variant="outline">
+              <a href="/videos">Back to Videos</a>
+            </Button>
+          </AlertAction>
+        </Alert>
       </div>
     );
   }
 
-  return (
-    <div className="w-full space-y-4 p-4 lg:p-6">
-      {/* Breadcrumb */}
-      <nav className="flex items-center gap-2 text-sm text-muted-foreground">
-        <a href="/videos" className="hover:text-foreground transition-colors">
-          Videos
-        </a>
-        <span>/</span>
-        <a
-          href={`/videos/${folderHref(folder)}`}
-          className="hover:text-foreground transition-colors"
-        >
-          {folder}
-        </a>
-        <span>/</span>
-        <span className="text-foreground font-medium truncate max-w-[16rem]">
-          {event}
-        </span>
-      </nav>
+  const meta = [
+    details.datetime ? formatDate(details.datetime) : null,
+    details.city || null,
+    formatMegabytes(details.size_mb),
+  ].filter(Boolean);
 
-      {/* Event metadata */}
-      <div className="flex flex-wrap items-center gap-3">
-        {details.reason && (
-          <Badge
-            variant="secondary"
-            className="rounded bg-primary/10 text-link"
-            title={details.reason}
-          >
-            {formatEventReason(details.reason)}
-          </Badge>
-        )}
-        {details.city && (
-          <span className="text-sm text-muted-foreground">{details.city}</span>
-        )}
-        {details.est_lat !== undefined && details.est_lon !== undefined && (
-          // Plain text, not a map link: the Pi's AP has no internet. For an
-          // encrypted or corrupt clip this is the only location evidence.
-          <span className="text-sm tabular-nums text-muted-foreground">
-            {details.est_lat.toFixed(5)}, {details.est_lon.toFixed(5)}
+  return (
+    <div className="w-full space-y-5 p-5 lg:p-8">
+      <PageHeader
+        title={
+          <span title={details.reason || undefined}>
+            {details.reason ? formatEventReason(details.reason) : event}
           </span>
-        )}
-        {details.datetime && (
-          <span className="text-sm text-muted-foreground">
-            {formatDate(details.datetime)}
-          </span>
-        )}
-        <span className="text-sm text-muted-foreground" title={`${details.size_mb.toFixed(1)} MB`}>
-          {formatMegabytes(details.size_mb)}
-        </span>
-        {/* Neighbours come from the event payload — the backend knows the
-            folder order, so the browser no longer pages through it. */}
-        {details.prev && (
-          <a
-            href={`/videos/${folderHref(folder)}/${encodeURIComponent(details.prev)}`}
-            title="Go to previous event"
-            className="ml-auto flex items-center gap-2 rounded-md border border-border bg-background p-1 pl-3 text-xs transition-colors hover:bg-muted"
-          >
-            <span className="text-sm font-semibold text-foreground">
-              {details.prev}
-            </span>
-            <img
-              src={api.thumbnailURL(folder, details.prev)}
-              alt=""
-              className="h-9 w-16 rounded object-cover"
-              loading="lazy"
-              onError={(e) => {
-                (e.currentTarget as HTMLImageElement).style.display = "none";
-              }}
-            />
-            <span className="flex h-7 w-7 items-center justify-center rounded text-secondary-foreground">
-              <svg className="h-4 w-4" fill="currentColor" viewBox="0 0 24 24">
-                <path d="M6 6h2v12H6zm3.5 6L18 6v12z" />
-              </svg>
-            </span>
-          </a>
-        )}
-        {details.next && (
-          <a
-            href={`/videos/${folderHref(folder)}/${encodeURIComponent(details.next)}`}
-            title="Go to next event"
-            className={`${details.prev ? "" : "ml-auto "}flex items-center gap-2 rounded-md border border-border bg-background p-1 pr-3 text-xs transition-colors hover:bg-muted`}
-          >
-            <span className="flex h-7 w-7 items-center justify-center rounded text-secondary-foreground">
-              <svg className="h-4 w-4" fill="currentColor" viewBox="0 0 24 24">
-                <path d="M6 18l8.5-6L6 6v12zM16 6h2v12h-2z" />
-              </svg>
-            </span>
-            <img
-              src={api.thumbnailURL(folder, details.next)}
-              alt=""
-              className="h-9 w-16 rounded object-cover"
-              loading="lazy"
-              onError={(e) => {
-                (e.currentTarget as HTMLImageElement).style.display = "none";
-              }}
-            />
-            <span className="text-sm font-semibold text-foreground">
-              {details.next}
-            </span>
-          </a>
-        )}
-      </div>
+        }
+        description={meta.join(" · ")}
+        actions={<BackLink href={`/videos/${folderHref(folder)}`} label={folder} />}
+      />
+
+      {/* Neighbours come from the event payload — the backend knows the
+          folder order, so the browser no longer pages through it. */}
+      {(details.prev || details.next ||
+        (details.est_lat !== undefined && details.est_lon !== undefined)) && (
+        <div className="flex flex-wrap items-center gap-2">
+          {details.est_lat !== undefined && details.est_lon !== undefined && (
+            // Plain text, not a map link: the Pi's AP has no internet. For an
+            // encrypted or corrupt clip this is the only location evidence.
+            <Badge variant="secondary" className="font-mono" title="Estimated position">
+              <MapPin />
+              {details.est_lat.toFixed(5)}, {details.est_lon.toFixed(5)}
+            </Badge>
+          )}
+          <div className="ml-auto flex flex-wrap gap-2">
+            {details.prev && (
+              <NeighbourLink
+                href={`/videos/${folderHref(folder)}/${encodeURIComponent(details.prev)}`}
+                title="Go to previous event"
+                name={details.prev}
+                thumb={api.thumbnailURL(folder, details.prev)}
+                dir="prev"
+              />
+            )}
+            {details.next && (
+              <NeighbourLink
+                href={`/videos/${folderHref(folder)}/${encodeURIComponent(details.next)}`}
+                title="Go to next event"
+                name={details.next}
+                thumb={api.thumbnailURL(folder, details.next)}
+                dir="next"
+              />
+            )}
+          </div>
+        </div>
+      )}
 
       {/* Player */}
-      <div className="overflow-hidden rounded-lg">
+      <div className="overflow-hidden rounded-2xl">
         <DashcamPlayer
           event={details}
           streamUrlFn={(file) => api.streamURL(`${folder}/${event}/${file}`)}
@@ -230,6 +193,52 @@ export default function VideoEventPage({ folder, event }: Props) {
         />
       </div>
     </div>
+  );
+}
+
+function BackLink({ href = "/videos", label = "Videos" }: { href?: string; label?: string }) {
+  return (
+    <Button asChild variant="outline" size="sm" className="bg-card/70">
+      <a href={href}>
+        <ChevronLeft />
+        {label}
+      </a>
+    </Button>
+  );
+}
+
+function NeighbourLink({
+  href,
+  title,
+  name,
+  thumb,
+  dir,
+}: {
+  href: string;
+  title: string;
+  name: string;
+  thumb: string;
+  dir: "prev" | "next";
+}) {
+  const Icon = dir === "prev" ? SkipBack : SkipForward;
+  return (
+    <Button asChild variant="outline" className="h-auto gap-2 p-1.5 px-2">
+      <a href={href} title={title}>
+        {dir === "prev" && <Icon />}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src={thumb}
+          alt=""
+          className="h-9 w-16 rounded-lg bg-muted object-cover"
+          loading="lazy"
+          onError={(e) => {
+            (e.currentTarget as HTMLImageElement).style.display = "none";
+          }}
+        />
+        <span className="max-w-[11rem] truncate text-sm font-semibold">{name}</span>
+        {dir === "next" && <Icon />}
+      </a>
+    </Button>
   );
 }
 

@@ -67,14 +67,7 @@ function ArgusHUD({ sei, visible, scale = 1, onScaleWheel, onScaleChange }: Argu
       title={`HUD size: ${scale.toFixed(2)}x (scroll or drag corner to resize)`}
     >
       <div
-        className="group relative border border-white/[0.10] shadow-[0_12px_32px_rgba(0,0,0,0.35)]"
-        style={{
-          width: "320px",
-          padding: "10px 14px 12px",
-          borderRadius: "18px",
-          backdropFilter: "blur(14px)",
-          background: "rgba(22, 26, 30, 0.78)",
-        }}
+        className="group relative w-[320px] rounded-2xl border border-white/10 bg-black/65 px-3.5 pt-2.5 pb-3 text-white backdrop-blur-md"
       >
         {onScaleChange && (
           <CornerResize
@@ -95,8 +88,8 @@ function ArgusHUD({ sei, visible, scale = 1, onScaleWheel, onScaleChange }: Argu
         >
           {/* Gear pill */}
           <div
-            className="flex h-7 w-7 items-center justify-center rounded-full text-[12px] font-bold text-white"
-            style={{ background: "rgba(45, 101, 255, 0.85)" }}
+            className="flex size-7 items-center justify-center rounded-full bg-white text-[13px] font-extrabold text-black"
+            aria-label={`Gear ${gear}`}
           >
             {gear}
           </div>
@@ -106,13 +99,10 @@ function ArgusHUD({ sei, visible, scale = 1, onScaleWheel, onScaleChange }: Argu
 
           {/* Speed */}
           <div className="flex flex-col items-center leading-none">
-            <span
-              className="text-[36px] font-bold text-white/95"
-              style={{ fontVariantNumeric: "tabular-nums", lineHeight: "1" }}
-            >
+            <span className="text-[36px] leading-none font-extrabold tracking-[-0.02em] text-white">
               {speed}
             </span>
-            <span className="mt-1 text-[11px] font-semibold tracking-wider text-white/70">
+            <span className="mt-1 text-xs font-semibold text-white/75">
               {speedUnit.toUpperCase()}
             </span>
           </div>
@@ -121,10 +111,7 @@ function ArgusHUD({ sei, visible, scale = 1, onScaleWheel, onScaleChange }: Argu
           <ArrowBlinker side="right" active={rightBlinker} />
 
           {/* Steering wheel */}
-          <div
-            className="flex h-7 w-7 items-center justify-center rounded-full text-white/75"
-            style={{ background: "rgba(255,255,255,0.06)" }}
-          >
+          <div className="flex size-7 items-center justify-center rounded-full bg-white/10 text-white/80">
             <svg
               className="h-4 w-4"
               viewBox="0 0 24 24"
@@ -155,10 +142,7 @@ function ArgusHUD({ sei, visible, scale = 1, onScaleWheel, onScaleChange }: Argu
             fillPct={brakeOn ? 100 : 0}
             color="rgba(255, 90, 90, 0.85)"
           />
-          <div
-            className="truncate text-center text-[12px] font-semibold leading-tight"
-            style={{ color: "#1f6dff" }}
-          >
+          <div className="truncate text-center text-[13px] leading-tight font-semibold text-white/90">
             {apLabel}
           </div>
           <PedalIndicator
@@ -186,7 +170,7 @@ function ArrowBlinker({ side, active }: { side: "left" | "right"; active: boolea
       : PiArrowFatRightLight;
   return (
     <span
-      className={active ? "text-[#25c05a]" : "text-white/30"}
+      className={active ? "text-[#3ddc6f]" : "text-white/35"}
       style={{
         transition: "color 0.1s ease-out",
         display: "inline-flex",
@@ -211,11 +195,8 @@ function PedalIndicator({
 
   return (
     <div
-      className="relative flex h-7 w-7 items-center justify-center rounded-full"
-      style={{
-        background: "rgba(255,255,255,0.05)",
-        border: "1px solid rgba(255,255,255,0.10)",
-      }}
+      className="relative flex size-7 items-center justify-center rounded-full border border-white/10 bg-white/5"
+      aria-label={kind === "brake" ? "Brake" : "Accelerator"}
     >
       {/* Proportional fill from bottom */}
       <div

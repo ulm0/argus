@@ -1,16 +1,15 @@
 import type { Metadata, Viewport } from "next";
-import { Inter } from "next/font/google";
+import { Schibsted_Grotesk } from "next/font/google";
 import { ThemeProvider } from "@/components/ThemeProvider";
 import AuthGate from "@/components/AuthGate";
-import Sidebar from "@/components/Sidebar";
-import SystemPanel from "@/components/SystemPanel";
+import AppShell from "@/components/AppShell";
 import SentryAlert from "@/components/SentryAlert";
 import { ToastProvider } from "@/components/Toast";
 import { ConfirmProvider } from "@/components/ConfirmDialog";
 import "./globals.css";
 
-const inter = Inter({
-  variable: "--font-inter",
+const appFont = Schibsted_Grotesk({
+  variable: "--font-app",
   subsets: ["latin"],
   display: "swap",
 });
@@ -28,8 +27,8 @@ export const viewport: Viewport = {
   // alerts clear the home indicator on notched phones.
   viewportFit: "cover",
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#fafafa" },
-    { media: "(prefers-color-scheme: dark)", color: "#171717" },
+    { media: "(prefers-color-scheme: light)", color: "#e3e4ec" },
+    { media: "(prefers-color-scheme: dark)", color: "#272a3a" },
   ],
 };
 
@@ -39,7 +38,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${inter.variable} h-full antialiased`} suppressHydrationWarning>
+    <html lang="en" className={`${appFont.variable} h-full antialiased`} suppressHydrationWarning>
       <head>
         <script
           dangerouslySetInnerHTML={{
@@ -47,16 +46,12 @@ export default function RootLayout({
           }}
         />
       </head>
-      <body className="flex h-screen overflow-hidden bg-background text-foreground">
+      <body className="h-dvh overflow-hidden bg-background text-foreground">
         <ThemeProvider>
           <AuthGate>
             <ToastProvider>
               <ConfirmProvider>
-                <Sidebar />
-                {/* pt-16 clears Sidebar's fixed hamburger, which otherwise sits on
-                    every page's <h1> below lg. */}
-                <main className="flex-1 overflow-y-auto pt-16 lg:pt-0">{children}</main>
-                <SystemPanel />
+                <AppShell>{children}</AppShell>
                 <SentryAlert />
               </ConfirmProvider>
             </ToastProvider>

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import * as api from "@/lib/api";
 import { XIcon } from "lucide-react";
+import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 
 interface SentryEvent {
@@ -44,37 +45,39 @@ export default function SentryAlert() {
     <>
     <div
       role="alert"
-      className="fixed bottom-[max(1.5rem,env(safe-area-inset-bottom))] right-6 z-50 flex max-w-xs flex-col gap-2"
+      className="fixed inset-x-4 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-50 flex flex-col gap-2 sm:inset-x-auto sm:right-6 sm:max-w-xs lg:bottom-[max(1.5rem,env(safe-area-inset-bottom))]"
     >
       {alerts.map((alert) => (
-        <div
+        <Card
           key={keyOf(alert)}
-          className="flex items-start gap-3 rounded-lg bg-card border border-border px-4 py-3 shadow-lg"
+          data-section="videos"
+          size="sm"
+          className="flex-row items-start gap-3 bg-section px-4 text-section-foreground shadow-lg ring-0"
         >
-          <div className="mt-0.5 h-2 w-2 shrink-0 rounded-full bg-destructive" />
+          <span aria-hidden className="mt-1.5 size-2 shrink-0 rounded-full bg-destructive" />
           <Link href="/videos/SentryClips" className="min-w-0">
-            <p className="text-sm font-semibold text-foreground">New Sentry Event</p>
-            <p className="mt-0.5 text-xs text-muted-foreground truncate">{alert.event_name}</p>
-            <p className="text-xs text-muted-foreground">{alert.cameras} camera{alert.cameras !== 1 ? "s" : ""}</p>
+            <p className="text-[15px] font-bold">New Sentry event</p>
+            <p className="mt-0.5 truncate text-sm text-section-muted">{alert.event_name}</p>
+            <p className="text-sm text-section-muted">{alert.cameras} camera{alert.cameras !== 1 ? "s" : ""}</p>
           </Link>
           <Button
             variant="ghost"
             size="icon-sm"
             onClick={() => setAlerts((prev) => prev.filter((a) => keyOf(a) !== keyOf(alert)))}
             aria-label="Dismiss"
-            className="-my-1.5 -mr-2 ml-auto shrink-0 text-muted-foreground hover:text-foreground"
+            className="-my-1.5 -mr-2 ml-auto shrink-0 text-section-foreground hover:bg-card/60"
           >
             <XIcon />
           </Button>
-        </div>
+        </Card>
       ))}
     </div>
-    {/* Below lg the pill sits in the empty top bar beside the hamburger, so a
-        flaky link never parks it over page controls. */}
+    {/* Below lg the pill floats just above the bottom tabs, clear of the top
+        bar's status pill and of page controls. */}
     {disconnected && (
       <p
         role="status"
-        className="fixed right-4 top-4 z-50 flex h-10 items-center gap-2 rounded bg-card px-3 text-xs text-muted-foreground shadow-lg ring-1 ring-border lg:top-auto lg:right-6 lg:bottom-[max(1.5rem,env(safe-area-inset-bottom))]"
+        className="fixed left-1/2 bottom-[calc(5.5rem+env(safe-area-inset-bottom))] z-40 flex h-9 -translate-x-1/2 items-center gap-2 rounded-full bg-foreground px-4 text-sm font-medium whitespace-nowrap text-background shadow-lg lg:left-auto lg:right-6 lg:translate-x-0 lg:bottom-[max(1.5rem,env(safe-area-inset-bottom))]"
       >
         <span className="size-1.5 shrink-0 rounded-full bg-warning" aria-hidden />
         <span className="sm:hidden">Alerts reconnecting…</span>

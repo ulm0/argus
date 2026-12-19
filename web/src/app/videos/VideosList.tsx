@@ -1,5 +1,7 @@
 "use client";
 
+import { Calendar } from "@/components/ui/calendar";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { useEffect, useState, useCallback, useRef } from "react";
 import { usePathname } from "next/navigation";
 import * as api from "@/lib/api";
@@ -15,11 +17,16 @@ import type {
 import { useToast } from "@/components/Toast";
 import { useConfirm } from "@/components/ConfirmDialog";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
+import PageHeader from "@/components/PageHeader";
+import { Card } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
+import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { Alert, AlertAction, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { CalendarDays, Camera, ChevronRight, Download, FileVideo, Lock, Star, Trash2, TriangleAlert, Video } from "lucide-react";
 import { eventReasonKind, formatEventReason } from "@/lib/eventReason";
 import { formatMegabytes } from "@/lib/format";
 
@@ -105,6 +112,7 @@ export default function VideosListPage() {
   const [status, setStatus] = useState<AppStatus | null>(null);
   const [tab, setTab] = useState<string>(() => tabFromPath(pathname));
   const [before, setBefore] = useState("");
+  const [dateOpen, setDateOpen] = useState(false);
   const [reasonFilter, setReasonFilter] = useState<ReasonFilter>("All");
   const [selected, setSelected] = useState<Set<string>>(new Set());
 
@@ -318,299 +326,314 @@ export default function VideosListPage() {
 
   const visibleEvents = events.filter((ev) => matchesReason(ev.reason, reasonFilter));
 
+  const activeFolder = folders.find((f) => f.path === activeTab);
+  const eventGroups = groupByDay(visibleEvents);
+
   if (loading) {
     return (
-      <div className="flex min-h-full items-center justify-center">
-        <div className="h-8 w-8 animate-spin rounded-full border-4 border-border border-t-primary" />
+      <div className="w-full space-y-5 p-5 lg:p-8">
+        <PageHeader title="Videos" />
+        <Skeleton className="h-11 rounded-xl" />
+        <RowSkeletons />
       </div>
     );
   }
 
   return (
-    <div className="w-full space-y-6 p-6 lg:p-8">
-      <div className="flex items-center justify-between gap-2">
-        <h1 className="text-2xl font-bold text-foreground">
-          Videos
-        </h1>
-        <a
-          href="/videos/local"
-          className="rounded-sm border border-border px-3 py-1.5 text-xs font-medium text-muted-foreground hover:text-foreground hover:bg-background transition-colors"
-          title="Analyze local MP4 files from your computer"
-        >
-          Local Analysis
-        </a>
-        {canEdit ? (
-          <Button
-            variant={editMode ? "ghost" : "outline"}
-            size="sm"
-            onClick={() => {
-              setEditMode(!editMode);
-              setSelected(new Set());
-            }}
-            className={cn(
-              "text-sm",
-              editMode
-                ? "bg-destructive/12 text-destructive hover:bg-destructive/12 hover:text-destructive"
-                : "text-secondary-foreground",
+    <div className="w-full space-y-5 p-5 lg:p-8">
+      <PageHeader
+        title="Videos"
+        description={
+          activeFolder
+            ? `${activeFolder.count} ${activeFolder.count === 1 ? "event" : "events"} in ${folderLabel(activeFolder.name)}`
+            : "Sentry and dashcam events on the drive"
+        }
+        actions={
+          <>
+            <Button asChild variant="outline" size="sm" className="bg-card/70">
+              <a href="/videos/local" title="Analyze local MP4 files from your computer">
+                <FileVideo />
+                Local files
+              </a>
+            </Button>
+            {canEdit && (
+              <Button
+                variant={editMode ? "default" : "outline"}
+                size="sm"
+                className={cn(!editMode && "bg-card/70")}
+                onClick={() => {
+                  setEditMode(!editMode);
+                  setSelected(new Set());
+                }}
+              >
+                {editMode ? "Done" : "Select"}
+              </Button>
             )}
-          >
-            {editMode ? "Done" : "Edit"}
-          </Button>
-        ) : (
-          <span className="text-xs text-muted-foreground">
-            Switch the device to Edit mode to delete clips
-          </span>
-        )}
-      </div>
+          </>
+        }
+      />
 
-      {/* Folder Tabs — rendered from the API so archive folders show up too */}
-      <div className="flex gap-1 overflow-x-auto rounded bg-muted p-1">
-        {folders.map((f) => (
-          <button
-            key={f.path}
-            onClick={() => selectTab(f.path)}
-            className={`flex-1 shrink-0 whitespace-nowrap rounded px-4 py-2 text-sm font-medium transition-all ${
-              activeTab === f.path
-                ? "bg-primary text-white shadow-sm"
-                : "text-secondary-foreground hover:text-foreground"
-            }`}
-          >
-            <span className="block">{f.name.replace("Clips", "")}</span>
-            <span
-              className={`block text-xs ${
-                activeTab === f.path ? "text-white/70" : "text-muted-foreground"
-              }`}
-            >
-              {f.count} events
-            </span>
-          </button>
-        ))}
-      </div>
+      {/* Folder tabs, rendered from the API so archive folders show up too */}
+      {folders.length > 0 && (
+        <Tabs value={activeTab} onValueChange={selectTab}>
+          <div className="-mx-5 overflow-x-auto px-5 lg:mx-0 lg:px-0">
+            <TabsList className="w-full min-w-max">
+              {folders.map((f) => (
+                <TabsTrigger key={f.path} value={f.path} className="px-4">
+                  {folderLabel(f.name)}
+                  <span className="text-xs font-medium opacity-75">{f.count}</span>
+                </TabsTrigger>
+              ))}
+            </TabsList>
+          </div>
+        </Tabs>
+      )}
 
       {/* Find controls — "my car was hit around 3pm Tuesday" */}
       {!isRecent && (
-        <div className="flex flex-wrap items-center gap-2">
-          <Label className="text-xs font-normal text-muted-foreground">
-            Jump to
-            <Input
-              type="date"
-              value={before}
-              onChange={(e) => setBefore(e.target.value)}
-              className="w-auto bg-background text-foreground"
-            />
-          </Label>
-          {REASON_FILTERS.map((f) => (
-            <button
-              key={f}
-              onClick={() => setReasonFilter(f)}
-              className={`rounded-full px-3 py-1 text-xs font-medium transition-colors ${
-                reasonFilter === f
-                  ? "bg-primary text-white"
-                  : "border border-border text-secondary-foreground hover:bg-muted"
-              }`}
-            >
-              {f}
-            </button>
-          ))}
-        </div>
-      )}
-
-      {/* Events Grid */}
-      {isRecent ? (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {sessions.map((s) => (
-            <a
-              key={s.session}
-              href={`/videos/${activeTab}/${s.session}`}
-              className="group relative overflow-hidden rounded bg-card shadow-sm transition-all hover:shadow-md"
-              style={{ contentVisibility: "auto", containIntrinsicSize: "280px" }}
-            >
-              <div className="aspect-video bg-muted">
-                {thumbFailed.has(s.session) ? (
-                  <ThumbPlaceholder />
-                ) : (
-                  <img
-                    src={sessionThumbnailURL(activeTab, s.session)}
-                    alt={s.session}
-                    className="h-full w-full object-cover"
-                    loading="lazy"
-                    onError={() => markThumbFailed(s.session)}
-                  />
-                )}
-              </div>
-              <div className="p-4">
-                <p className="text-sm font-semibold text-foreground">
-                  {s.session}
-                </p>
-                <div className="mt-1 flex items-center gap-3 text-xs text-muted-foreground">
-                  <span>{formatDate(s.timestamp)}</span>
-                  <span>{s.cameras?.length || 0} cameras</span>
-                </div>
-              </div>
-            </a>
-          ))}
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-          {visibleEvents.map((ev) => (
-            <div
-              key={ev.name}
-              className="group relative overflow-hidden rounded bg-card shadow-sm transition-all hover:shadow-md"
-              style={{ contentVisibility: "auto", containIntrinsicSize: "280px" }}
-            >
-              <a href={`/videos/${activeTab}/${ev.name}`} className="block">
-                <div className="aspect-video bg-muted">
-                  {thumbFailed.has(ev.name) ? (
-                    <ThumbPlaceholder />
-                  ) : (
-                    <img
-                      src={api.thumbnailURL(activeTab, ev.name)}
-                      alt={ev.name}
-                      className="h-full w-full object-cover"
-                      loading="lazy"
-                      onError={() => markThumbFailed(ev.name)}
-                    />
-                  )}
-                </div>
-                <div className="p-4">
-                  <div className="flex items-start justify-between">
-                    <p className="text-sm font-semibold text-foreground">
-                      {ev.name}
-                    </p>
-                    {ev.reason && (
-                      <Badge
-                        variant="secondary"
-                        className="ml-2 rounded bg-primary/10 text-link"
-                        title={ev.reason}
-                      >
-                        {formatEventReason(ev.reason)}
-                      </Badge>
-                    )}
-                  </div>
-                  <div className="mt-1 flex items-center gap-3 text-xs text-muted-foreground">
-                    <span>{formatDate(ev.datetime)}</span>
-                    <span>{formatMegabytes(ev.size_mb)}</span>
-                  </div>
-                  {ev.city && (
-                    <p className="mt-1 text-xs text-muted-foreground">{ev.city}</p>
-                  )}
-                </div>
-              </a>
-
-              {/* Pinned events survive cleanup; the badge shows outside edit mode too */}
-              {ev.kept && !editMode && (
-                <span
-                  className="absolute left-2 top-2 rounded bg-black/60 p-1.5 text-link backdrop-blur-sm"
-                  title="Pinned — cleanup will skip this event"
-                >
-                  <StarIcon filled />
-                </span>
-              )}
-
-              {editMode && (
-                <label className="absolute left-2 top-2 flex items-center gap-2 rounded bg-black/60 px-2 py-1.5 backdrop-blur-sm">
-                  <Checkbox
-                    checked={selected.has(ev.name)}
-                    onCheckedChange={() => toggleSelected(ev.name)}
-                    className="border-white/70"
-                  />
-                </label>
-              )}
-
-              <div className="absolute right-2 top-2 flex gap-1">
-                {editMode && (
-                  <button
-                    onClick={() => toggleKeep(ev.name)}
-                    className={`rounded bg-black/60 p-1.5 backdrop-blur-sm transition-colors hover:bg-black/80 ${
-                      ev.kept ? "text-link" : "text-white"
-                    }`}
-                    title={ev.kept ? "Unpin from cleanup" : "Pin against cleanup"}
-                  >
-                    <StarIcon filled={!!ev.kept} />
-                  </button>
-                )}
-                {/* Downloading is a read, so it stays available in Present mode */}
-                <a
-                  href={api.downloadEventURL(activeTab, ev.name)}
-                  className="rounded bg-black/60 p-1.5 text-white backdrop-blur-sm transition-colors hover:bg-black/80"
-                  title="Download ZIP"
-                  onClick={(e) => e.stopPropagation()}
-                >
-                  <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3M3 17V7a2 2 0 012-2h6l2 2h6a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z" />
-                  </svg>
-                </a>
-                {editMode && (
-                  <button
-                    onClick={(e) => {
-                      e.preventDefault();
-                      e.stopPropagation();
-                      handleDelete(ev.name);
+        <div className="flex flex-wrap items-center gap-3">
+          <ToggleGroup
+            type="single"
+            variant="outline"
+            size="sm"
+            value={reasonFilter}
+            onValueChange={(v) => v && setReasonFilter(v as ReasonFilter)}
+            aria-label="Filter by reason"
+            className="flex-wrap"
+          >
+            {REASON_FILTERS.map((f) => (
+              <ToggleGroupItem key={f} value={f} className="rounded-full px-4">
+                {f}
+              </ToggleGroupItem>
+            ))}
+          </ToggleGroup>
+          <Popover open={dateOpen} onOpenChange={setDateOpen}>
+            <PopoverTrigger asChild>
+              <Button variant="outline" size="sm" className="rounded-full" aria-label="Show events up to a date">
+                <CalendarDays />
+                {before ? `Up to ${parseYMD(before).toLocaleDateString(undefined, { month: "short", day: "numeric", year: "numeric" })}` : "Any date"}
+              </Button>
+            </PopoverTrigger>
+            <PopoverContent className="w-auto p-0" align="start">
+              <Calendar
+                mode="single"
+                selected={before ? parseYMD(before) : undefined}
+                onSelect={(d) => {
+                  setBefore(d ? toYMD(d) : "");
+                  setDateOpen(false);
+                }}
+                disabled={{ after: new Date() }}
+              />
+              {before && (
+                <div className="border-t border-border p-2">
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="w-full"
+                    onClick={() => {
+                      setBefore("");
+                      setDateOpen(false);
                     }}
-                    disabled={deleting === ev.name}
-                    className="rounded bg-destructive p-1.5 text-destructive-foreground backdrop-blur-sm transition-colors hover:opacity-90 disabled:opacity-50"
-                    title="Delete"
                   >
-                    <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                      <path strokeLinecap="round" strokeLinejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                    </svg>
-                  </button>
-                )}
-              </div>
-            </div>
+                    Clear date
+                  </Button>
+                </div>
+              )}
+            </PopoverContent>
+          </Popover>
+          {!canEdit && (
+            <p className="w-full text-sm text-muted-foreground">
+              Switch the device to Edit mode to delete or pin clips.
+            </p>
+          )}
+        </div>
+      )}
+
+      {/* Events */}
+      {isRecent ? (
+        <ul className="grid grid-cols-1 gap-2 lg:grid-cols-2">
+          {sessions.map((s) => (
+            <li key={s.session} className="min-w-0">
+              <a
+                href={`/videos/${activeTab}/${s.session}`}
+                className="flex items-center gap-3 rounded-2xl bg-card p-2.5 ring-1 ring-border transition-colors hover:bg-section/40 focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+                style={{ contentVisibility: "auto", containIntrinsicSize: "88px" }}
+              >
+                <Thumb
+                  failed={thumbFailed.has(s.session)}
+                  src={sessionThumbnailURL(activeTab, s.session)}
+                  onError={() => markThumbFailed(s.session)}
+                />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-base font-bold text-foreground">{formatDate(s.timestamp)}</span>
+                  <span className="block truncate text-sm text-muted-foreground">
+                    {s.cameras?.length || 0} cameras · {s.session}
+                  </span>
+                </span>
+                <ChevronRight className="mr-1 size-5 shrink-0 text-muted-foreground" />
+              </a>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <div className="space-y-5">
+          {eventGroups.map(([day, dayEvents]) => (
+            <section key={day} aria-label={day}>
+              <h2 className="mb-2 px-1 text-sm font-bold text-muted-foreground">{day}</h2>
+              <ul className="grid grid-cols-1 gap-2 lg:grid-cols-2">
+                {dayEvents.map((ev) => {
+                  const cams = Object.keys(ev.camera_videos ?? {}).length;
+                  const encrypted = Object.values(ev.encrypted_videos ?? {}).some(Boolean);
+                  const isSelected = selected.has(ev.name);
+                  return (
+                    <li
+                      key={ev.name}
+                      className={cn(
+                        "flex min-w-0 items-center gap-2 rounded-2xl bg-card p-2.5 pr-1.5 ring-1 ring-border",
+                        isSelected && "ring-2 ring-primary",
+                      )}
+                      style={{ contentVisibility: "auto", containIntrinsicSize: "88px" }}
+                    >
+                      {editMode && (
+                        <Checkbox
+                          checked={isSelected}
+                          onCheckedChange={() => toggleSelected(ev.name)}
+                          aria-label={`Select ${ev.name}`}
+                          className="ml-1 size-5"
+                        />
+                      )}
+                      <a
+                        href={`/videos/${activeTab}/${ev.name}`}
+                        className="flex min-w-0 flex-1 items-center gap-3 rounded-xl focus-visible:ring-3 focus-visible:ring-ring/50 focus-visible:outline-none"
+                      >
+                        <Thumb
+                          failed={thumbFailed.has(ev.name)}
+                          src={api.thumbnailURL(activeTab, ev.name)}
+                          onError={() => markThumbFailed(ev.name)}
+                        />
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-base font-bold text-foreground" title={ev.reason}>
+                            {formatTime(ev.datetime) ?? ev.name}
+                            {ev.reason && ` · ${formatEventReason(ev.reason)}`}
+                          </span>
+                          <span className="block truncate text-sm text-muted-foreground">
+                            {[ev.city, cams ? `${cams} cams` : null, formatMegabytes(ev.size_mb)]
+                              .filter(Boolean)
+                              .join(" · ")}
+                          </span>
+                          {(ev.kept || encrypted) && (
+                            <span className="mt-1 flex gap-1.5">
+                              {ev.kept && (
+                                <Badge variant="outline" title="Pinned — cleanup will skip this event">
+                                  <Star className="fill-current" />
+                                  Pinned
+                                </Badge>
+                              )}
+                              {encrypted && (
+                                <Badge variant="secondary" title="Tesla encrypted one or more cameras">
+                                  <Lock />
+                                  Encrypted
+                                </Badge>
+                              )}
+                            </span>
+                          )}
+                        </span>
+                      </a>
+                      <div className="flex shrink-0 items-center">
+                        {editMode && (
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => toggleKeep(ev.name)}
+                            aria-label={ev.kept ? "Unpin from cleanup" : "Pin against cleanup"}
+                            title={ev.kept ? "Unpin from cleanup" : "Pin against cleanup"}
+                          >
+                            <Star className={cn(ev.kept && "fill-current")} />
+                          </Button>
+                        )}
+                        {/* Downloading is a read, so it stays available in Present mode */}
+                        <Button asChild variant="ghost" size="icon" title="Download ZIP">
+                          <a href={api.downloadEventURL(activeTab, ev.name)} aria-label={`Download ${ev.name} as ZIP`}>
+                            <Download />
+                          </a>
+                        </Button>
+                        {editMode && (
+                          <Button
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => handleDelete(ev.name)}
+                            disabled={deleting === ev.name}
+                            aria-label={`Delete ${ev.name}`}
+                            title="Delete"
+                            className="text-destructive hover:bg-destructive/12 hover:text-destructive"
+                          >
+                            <Trash2 />
+                          </Button>
+                        )}
+                      </div>
+                    </li>
+                  );
+                })}
+              </ul>
+            </section>
           ))}
         </div>
       )}
 
-      {loadingEvents && events.length === 0 && sessions.length === 0 && (
-        <div className="flex justify-center py-12">
-          <div className="h-8 w-8 animate-spin rounded-full border-4 border-border border-t-primary" />
-        </div>
-      )}
+      {loadingEvents && events.length === 0 && sessions.length === 0 && <RowSkeletons />}
 
       {loadError && !loadingEvents && (
-        <div className="flex flex-col items-center gap-3 py-12 text-center">
-          <p className="text-sm text-destructive">
-            Couldn&apos;t reach the device — this is not an empty folder.
-          </p>
-          <Button
-            onClick={() => {
-              setLoadError(false);
-              if (folders.length) loadEvents(activeTab, 0);
-              else {
-                setLoading(true);
-                loadFolders();
-              }
-            }}
-          >
-            Retry
-          </Button>
-        </div>
+        <Alert variant="destructive">
+          <TriangleAlert />
+          <AlertTitle>Couldn&apos;t reach the device</AlertTitle>
+          <AlertDescription>This is not an empty folder; the list just didn&apos;t load.</AlertDescription>
+          <AlertAction>
+            <Button
+              size="sm"
+              onClick={() => {
+                setLoadError(false);
+                if (folders.length) loadEvents(activeTab, 0);
+                else {
+                  setLoading(true);
+                  loadFolders();
+                }
+              }}
+            >
+              Retry
+            </Button>
+          </AlertAction>
+        </Alert>
       )}
 
       {!loadError &&
         visibleEvents.length === 0 &&
         sessions.length === 0 &&
         !loadingEvents && (
-          <div className="py-12 text-center text-sm text-muted-foreground">
-            {/* Archive folders live on the Pi, not the TeslaCam drive, so an
-                empty one says nothing about the mount — claiming otherwise
-                sends the user hunting a drive fault that isn't there. */}
-            {teslacamPath === "" && !activeTab.startsWith("archive/")
-              ? "TeslaCam drive not mounted — nothing to list until it is."
-              : events.length > 0
-                ? "No events match this filter"
-                : `No events found in ${activeTab}`}
-          </div>
+          <Card className="items-center gap-2 px-6 py-10 text-center">
+            <Video className="size-8 text-muted-foreground" />
+            <p className="text-base font-semibold text-foreground">
+              {/* Archive folders live on the Pi, not the TeslaCam drive, so an
+                  empty one says nothing about the mount — claiming otherwise
+                  sends the user hunting a drive fault that isn't there. */}
+              {teslacamPath === "" && !activeTab.startsWith("archive/")
+                ? "TeslaCam drive not mounted"
+                : events.length > 0
+                  ? "No events match this filter"
+                  : `No events in ${folderLabel(activeTab)} yet`}
+            </p>
+            <p className="max-w-sm text-sm text-muted-foreground">
+              {teslacamPath === "" && !activeTab.startsWith("archive/")
+                ? "Nothing to list until the drive is mounted."
+                : events.length > 0
+                  ? "Try another reason, or clear the date."
+                  : "Events show up here as soon as the car saves them."}
+            </p>
+          </Card>
         )}
 
       <div ref={sentinelRef} className="h-4" />
 
-      {loadingMore && (
-        <div className="flex justify-center py-4">
-          <div className="h-6 w-6 animate-spin rounded-full border-4 border-border border-t-primary" />
-        </div>
-      )}
+      {loadingMore && <RowSkeletons count={2} />}
 
       {editMode && selected.size > 0 && (
         <div className="sticky bottom-4 flex justify-center">
@@ -619,9 +642,10 @@ export default function VideosListPage() {
             size="lg"
             onClick={deleteSelected}
             disabled={bulkBusy}
-            className="h-11 px-4 shadow-lg"
+            className="shadow-lg"
           >
-            {bulkBusy ? "Deleting…" : `Delete selected (${selected.size})`}
+            <Trash2 />
+            {bulkBusy ? "Deleting…" : `Delete ${selected.size} selected`}
           </Button>
         </div>
       )}
@@ -629,28 +653,75 @@ export default function VideosListPage() {
   );
 }
 
-// Keeps the card's shape when a thumbnail 404s — hiding the <img> collapsed it.
-function ThumbPlaceholder() {
+function folderLabel(name: string): string {
+  const base = name.split("/").pop() ?? name;
+  return base.replace(/Clips$/, "") || base;
+}
+
+function parseDate(ts: string): Date | null {
+  if (!ts) return null;
+  const d = new Date(ts.includes("T") || !ts.includes(" ") ? ts : ts.replace(" ", "T"));
+  return Number.isNaN(d.getTime()) ? null : d;
+}
+
+function formatTime(ts: string): string | null {
+  const d = parseDate(ts);
+  return d ? d.toLocaleTimeString(undefined, { hour: "2-digit", minute: "2-digit" }) : null;
+}
+
+// Events arrive newest first; group them under a plain day heading so "what
+// happened on Tuesday" is a glance, not a read of every timestamp.
+function groupByDay(list: VideoEvent[]): [string, VideoEvent[]][] {
+  const groups = new Map<string, VideoEvent[]>();
+  for (const ev of list) {
+    const d = parseDate(ev.datetime);
+    const key = d
+      ? d.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" })
+      : "Unknown date";
+    const arr = groups.get(key);
+    if (arr) arr.push(ev);
+    else groups.set(key, [ev]);
+  }
+  return [...groups.entries()];
+}
+
+function RowSkeletons({ count = 4 }: { count?: number }) {
   return (
-    <div className="flex h-full w-full items-center justify-center text-muted-foreground">
-      <svg className="h-8 w-8" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-        <path strokeLinecap="round" strokeLinejoin="round" d="M6.827 6.175A2.31 2.31 0 015.186 7.23c-.38.054-.757.112-1.134.175C2.999 7.58 2.25 8.507 2.25 9.574V18a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9.574c0-1.067-.75-1.994-1.802-2.169a47.865 47.865 0 00-1.134-.175 2.31 2.31 0 01-1.64-1.055l-.822-1.316a2.192 2.192 0 00-1.736-1.039 48.774 48.774 0 00-5.232 0 2.192 2.192 0 00-1.736 1.039l-.822 1.316z" />
-        <path strokeLinecap="round" strokeLinejoin="round" d="M16.5 12.75a4.5 4.5 0 11-9 0 4.5 4.5 0 019 0z" />
-      </svg>
+    <div className="grid gap-2 lg:grid-cols-2" aria-hidden>
+      {Array.from({ length: count }, (_, i) => (
+        <Skeleton key={i} className="h-[76px] rounded-2xl" />
+      ))}
     </div>
   );
 }
 
-function StarIcon({ filled }: { filled: boolean }) {
+function Thumb({ failed, src, onError }: { failed: boolean; src: string; onError: () => void }) {
   return (
-    <svg
-      className="h-4 w-4"
-      viewBox="0 0 24 24"
-      fill={filled ? "currentColor" : "none"}
-      stroke="currentColor"
-      strokeWidth={2}
-    >
-      <path strokeLinecap="round" strokeLinejoin="round" d="M11.48 3.5l2.2 4.46 4.92.72-3.56 3.47.84 4.9-4.4-2.31-4.4 2.31.84-4.9L4.36 8.68l4.92-.72 2.2-4.46z" />
-    </svg>
+    <span className="block aspect-video w-24 shrink-0 overflow-hidden rounded-xl bg-muted sm:w-28">
+      {failed ? (
+        <ThumbPlaceholder />
+      ) : (
+        <img src={src} alt="" className="h-full w-full object-cover" loading="lazy" onError={onError} />
+      )}
+    </span>
   );
+}
+
+// Keeps the row's shape when a thumbnail 404s — hiding the <img> collapsed it.
+function ThumbPlaceholder() {
+  return (
+    <span className="flex h-full w-full items-center justify-center text-muted-foreground">
+      <Camera className="size-6" />
+    </span>
+  );
+}
+
+// The API takes the cutoff as a local YYYY-MM-DD string, as the old date input gave it.
+function toYMD(d: Date) {
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+function parseYMD(s: string) {
+  const [y, m, d] = s.split("-").map(Number);
+  return new Date(y, m - 1, d);
 }

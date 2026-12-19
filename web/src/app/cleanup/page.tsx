@@ -7,7 +7,11 @@ import { formatBytes } from "@/lib/format";
 import { useToast } from "@/components/Toast";
 import { useConfirm } from "@/components/ConfirmDialog";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
+import { CircleAlert, FolderX } from "lucide-react";
+import PageHeader from "@/components/PageHeader";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Card, CardAction, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
@@ -118,10 +122,20 @@ export default function CleanupPage() {
     }
   };
 
+  const header = (
+    <PageHeader
+      title="Cleanup"
+      description="For each folder, keep the most recent N events. Older events are deleted whole (all cameras + metadata together)."
+    />
+  );
+
   if (loading) {
     return (
-      <div className="flex min-h-full items-center justify-center">
-        <div className="h-8 w-8 animate-spin rounded-full border-4 border-border border-t-primary" />
+      <div className="w-full space-y-5 p-5 lg:p-8">
+        {header}
+        <Skeleton className="h-24 rounded-2xl" />
+        <Skeleton className="h-24 rounded-2xl" />
+        <Skeleton className="h-24 rounded-2xl" />
       </div>
     );
   }
@@ -129,37 +143,31 @@ export default function CleanupPage() {
   const folders = Object.keys(draft).sort();
 
   return (
-    <div className="w-full space-y-6 p-6 lg:p-8">
-      <div>
-        <h1 className="text-2xl font-bold text-foreground">Cleanup</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          For each folder, keep the most recent N events. Older events are deleted whole (all cameras + metadata together).
-        </p>
-      </div>
+    <div className="w-full space-y-5 p-5 lg:p-8">
+      {header}
 
-      <section className="space-y-4">
+      <section className="grid grid-cols-1 items-start gap-3 lg:grid-cols-2">
         {folders.map((folder) => {
           const policy = draft[folder];
           return (
-            <Card key={folder} className="gap-0 p-6">
-              <div className="flex items-center justify-between gap-4">
-                <h2 className="text-lg font-semibold text-foreground">{folder}</h2>
-                <Label className="flex items-center gap-2 font-normal">
-                  <Switch
-                    checked={policy.enabled}
-                    onCheckedChange={(checked) => updatePolicy(folder, { enabled: checked === true })}
-                  />
-                  <span className="text-sm text-secondary-foreground">Enabled</span>
-                </Label>
-              </div>
+            <Card key={folder}>
+              <CardHeader>
+                <CardTitle>{folder}</CardTitle>
+                <CardAction>
+                  <Label className="flex items-center gap-2.5 text-[15px] font-semibold">
+                    Enabled
+                    <Switch
+                      checked={policy.enabled}
+                      onCheckedChange={(checked) => updatePolicy(folder, { enabled: checked === true })}
+                    />
+                  </Label>
+                </CardAction>
+              </CardHeader>
 
               {policy.enabled && (
-                <div className="mt-4 grid gap-4 sm:grid-cols-2">
-                  <div>
-                    <Label
-                      htmlFor={`keep-last-${folder}`}
-                      className="block text-xs font-normal text-muted-foreground"
-                    >
+                <CardContent className="space-y-4">
+                  <div className="space-y-1.5">
+                    <Label htmlFor={`keep-last-${folder}`} className="text-sm font-semibold text-muted-foreground">
                       Keep last N events
                     </Label>
                     <Input
@@ -167,37 +175,36 @@ export default function CleanupPage() {
                       type="number"
                       min={1}
                       value={policy.keep_last || ""}
-                      onChange={(e) =>
-                        updatePolicy(folder, { keep_last: Number(e.target.value) })
-                      }
-                      className="mt-1 block w-32 text-foreground"
+                      onChange={(e) => updatePolicy(folder, { keep_last: Number(e.target.value) })}
+                      className="w-32"
                     />
                   </div>
 
-                  <Label className="mt-1 flex items-center gap-2 text-sm font-normal text-secondary-foreground sm:mt-6">
+                  <Label className="flex items-center gap-2.5 text-[15px] font-medium">
                     <Switch
                       checked={policy.boot_cleanup}
                       onCheckedChange={(checked) => updatePolicy(folder, { boot_cleanup: checked === true })}
                     />
                     Also run automatically on boot
                   </Label>
-                </div>
+                </CardContent>
               )}
             </Card>
           );
         })}
 
         {folders.length === 0 && (
-          <Card className="gap-0 p-12 text-center">
-            <p className="text-sm text-muted-foreground">
+          <Card className="items-center gap-2 px-6 py-10 text-center lg:col-span-2">
+            <FolderX className="size-8 text-muted-foreground" />
+            <p className="max-w-sm text-[15px] text-muted-foreground">
               No folders detected. Make sure part1 is mounted (Edit mode), then reload.
             </p>
           </Card>
         )}
       </section>
 
-      <div className="flex flex-wrap gap-3">
-        <Button onClick={handleSave} disabled={saving || !dirty} className="shadow-sm">
+      <div className="flex flex-wrap gap-2">
+        <Button onClick={handleSave} disabled={saving || !dirty}>
           {saving ? "Saving..." : dirty ? "Save changes" : "Saved"}
         </Button>
         <Button
@@ -205,7 +212,6 @@ export default function CleanupPage() {
           onClick={handlePreview}
           disabled={previewing || dirty}
           title={dirty ? "Save changes first" : "Calculate which events would be deleted"}
-          className="text-secondary-foreground"
         >
           {previewing ? "Calculating..." : "Calculate impact"}
         </Button>
@@ -214,80 +220,79 @@ export default function CleanupPage() {
           onClick={handleExecute}
           disabled={executing || dirty || folders.length === 0}
           title={dirty ? "Save changes first" : "Run cleanup now"}
-          className="shadow-sm"
         >
           {executing ? "Running..." : "Clean now"}
         </Button>
       </div>
 
       {plan && (
-        <Card className="gap-0 p-6">
-          <div className="flex items-center justify-between">
-            <h2 className="text-lg font-semibold text-foreground">Impact</h2>
-            <Badge className="h-auto rounded bg-warning/12 px-2.5 py-0.5 text-warning">
-              Preview
-            </Badge>
-          </div>
-          <div className="mt-4 grid grid-cols-2 gap-4">
-            <div className="rounded-sm bg-muted p-3">
-              <span className="text-xs text-muted-foreground">Events to delete</span>
-              <p className="text-xl font-bold text-foreground">{plan.total_count}</p>
+        <Card>
+          <CardHeader>
+            <CardTitle>Impact</CardTitle>
+            <CardAction>
+              <Badge variant="warning">Preview</Badge>
+            </CardAction>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            <div className="grid grid-cols-2 gap-3">
+              <Stat label="Events to delete" value={plan.total_count} />
+              <Stat label="Space to free" value={formatBytes(plan.total_size)} />
             </div>
-            <div className="rounded-sm bg-muted p-3">
-              <span className="text-xs text-muted-foreground">Space to free</span>
-              <p className="text-xl font-bold text-foreground">{formatBytes(plan.total_size)}</p>
-            </div>
-          </div>
 
-          {Object.entries(plan.breakdown_by_folder).length > 0 && (
-            <div className="mt-4 space-y-3">
-              {Object.entries(plan.breakdown_by_folder).map(([folder, events]) => (
-                <div key={folder} className="rounded-sm bg-muted p-3">
-                  <div className="flex items-center justify-between">
-                    <span className="text-sm font-semibold text-foreground">{folder}</span>
-                    <span className="text-xs text-muted-foreground">
-                      {events.length} event{events.length === 1 ? "" : "s"}
-                    </span>
-                  </div>
-                  {events.length > 0 && (
-                    <p className="mt-1 truncate text-xs text-muted-foreground" title={events.map((e) => e.name).join(", ")}>
-                      Oldest: {events[events.length - 1].name} … Newest in deletion: {events[0].name}
-                    </p>
-                  )}
+            {Object.entries(plan.breakdown_by_folder).map(([folder, events]) => (
+              <div key={folder} className="rounded-xl bg-muted px-3.5 py-3">
+                <div className="flex items-center justify-between gap-3">
+                  <span className="text-[15px] font-semibold text-foreground">{folder}</span>
+                  <span className="text-sm text-muted-foreground">
+                    {events.length} event{events.length === 1 ? "" : "s"}
+                  </span>
                 </div>
-              ))}
-            </div>
-          )}
+                {events.length > 0 && (
+                  <p className="mt-1 truncate text-sm text-muted-foreground" title={events.map((e) => e.name).join(", ")}>
+                    Oldest: {events[events.length - 1].name} … Newest in deletion: {events[0].name}
+                  </p>
+                )}
+              </div>
+            ))}
+          </CardContent>
         </Card>
       )}
 
       {lastReport && (
-        <Card className="gap-0 p-6">
-          <h2 className="text-lg font-semibold text-foreground">Last cleanup</h2>
-          <div className="mt-4 grid grid-cols-2 gap-4">
-            <div className="rounded-sm bg-muted p-3">
-              <span className="text-xs text-muted-foreground">Events deleted</span>
-              <p className="text-xl font-bold text-foreground">{lastReport.deleted_count}</p>
+        <Card>
+          <CardHeader>
+            <CardTitle>Last cleanup</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            <div className="grid grid-cols-2 gap-3">
+              <Stat label="Events deleted" value={lastReport.deleted_count} />
+              <Stat label="Space freed" value={formatBytes(lastReport.deleted_size_gb * 1024 * 1024 * 1024)} />
             </div>
-            <div className="rounded-sm bg-muted p-3">
-              <span className="text-xs text-muted-foreground">Space freed</span>
-              <p className="text-xl font-bold text-foreground">
-                {formatBytes(lastReport.deleted_size_gb * 1024 * 1024 * 1024)}
-              </p>
-            </div>
-          </div>
-          {lastReport.errors && lastReport.errors.length > 0 && (
-            <div className="mt-4">
-              <p className="text-xs font-semibold text-destructive">Errors:</p>
-              <ul className="mt-1 space-y-0.5">
-                {lastReport.errors.map((err, i) => (
-                  <li key={i} className="text-xs text-destructive">{err}</li>
-                ))}
-              </ul>
-            </div>
-          )}
+            {lastReport.errors && lastReport.errors.length > 0 && (
+              <Alert variant="destructive">
+                <CircleAlert />
+                <AlertTitle>Errors:</AlertTitle>
+                <AlertDescription>
+                  <ul className="list-disc space-y-0.5 pl-4">
+                    {lastReport.errors.map((err, i) => (
+                      <li key={i}>{err}</li>
+                    ))}
+                  </ul>
+                </AlertDescription>
+              </Alert>
+            )}
+          </CardContent>
         </Card>
       )}
+    </div>
+  );
+}
+
+function Stat({ label, value }: { label: string; value: React.ReactNode }) {
+  return (
+    <div className="rounded-xl bg-muted p-3.5">
+      <p className="text-sm font-semibold text-muted-foreground">{label}</p>
+      <p className="mt-0.5 text-2xl font-extrabold tracking-[-0.01em] text-foreground">{value}</p>
     </div>
   );
 }

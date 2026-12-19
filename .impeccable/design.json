@@ -1,142 +1,746 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-13T00:00:00Z",
+  "generatedAt": "2026-12-19T00:00:00Z",
   "title": "Design System: Argus",
   "extensions": {
     "colorMeta": {
-      "signal-blue": {
+      "indigo": {
         "role": "primary",
-        "displayName": "Signal Blue",
-        "canonical": "#005aff",
+        "displayName": "Deep Indigo",
+        "canonical": "#2c3c8f",
         "tonalRamp": [
-          "#001a4d",
-          "#002a7a",
-          "#003fb3",
-          "#005aff",
-          "#2e78ff",
-          "#6b9eff",
-          "#a8c3f4",
-          "#e6efff"
+          "#1a1e32",
+          "#202c69",
+          "#2f4098",
+          "#4055c4",
+          "#6f7fd3",
+          "#9ea8e1",
+          "#c4cbed",
+          "#eef0f6"
         ]
       },
-      "paper": {
-        "role": "neutral",
-        "displayName": "Paper",
-        "canonical": "#ffffff"
-      },
-      "graphite": {
-        "role": "neutral",
-        "displayName": "Graphite",
-        "canonical": "#171717",
+      "indigo-ink": {
+        "role": "primary",
+        "displayName": "Indigo Ink",
+        "canonical": "#ffffff",
         "tonalRamp": [
-          "#171717",
-          "#1a1a1a",
-          "#242424",
-          "#2a2a2a",
-          "#414141",
-          "#757575",
-          "#e0e0e0",
-          "#fafafa"
+          "#262626",
+          "#454545",
+          "#636363",
+          "#828282",
+          "#a1a1a1",
+          "#bfbfbf",
+          "#d9d9d9",
+          "#f2f2f2"
         ]
       },
-      "charcoal-sidebar": {
+      "indigo-dark": {
+        "role": "primary",
+        "displayName": "Deep Indigo (dark theme)",
+        "canonical": "#aab6f5",
+        "tonalRamp": [
+          "#141a38",
+          "#0e207b",
+          "#152eb2",
+          "#1f3fe5",
+          "#566eeb",
+          "#8d9df2",
+          "#bbc4f7",
+          "#eceef8"
+        ]
+      },
+      "indigo-ink-dark": {
+        "role": "primary",
+        "displayName": "Indigo Ink (dark theme)",
+        "canonical": "#141a3d",
+        "tonalRamp": [
+          "#1b1e32",
+          "#222c68",
+          "#314096",
+          "#4355c1",
+          "#717fd0",
+          "#9fa8e0",
+          "#c5cbec",
+          "#eef0f6"
+        ]
+      },
+      "page": {
         "role": "neutral",
-        "displayName": "Charcoal Sidebar",
-        "canonical": "#2a2a2a"
+        "displayName": "Page",
+        "canonical": "#f7f7fb",
+        "tonalRamp": [
+          "#1f1f2e",
+          "#2e2e5c",
+          "#424285",
+          "#5858ac",
+          "#8181c0",
+          "#aaaad4",
+          "#cccce5",
+          "#f0f0f5"
+        ]
       },
-      "go-green": {
-        "role": "state",
-        "displayName": "Go Green",
-        "canonical": "#11702f"
+      "card": {
+        "role": "neutral",
+        "displayName": "Card",
+        "canonical": "#ffffff",
+        "tonalRamp": [
+          "#262626",
+          "#454545",
+          "#636363",
+          "#828282",
+          "#a1a1a1",
+          "#bfbfbf",
+          "#d9d9d9",
+          "#f2f2f2"
+        ]
       },
-      "caution-amber": {
-        "role": "state",
-        "displayName": "Caution Amber",
-        "canonical": "#865000"
+      "well": {
+        "role": "neutral",
+        "displayName": "Well",
+        "canonical": "#eceef5",
+        "tonalRamp": [
+          "#1f222d",
+          "#2f395a",
+          "#455282",
+          "#5b6da9",
+          "#8390be",
+          "#abb4d3",
+          "#cdd2e5",
+          "#f0f1f5"
+        ]
       },
-      "alarm-red": {
-        "role": "state",
-        "displayName": "Alarm Red",
-        "canonical": "#b02a19"
+      "well-ink": {
+        "role": "neutral",
+        "displayName": "Well Ink",
+        "canonical": "#2a2e45",
+        "tonalRamp": [
+          "#21222c",
+          "#343956",
+          "#4b527c",
+          "#646da0",
+          "#8a90b8",
+          "#b0b4cf",
+          "#cfd2e2",
+          "#f0f1f4"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Ink",
+        "canonical": "#171a2b",
+        "tonalRamp": [
+          "#1f212d",
+          "#30365a",
+          "#454e82",
+          "#5c68a8",
+          "#848dbd",
+          "#acb2d3",
+          "#cdd1e4",
+          "#f0f1f5"
+        ]
+      },
+      "ink-muted": {
+        "role": "neutral",
+        "displayName": "Ink Muted",
+        "canonical": "#55596e",
+        "tonalRamp": [
+          "#232429",
+          "#3c3f4e",
+          "#575b70",
+          "#727792",
+          "#9598ad",
+          "#b7bac7",
+          "#d4d5de",
+          "#f1f2f3"
+        ]
+      },
+      "section-muted": {
+        "role": "neutral",
+        "displayName": "Section Muted",
+        "canonical": "#3f4359",
+        "tonalRamp": [
+          "#22242a",
+          "#393d51",
+          "#525874",
+          "#6d7397",
+          "#9195b1",
+          "#b4b8ca",
+          "#d2d4df",
+          "#f1f1f4"
+        ]
+      },
+      "hairline": {
+        "role": "neutral",
+        "displayName": "Hairline",
+        "canonical": "#dfe1ea",
+        "tonalRamp": [
+          "#21232b",
+          "#373c53",
+          "#4f5678",
+          "#68729c",
+          "#8d94b4",
+          "#b2b7cc",
+          "#d1d4e1",
+          "#f1f1f4"
+        ]
+      },
+      "field-edge": {
+        "role": "neutral",
+        "displayName": "Field Edge",
+        "canonical": "#cfd2de",
+        "tonalRamp": [
+          "#22242a",
+          "#383d52",
+          "#515876",
+          "#6b7499",
+          "#8f96b2",
+          "#b3b8cb",
+          "#d2d4e0",
+          "#f1f1f4"
+        ]
+      },
+      "page-dark": {
+        "role": "neutral",
+        "displayName": "Page (dark theme)",
+        "canonical": "#14161f",
+        "tonalRamp": [
+          "#21232b",
+          "#363b54",
+          "#4e5679",
+          "#67719d",
+          "#8c94b5",
+          "#b2b6cd",
+          "#d0d3e1",
+          "#f1f1f4"
+        ]
+      },
+      "card-dark": {
+        "role": "neutral",
+        "displayName": "Card (dark theme)",
+        "canonical": "#1c1f2b",
+        "tonalRamp": [
+          "#21232b",
+          "#363c53",
+          "#4e5778",
+          "#68729c",
+          "#8d95b5",
+          "#b2b7cd",
+          "#d1d4e1",
+          "#f1f1f4"
+        ]
+      },
+      "well-dark": {
+        "role": "neutral",
+        "displayName": "Well (dark theme)",
+        "canonical": "#262a3a",
+        "tonalRamp": [
+          "#21232b",
+          "#373c53",
+          "#4f5778",
+          "#68729c",
+          "#8d95b4",
+          "#b2b7cd",
+          "#d1d4e1",
+          "#f1f1f4"
+        ]
+      },
+      "ink-dark": {
+        "role": "neutral",
+        "displayName": "Ink (dark theme)",
+        "canonical": "#eceef6",
+        "tonalRamp": [
+          "#1e212e",
+          "#2c365d",
+          "#404e87",
+          "#5567af",
+          "#7f8cc2",
+          "#a8b2d6",
+          "#cbd1e6",
+          "#f0f1f5"
+        ]
+      },
+      "ink-muted-dark": {
+        "role": "neutral",
+        "displayName": "Ink Muted (dark theme)",
+        "canonical": "#a6aabd",
+        "tonalRamp": [
+          "#23242a",
+          "#3b3e4f",
+          "#555a72",
+          "#707695",
+          "#9398af",
+          "#b6b9c9",
+          "#d3d5de",
+          "#f1f2f3"
+        ]
+      },
+      "section-muted-dark": {
+        "role": "neutral",
+        "displayName": "Section Muted (dark theme)",
+        "canonical": "#c9ccdb",
+        "tonalRamp": [
+          "#22232b",
+          "#373c53",
+          "#505677",
+          "#69719b",
+          "#8e94b4",
+          "#b2b7cc",
+          "#d1d4e0",
+          "#f1f1f4"
+        ]
+      },
+      "hairline-dark": {
+        "role": "neutral",
+        "displayName": "Hairline (dark theme)",
+        "canonical": "#2e3244",
+        "tonalRamp": [
+          "#22232b",
+          "#383c52",
+          "#505777",
+          "#6a739a",
+          "#8e95b3",
+          "#b3b7cc",
+          "#d1d4e0",
+          "#f1f1f4"
+        ]
+      },
+      "field-edge-dark": {
+        "role": "neutral",
+        "displayName": "Field Edge (dark theme)",
+        "canonical": "#3a3f55",
+        "tonalRamp": [
+          "#22242b",
+          "#383d52",
+          "#515876",
+          "#6a739a",
+          "#8f95b2",
+          "#b3b8cb",
+          "#d2d4e0",
+          "#f1f1f4"
+        ]
+      },
+      "tint-lilac-grey": {
+        "role": "section",
+        "displayName": "Lilac Grey",
+        "canonical": "#e3e4ec",
+        "tonalRamp": [
+          "#22232b",
+          "#383b52",
+          "#505576",
+          "#6a6f9a",
+          "#8f93b3",
+          "#b3b6cb",
+          "#d1d3e0",
+          "#f1f1f4"
+        ]
+      },
+      "tint-periwinkle": {
+        "role": "section",
+        "displayName": "Periwinkle",
+        "canonical": "#cdd7f6",
+        "tonalRamp": [
+          "#161e36",
+          "#152c75",
+          "#1e40a9",
+          "#2b56d9",
+          "#5f7fe2",
+          "#93a9ec",
+          "#becbf3",
+          "#edf0f8"
+        ]
+      },
+      "tint-butter": {
+        "role": "section",
+        "displayName": "Butter",
+        "canonical": "#f4e2ad",
+        "tonalRamp": [
+          "#382f15",
+          "#795f10",
+          "#af8918",
+          "#e1b123",
+          "#e9c459",
+          "#f0d78f",
+          "#f6e7bc",
+          "#f8f5ec"
+        ]
+      },
+      "tint-rose": {
+        "role": "section",
+        "displayName": "Rose",
+        "canonical": "#f2cbd7",
+        "tonalRamp": [
+          "#341821",
+          "#6e1c35",
+          "#9f284c",
+          "#cd3765",
+          "#d9688b",
+          "#e599b1",
+          "#f0c2d0",
+          "#f7eef0"
+        ]
+      },
+      "tint-mint": {
+        "role": "section",
+        "displayName": "Mint",
+        "canonical": "#c6e5d8",
+        "tonalRamp": [
+          "#1e2f28",
+          "#2b5f49",
+          "#3e8969",
+          "#53b18a",
+          "#7dc4a6",
+          "#a7d7c3",
+          "#cae7db",
+          "#eff5f3"
+        ]
+      },
+      "tint-peach": {
+        "role": "section",
+        "displayName": "Peach",
+        "canonical": "#f6d5c3",
+        "tonalRamp": [
+          "#372115",
+          "#783612",
+          "#ad4e1a",
+          "#de6726",
+          "#e68c5b",
+          "#eeb190",
+          "#f5d0bc",
+          "#f8f1ed"
+        ]
+      },
+      "tint-sky": {
+        "role": "section",
+        "displayName": "Sky",
+        "canonical": "#c9e6f2",
+        "tonalRamp": [
+          "#182c34",
+          "#1b566f",
+          "#277da0",
+          "#36a2cf",
+          "#67b9da",
+          "#98cfe6",
+          "#c1e2f0",
+          "#eef4f7"
+        ]
+      },
+      "tint-lilac": {
+        "role": "section",
+        "displayName": "Lilac",
+        "canonical": "#ddd5f2",
+        "tonalRamp": [
+          "#211a32",
+          "#352169",
+          "#4c2f98",
+          "#6540c4",
+          "#8a6fd2",
+          "#b09ee1",
+          "#d0c5ed",
+          "#f0eef6"
+        ]
+      },
+      "tint-lilac-grey-dark": {
+        "role": "section",
+        "displayName": "Lilac Grey (dark theme)",
+        "canonical": "#272a3a",
+        "tonalRamp": [
+          "#22232b",
+          "#373c52",
+          "#505677",
+          "#6a719b",
+          "#8e94b3",
+          "#b3b7cc",
+          "#d1d4e0",
+          "#f1f1f4"
+        ]
+      },
+      "tint-periwinkle-dark": {
+        "role": "section",
+        "displayName": "Periwinkle (dark theme)",
+        "canonical": "#26305c",
+        "tonalRamp": [
+          "#1d2030",
+          "#283361",
+          "#3a498d",
+          "#4e61b6",
+          "#7988c8",
+          "#a5afda",
+          "#c9cfe9",
+          "#eff0f5"
+        ]
+      },
+      "tint-butter-dark": {
+        "role": "section",
+        "displayName": "Butter (dark theme)",
+        "canonical": "#463a16",
+        "tonalRamp": [
+          "#322c1a",
+          "#695721",
+          "#977d30",
+          "#c3a341",
+          "#d2b96f",
+          "#e1d09e",
+          "#ede3c5",
+          "#f6f4ee"
+        ]
+      },
+      "tint-rose-dark": {
+        "role": "section",
+        "displayName": "Rose (dark theme)",
+        "canonical": "#4a2433",
+        "tonalRamp": [
+          "#2e1e25",
+          "#5d2d40",
+          "#86415c",
+          "#ad5779",
+          "#c1809a",
+          "#d5a9bb",
+          "#e6ccd6",
+          "#f5f0f2"
+        ]
+      },
+      "tint-mint-dark": {
+        "role": "section",
+        "displayName": "Mint (dark theme)",
+        "canonical": "#1d4236",
+        "tonalRamp": [
+          "#1d2f29",
+          "#2a604e",
+          "#3d8a71",
+          "#51b393",
+          "#7cc5ae",
+          "#a6d8c8",
+          "#cae8de",
+          "#eff5f3"
+        ]
+      },
+      "tint-peach-dark": {
+        "role": "section",
+        "displayName": "Peach (dark theme)",
+        "canonical": "#4b2e21",
+        "tonalRamp": [
+          "#2f231d",
+          "#603b2a",
+          "#8a553d",
+          "#b37051",
+          "#c5937c",
+          "#d8b6a6",
+          "#e8d3ca",
+          "#f5f1ef"
+        ]
+      },
+      "tint-sky-dark": {
+        "role": "section",
+        "displayName": "Sky (dark theme)",
+        "canonical": "#1c3d4a",
+        "tonalRamp": [
+          "#1c2b31",
+          "#265264",
+          "#377790",
+          "#4a9bba",
+          "#76b3cb",
+          "#a2ccdc",
+          "#c7e0ea",
+          "#eff4f6"
+        ]
+      },
+      "tint-lilac-dark": {
+        "role": "section",
+        "displayName": "Lilac (dark theme)",
+        "canonical": "#342a52",
+        "tonalRamp": [
+          "#231f2e",
+          "#3a2f5b",
+          "#534384",
+          "#6e5aaa",
+          "#9182bf",
+          "#b5abd4",
+          "#d3cce5",
+          "#f1f0f5"
+        ]
+      },
+      "success": {
+        "role": "status",
+        "displayName": "Success",
+        "canonical": "#11702f",
+        "tonalRamp": [
+          "#153720",
+          "#127832",
+          "#1aad48",
+          "#26de60",
+          "#5be687",
+          "#90eeae",
+          "#bdf5ce",
+          "#edf8f0"
+        ]
+      },
+      "success-dark": {
+        "role": "status",
+        "displayName": "Success (dark theme)",
+        "canonical": "#25cb55",
+        "tonalRamp": [
+          "#163620",
+          "#157431",
+          "#1fa846",
+          "#2cd85e",
+          "#5fe285",
+          "#93ebad",
+          "#bef3ce",
+          "#edf8f0"
+        ]
+      },
+      "warning": {
+        "role": "status",
+        "displayName": "Warning",
+        "canonical": "#865000",
+        "tonalRamp": [
+          "#3d2b0f",
+          "#8a5200",
+          "#c77700",
+          "#ff9a05",
+          "#ffb342",
+          "#ffcc80",
+          "#ffe0b2",
+          "#faf4eb"
+        ]
+      },
+      "warning-dark": {
+        "role": "status",
+        "displayName": "Warning (dark theme)",
+        "canonical": "#ffbd0a",
+        "tonalRamp": [
+          "#3d310f",
+          "#8a6500",
+          "#c79100",
+          "#ffbc05",
+          "#ffcc42",
+          "#ffdd80",
+          "#ffeab2",
+          "#faf6eb"
+        ]
+      },
+      "destructive": {
+        "role": "status",
+        "displayName": "Destructive",
+        "canonical": "#b02a19",
+        "tonalRamp": [
+          "#371915",
+          "#791d11",
+          "#ae2a19",
+          "#e03924",
+          "#e86a5a",
+          "#ef9a8f",
+          "#f5c2bc",
+          "#f8eeed"
+        ]
+      },
+      "destructive-dark": {
+        "role": "status",
+        "displayName": "Destructive (dark theme)",
+        "canonical": "#f6877a",
+        "tonalRamp": [
+          "#3a1612",
+          "#811509",
+          "#ba1f0d",
+          "#ef2c15",
+          "#f3604e",
+          "#f79388",
+          "#fabeb7",
+          "#f9edec"
+        ]
       }
     },
     "typographyMeta": {
-      "headline": {
-        "displayName": "Headline",
-        "purpose": "Page h1."
+      "display": {
+        "displayName": "Display",
+        "purpose": "Page title in the tinted header band; one per page."
+      },
+      "wordmark": {
+        "displayName": "Wordmark",
+        "purpose": "The Argus wordmark beside the eye mark."
       },
       "title": {
         "displayName": "Title",
-        "purpose": "Card and section h2."
+        "purpose": "Card titles; panel and sheet headings step to 800."
+      },
+      "lede": {
+        "displayName": "Lede",
+        "purpose": "One-line summary under the page title, in Section Muted."
       },
       "body": {
         "displayName": "Body",
-        "purpose": "Content, controls, nav, buttons."
+        "purpose": "Paragraphs and field values; inputs use 16px on phones."
       },
       "label": {
         "displayName": "Label",
-        "purpose": "Field labels, metadata, timestamps."
+        "purpose": "Buttons, tabs, toggles, row labels."
       },
-      "micro": {
-        "displayName": "Micro",
-        "purpose": "Uppercase status tags and eyebrows."
+      "meta": {
+        "displayName": "Meta",
+        "purpose": "Descriptions, helper copy, timestamps in Ink Muted."
       },
-      "hud-readout": {
-        "displayName": "HUD Readout",
-        "purpose": "Speed readout over video."
+      "tab-label": {
+        "displayName": "Tab Label",
+        "purpose": "Bottom tab bar captions."
+      },
+      "badge": {
+        "displayName": "Badge",
+        "purpose": "Badges and counts."
       }
     },
     "shadows": [
       {
-        "name": "resting",
-        "value": "0 1px 3px 0 rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)",
-        "purpose": "Every card."
+        "name": "tab-active",
+        "value": "0 1px 2px 0 rgb(0 0 0 / 0.05)",
+        "purpose": "Active segment of a tab list (shadow-sm)."
       },
       {
-        "name": "hover",
+        "name": "menu",
         "value": "0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1)",
-        "purpose": "Hover-responsive media cards."
+        "purpose": "Popovers and select menus (shadow-md, with a 10% ink ring)."
       },
       {
         "name": "floating",
         "value": "0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1)",
-        "purpose": "Toasts, Sentry alert, hamburger, floating actions."
+        "purpose": "Sentry alert card, reconnecting pill and sticky bulk-delete button (shadow-lg)."
       },
       {
-        "name": "hud",
-        "value": "0 12px 32px rgba(0,0,0,0.35)",
-        "purpose": "Telemetry overlay on video."
+        "name": "drawer",
+        "value": "0 25px 50px -12px rgb(0 0 0 / 0.25)",
+        "purpose": "Phone navigation drawer (shadow-2xl)."
+      },
+      {
+        "name": "focus-ring",
+        "value": "0 0 0 3px color-mix(in srgb, var(--ring) 50%, transparent)",
+        "purpose": "Keyboard focus on every control (ring-3 ring-ring/50)."
       }
     ],
     "motion": [
       {
-        "name": "colors",
-        "value": "color, background-color, border-color 150ms cubic-bezier(0.4, 0, 0.2, 1)",
-        "purpose": "Default hover feedback (transition-colors)."
-      },
-      {
-        "name": "drawer-slide",
-        "value": "500ms ease-in-out",
-        "purpose": "Sidebar mode-pill carousel."
-      },
-      {
         "name": "reduced-motion",
-        "value": "0.01ms",
-        "purpose": "All transitions under prefers-reduced-motion, except spinners (1s)."
+        "value": "transition and animation durations 0.01ms",
+        "purpose": "prefers-reduced-motion; spinners keep a 1s spin as the only liveness signal."
+      },
+      {
+        "name": "menu-enter",
+        "value": "fade-in + zoom-in-95, 100ms",
+        "purpose": "Popovers and select menus (tw-animate-css)."
       }
     ],
     "breakpoints": [
       {
-        "name": "sm",
-        "value": "640px"
+        "name": "md",
+        "value": "768px"
       },
       {
         "name": "lg",
-        "value": "1024px"
+        "value": "1024px",
+        "purpose": "Sidebar replaces top bar, bottom tabs and drawer."
       },
       {
         "name": "xl",
-        "value": "1280px"
+        "value": "1280px",
+        "purpose": "Device panel appears."
       }
     ]
   },
@@ -145,122 +749,142 @@
       "name": "Primary Button",
       "kind": "button",
       "refersTo": "button-primary",
-      "description": "The single most important action on a screen.",
-      "html": "<button class=\"ds-btn-primary\">Save changes</button>",
-      "css": ".ds-btn-primary { background: #005aff; color: #fff; font: 500 14px/20px Inter, system-ui, sans-serif; padding: 8px 16px; border: 0; border-radius: 4px; cursor: pointer; transition: background-color 150ms; } .ds-btn-primary:hover { background: rgb(0 90 255 / .9); } .ds-btn-primary:focus-visible { outline: 2px solid #005aff; outline-offset: 2px; } .ds-btn-primary:active { background: #003fb3; } .ds-btn-primary:disabled { opacity: .5; }"
+      "description": "The main action on a card or sheet; Deep Indigo in every section.",
+      "html": "<button class=\"ds-btn ds-btn-primary\">Save SSID / passphrase</button>",
+      "css": ":host{--primary:#2c3c8f;--primary-foreground:#fff;--card:#fff;--background:#f7f7fb;--foreground:#171a2b;--muted:#eceef5;--muted-foreground:#55596e;--border:#dfe1ea;--input:#cfd2de;--ring:#2c3c8f;--success:#11702f;--warning:#865000;--section:#cdd7f6;--section-muted:#3f4359;}.ds-btn{font-family:'Schibsted Grotesk', ui-sans-serif, system-ui, sans-serif;display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;padding:0 16px;border-radius:16px;border:1px solid transparent;font-size:15px;font-weight:600;cursor:pointer;transition:background .15s,box-shadow .15s;} .ds-btn:focus-visible{outline:none;border-color:var(--ring);box-shadow:0 0 0 3px rgba(44,60,143,.5);} .ds-btn:active{transform:translateY(1px);} .ds-btn-primary{background:var(--primary);color:var(--primary-foreground);} .ds-btn-primary:hover{background:rgba(44,60,143,.9);}"
     },
     {
-      "name": "Secondary Button",
+      "name": "Outline Button",
       "kind": "button",
-      "refersTo": "button-secondary",
-      "description": "Supporting actions; hover moves to Signal Blue.",
-      "html": "<button class=\"ds-btn-secondary\">Run fsck</button>",
-      "css": ".ds-btn-secondary { background: #f0f0f0; color: #5f6164; font: 500 14px/20px Inter, system-ui, sans-serif; padding: 8px 16px; border: 1px solid #e0e0e0; border-radius: 4px; cursor: pointer; transition: all 150ms; } .ds-btn-secondary:hover { border-color: #005aff; color: #004ccc; } .ds-btn-secondary:focus-visible { outline: 2px solid #005aff; outline-offset: 2px; } .ds-btn-secondary:active { background: #e0e0e0; }"
-    },
-    {
-      "name": "Danger Button",
-      "kind": "button",
-      "refersTo": "button-danger",
-      "description": "Destructive actions.",
-      "html": "<button class=\"ds-btn-danger\">Delete clip</button>",
-      "css": ".ds-btn-danger { background: #b02a19; color: #fff; font: 500 14px/20px Inter, system-ui, sans-serif; padding: 8px 16px; border: 0; border-radius: 4px; cursor: pointer; } .ds-btn-danger:hover { opacity: .9; } .ds-btn-danger:focus-visible { outline: 2px solid #b02a19; outline-offset: 2px; } .ds-btn-danger:active { opacity: .8; }"
+      "refersTo": "button-outline",
+      "description": "Secondary actions; 70% card when placed on a tinted band.",
+      "html": "<button class=\"ds-btn ds-btn-outline\">Restart</button>",
+      "css": ":host{--primary:#2c3c8f;--primary-foreground:#fff;--card:#fff;--background:#f7f7fb;--foreground:#171a2b;--muted:#eceef5;--muted-foreground:#55596e;--border:#dfe1ea;--input:#cfd2de;--ring:#2c3c8f;--success:#11702f;--warning:#865000;--section:#cdd7f6;--section-muted:#3f4359;}.ds-btn{font-family:'Schibsted Grotesk', ui-sans-serif, system-ui, sans-serif;display:inline-flex;align-items:center;justify-content:center;height:40px;padding:0 16px;border-radius:16px;border:1px solid transparent;font-size:15px;font-weight:600;cursor:pointer;} .ds-btn:focus-visible{outline:none;border-color:var(--ring);box-shadow:0 0 0 3px rgba(44,60,143,.5);} .ds-btn:active{transform:translateY(1px);} .ds-btn-outline{background:var(--card);color:var(--foreground);border-color:var(--input);} .ds-btn-outline:hover{background:var(--muted);}"
     },
     {
       "name": "Card",
       "kind": "card",
       "refersTo": "card",
-      "description": "Flat white plane with light lift; no border.",
-      "html": "<div class=\"ds-card\"><h2 class=\"ds-card-title\">Storage</h2><p class=\"ds-card-meta\">TeslaCam \u00b7 41.2 GB free</p></div>",
-      "css": ".ds-card { background: #fff; border-radius: 4px; padding: 24px; box-shadow: 0 1px 3px 0 rgb(0 0 0 / .1), 0 1px 2px -1px rgb(0 0 0 / .1); font-family: Inter, system-ui, sans-serif; } .ds-card-title { margin: 0 0 4px; font: 600 18px/28px Inter, system-ui, sans-serif; color: #171717; } .ds-card-meta { margin: 0; font: 500 12px/16px Inter, system-ui, sans-serif; color: #6a6c6f; }"
+      "description": "Flat white card with a hairline ring and 20px corners.",
+      "html": "<div class=\"ds-card\"><div class=\"ds-card-title\">Access Point</div><div class=\"ds-card-desc\">Configure the Pi's WiFi hotspot and force mode.</div></div>",
+      "css": ":host{--primary:#2c3c8f;--primary-foreground:#fff;--card:#fff;--background:#f7f7fb;--foreground:#171a2b;--muted:#eceef5;--muted-foreground:#55596e;--border:#dfe1ea;--input:#cfd2de;--ring:#2c3c8f;--success:#11702f;--warning:#865000;--section:#cdd7f6;--section-muted:#3f4359;}.ds-card{font-family:'Schibsted Grotesk', ui-sans-serif, system-ui, sans-serif;background:var(--card);color:var(--foreground);border-radius:20px;box-shadow:0 0 0 1px var(--border);padding:24px;display:flex;flex-direction:column;gap:4px;} .ds-card-title{font-size:18px;font-weight:700;} .ds-card-desc{font-size:14px;color:var(--muted-foreground);}"
     },
     {
-      "name": "Text Input",
+      "name": "Input",
       "kind": "input",
       "refersTo": "input",
-      "description": "Full-width field; Signal Blue border on focus.",
-      "html": "<label class=\"ds-label\">AP SSID<input class=\"ds-input\" value=\"Argus\"></label>",
-      "css": ".ds-label { display: block; font: 500 12px/16px Inter, system-ui, sans-serif; color: #6a6c6f; } .ds-input { display: block; width: 100%; margin-top: 4px; box-sizing: border-box; background: #fff; color: #171717; font: 400 14px/20px Inter, system-ui, sans-serif; padding: 8px 12px; border: 1px solid #e0e0e0; border-radius: 4px; outline: none; } .ds-input:hover { border-color: #757575; } .ds-input:focus-visible { border-color: #005aff; box-shadow: 0 0 0 2px rgb(0 90 255 / .2); }"
+      "description": "40px field, white, Field Edge border, indigo focus ring.",
+      "html": "<input class=\"ds-input\" placeholder=\"Leave blank to keep current\">",
+      "css": ":host{--primary:#2c3c8f;--primary-foreground:#fff;--card:#fff;--background:#f7f7fb;--foreground:#171a2b;--muted:#eceef5;--muted-foreground:#55596e;--border:#dfe1ea;--input:#cfd2de;--ring:#2c3c8f;--success:#11702f;--warning:#865000;--section:#cdd7f6;--section-muted:#3f4359;}.ds-input{font-family:'Schibsted Grotesk', ui-sans-serif, system-ui, sans-serif;height:40px;width:280px;box-sizing:border-box;border-radius:16px;border:1px solid var(--input);background:var(--card);color:var(--foreground);padding:0 14px;font-size:15px;outline:none;} .ds-input::placeholder{color:var(--muted-foreground);} .ds-input:hover{border-color:#b9bdcc;} .ds-input:focus-visible{border-color:var(--ring);box-shadow:0 0 0 3px rgba(44,60,143,.5);}"
     },
     {
-      "name": "Nav Item",
+      "name": "Tabs",
       "kind": "nav",
-      "refersTo": "nav-item",
-      "description": "Sidebar link on charcoal; solid Signal Blue when active.",
-      "html": "<nav class=\"ds-nav\"><a class=\"ds-nav-item ds-nav-active\" href=\"#\"><svg viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M15 10l4.5-2.5v9L15 14M4 7h11v10H4z\"/></svg>Videos</a><a class=\"ds-nav-item\" href=\"#\"><svg viewBox=\"0 0 24 24\" width=\"20\" height=\"20\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.75\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><circle cx=\"12\" cy=\"12\" r=\"3\"/><path d=\"M12 3v2M12 19v2M3 12h2M19 12h2\"/></svg>Settings</a></nav>",
-      "css": ".ds-nav { background: #2a2a2a; padding: 12px; width: 216px; } .ds-nav-item { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border-radius: 4px; font: 500 14px/20px Inter, system-ui, sans-serif; color: #a2a3a5; text-decoration: none; transition: all 150ms; } .ds-nav-item svg { opacity: .6; } .ds-nav-item:hover { background: rgb(255 255 255 / .06); color: #fff; } .ds-nav-item:focus-visible { outline: 2px solid #2e78ff; outline-offset: 2px; } .ds-nav-active, .ds-nav-active:hover { background: #005aff; color: #fff; } .ds-nav-active svg { opacity: 1; }"
+      "refersTo": "tabs-list",
+      "description": "Well-coloured tab list; the active trigger fills Deep Indigo.",
+      "html": "<div class=\"ds-tabs\" role=\"tablist\"><button class=\"ds-tab\" aria-selected=\"true\">Saved <span>37</span></button><button class=\"ds-tab\">Sentry <span>142</span></button><button class=\"ds-tab\">Recent <span>60</span></button></div>",
+      "css": ":host{--primary:#2c3c8f;--primary-foreground:#fff;--card:#fff;--background:#f7f7fb;--foreground:#171a2b;--muted:#eceef5;--muted-foreground:#55596e;--border:#dfe1ea;--input:#cfd2de;--ring:#2c3c8f;--success:#11702f;--warning:#865000;--section:#cdd7f6;--section-muted:#3f4359;}.ds-tabs{font-family:'Schibsted Grotesk', ui-sans-serif, system-ui, sans-serif;display:inline-flex;height:44px;padding:4px;box-sizing:border-box;border-radius:16px;background:var(--muted);} .ds-tab{font:inherit;font-size:15px;font-weight:600;border:1px solid transparent;background:transparent;color:var(--muted-foreground);border-radius:12px;padding:0 16px;cursor:pointer;} .ds-tab span{font-size:12px;font-weight:500;opacity:.75;} .ds-tab:hover{color:var(--foreground);} .ds-tab:focus-visible{outline:none;box-shadow:0 0 0 3px rgba(44,60,143,.5);} .ds-tab[aria-selected=true]{background:var(--primary);color:var(--primary-foreground);box-shadow:0 1px 2px rgba(0,0,0,.08);}"
     },
     {
-      "name": "Status Tag",
+      "name": "Status Badges",
       "kind": "chip",
-      "refersTo": "badge-status",
-      "description": "Uppercase micro tag on a well chip.",
-      "html": "<span class=\"ds-tag\">Locked</span> <span class=\"ds-tag-ok\">Mounted</span>",
-      "css": ".ds-tag { display: inline-block; background: #f0f0f0; color: #6a6c6f; font: 600 11px/16px Inter, system-ui, sans-serif; text-transform: uppercase; letter-spacing: .025em; padding: 2px 6px; border-radius: 4px; } .ds-tag-ok { display: inline-block; background: rgb(17 112 47 / .12); color: #11702f; font: 500 12px/16px Inter, system-ui, sans-serif; padding: 2px 6px; border-radius: 4px; }"
+      "refersTo": "badge-success",
+      "description": "Success and warning badges: coloured text on a 12% wash, leading dot for live state.",
+      "html": "<span class=\"ds-badge ds-badge-success\"><i></i>Present</span> <span class=\"ds-badge ds-badge-warning\"><i></i>Data stale</span>",
+      "css": ":host{--primary:#2c3c8f;--primary-foreground:#fff;--card:#fff;--background:#f7f7fb;--foreground:#171a2b;--muted:#eceef5;--muted-foreground:#55596e;--border:#dfe1ea;--input:#cfd2de;--ring:#2c3c8f;--success:#11702f;--warning:#865000;--section:#cdd7f6;--section-muted:#3f4359;}.ds-badge{font-family:'Schibsted Grotesk', ui-sans-serif, system-ui, sans-serif;display:inline-flex;align-items:center;gap:6px;height:24px;padding:0 10px;border-radius:32px;font-size:12px;font-weight:600;} .ds-badge i{width:6px;height:6px;border-radius:50%;background:currentColor;} .ds-badge-success{color:var(--success);background:rgba(17,112,47,.12);} .ds-badge-warning{color:var(--warning);background:rgba(134,80,0,.12);}"
     },
     {
-      "name": "Telemetry HUD",
+      "name": "Header Band and Sheet",
       "kind": "custom",
-      "refersTo": "hud-readout",
-      "description": "Signature dark readout floating over dashcam footage.",
-      "html": "<div class=\"ds-hud\"><span class=\"ds-hud-speed\">47</span><span class=\"ds-hud-unit\">MPH</span></div>",
-      "css": ".ds-hud { display: inline-flex; flex-direction: column; align-items: center; padding: 12px 24px; background: rgb(10 10 10 / .8); border: 1px solid rgb(255 255 255 / .1); box-shadow: 0 12px 32px rgba(0,0,0,.35); font-family: Inter, system-ui, sans-serif; } .ds-hud-speed { font: 700 36px/1 Inter, system-ui, sans-serif; color: rgb(255 255 255 / .95); } .ds-hud-unit { margin-top: 4px; font: 600 11px/1 Inter, system-ui, sans-serif; letter-spacing: .05em; color: rgb(255 255 255 / .7); }"
+      "description": "Every page opens on its section tint and ends in a 24px rounded sheet.",
+      "html": "<div class=\"ds-band\"><h1>Videos</h1><p>37 events in Saved</p><div class=\"ds-sheet-edge\"></div></div>",
+      "css": ":host{--primary:#2c3c8f;--primary-foreground:#fff;--card:#fff;--background:#f7f7fb;--foreground:#171a2b;--muted:#eceef5;--muted-foreground:#55596e;--border:#dfe1ea;--input:#cfd2de;--ring:#2c3c8f;--success:#11702f;--warning:#865000;--section:#cdd7f6;--section-muted:#3f4359;}.ds-band{font-family:'Schibsted Grotesk', ui-sans-serif, system-ui, sans-serif;position:relative;background:var(--section);color:var(--foreground);padding:8px 20px 36px;} .ds-band h1{margin:0;font-size:36px;line-height:1.1;font-weight:800;letter-spacing:-0.02em;} .ds-band p{margin:6px 0 0;font-size:16px;font-weight:500;color:var(--section-muted);} .ds-sheet-edge{position:absolute;left:0;right:0;bottom:0;height:24px;border-radius:24px 24px 0 0;background:var(--background);}"
+    },
+    {
+      "name": "Bottom Tab Bar",
+      "kind": "nav",
+      "refersTo": "bottom-tab-active",
+      "description": "Phone tab bar in the section tint; the active tab lifts onto a white card in Deep Indigo.",
+      "html": "<nav class=\"ds-tabbar\"><a class=\"ds-bt\" href=\"#\"><svg viewBox=\"0 0 24 24\"><path d=\"M3 10l9-7 9 7v10a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z\"/></svg>Home</a><a class=\"ds-bt\" aria-current=\"page\" href=\"#\"><svg viewBox=\"0 0 24 24\"><rect x=\"2\" y=\"6\" width=\"14\" height=\"12\" rx=\"2\"/><path d=\"M16 10l6-3v10l-6-3\"/></svg>Videos</a><a class=\"ds-bt\" href=\"#\"><svg viewBox=\"0 0 24 24\"><path d=\"M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10 21h4\"/></svg>Chimes</a></nav>",
+      "css": ":host{--primary:#2c3c8f;--primary-foreground:#fff;--card:#fff;--background:#f7f7fb;--foreground:#171a2b;--muted:#eceef5;--muted-foreground:#55596e;--border:#dfe1ea;--input:#cfd2de;--ring:#2c3c8f;--success:#11702f;--warning:#865000;--section:#cdd7f6;--section-muted:#3f4359;}.ds-tabbar{font-family:'Schibsted Grotesk', ui-sans-serif, system-ui, sans-serif;display:flex;align-items:flex-end;gap:4px;background:var(--section);padding:8px;width:320px;} .ds-bt{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;height:48px;border-radius:16px;font-size:13px;font-weight:600;color:var(--section-muted);text-decoration:none;} .ds-bt svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;} .ds-bt:hover{background:rgba(255,255,255,.6);color:var(--foreground);} .ds-bt:focus-visible{outline:none;box-shadow:0 0 0 3px rgba(44,60,143,.5);} .ds-bt[aria-current=page]{height:56px;background:var(--card);color:var(--primary);} .ds-bt[aria-current=page] svg{stroke-width:2.4;}"
+    },
+    {
+      "name": "Status Pill",
+      "kind": "chip",
+      "refersTo": "mode-pill",
+      "description": "Inverted Ink pill in the phone top bar; dot reports USB mode.",
+      "html": "<button class=\"ds-pill\"><i></i>Present</button>",
+      "css": ":host{--primary:#2c3c8f;--primary-foreground:#fff;--card:#fff;--background:#f7f7fb;--foreground:#171a2b;--muted:#eceef5;--muted-foreground:#55596e;--border:#dfe1ea;--input:#cfd2de;--ring:#2c3c8f;--success:#11702f;--warning:#865000;--section:#cdd7f6;--section-muted:#3f4359;}.ds-pill{font-family:'Schibsted Grotesk', ui-sans-serif, system-ui, sans-serif;display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 14px;border:none;border-radius:9999px;background:var(--foreground);color:var(--background);font-size:14px;font-weight:600;cursor:pointer;} .ds-pill i{width:8px;height:8px;border-radius:50%;background:#25cb55;} .ds-pill:hover{background:rgba(23,26,43,.85);} .ds-pill:focus-visible{outline:none;box-shadow:0 0 0 3px rgba(44,60,143,.5);}"
     }
   ],
   "narrative": {
-    "northStar": "The Glovebox Console",
-    "overview": "Argus is a utility panel you open beside the car. You check it in a parking lot in full sun, on a phone, over a link that may drop at any moment. It is not a dashboard to admire. Everything on screen is a control, a reading, or a piece of footage, and nothing is decorative. Neutral surfaces carry the weight, and a single Signal Blue marks what is live or what you can press. The status colors (green, amber, red) speak only when the device has something to report.",
+    "northStar": "Section Colours, Soft",
+    "overview": "Every section of Argus owns one pale colour, so you know where you are by colour alone before you read a word. Videos is periwinkle, Chimes butter, Light shows rose, Music mint, Wraps peach, Analytics sky, Cleanup lilac, and Home, Logs and Settings a quiet lilac-grey. The tint paints the phone's top bar, the page's header band, the bottom tab bar and the sidebar chip; the browser chrome (`theme-color`) is set to it at runtime so the top of the phone runs into the band without a seam. Ink stays dark on every tint. A single deep indigo carries everything that is selected, primary or focused, and it is the same indigo in every section.\n\nEach page opens on its tinted header band: a big, heavy Schibsted Grotesk title and a one-line summary, ending in a soft white sheet whose top edge is rounded at 24px. Work happens on that sheet, in flat white cards with a hairline ring. The status colours (green, amber, red) speak only when the device has something to report. The look refuses the grey admin template with one blue accent, and it refuses sci-fi: the video stage and its HUD stay dark and calm.\n\nControls are shadcn/ui, all of them, restyled through the semantic tokens in `web/src/app/globals.css` (with `--success`, `--warning`, `--link` and the `--section` family added). Light and dark are equal citizens: the theme follows the OS and can be overridden (`localStorage` key `argus-theme`), and in dark mode every tint becomes a deep, saturated version of itself under light ink.",
     "keyCharacteristics": [
-      "One accent (Signal Blue); green, amber, and red mean device state, never decoration.",
-      "Flat neutral planes with light lift; shadows are small and functional.",
-      "Tight 4px corners on almost everything; full rounding only for pills, dots, and spinners.",
-      "Inter throughout, in a compact scale dominated by 14px and 12px.",
-      "A charcoal sidebar that stays dark in both themes.",
-      "Phone-first: the sidebar collapses to a drawer below 1024px."
+      "One pale tint per section; dark ink on every tint; one deep indigo for primary, selected and focus.",
+      "Every page starts with a tinted header band that ends in a 24px rounded sheet.",
+      "Phone: tinted top bar, tinted bottom tab bar with the active tab lifted onto a card in indigo, a menu drawer for the rest.",
+      "Desktop: a white sidebar with a tint chip per page, plus a Device panel at xl.",
+      "Flat cards with a hairline ring; shadows only on things that float.",
+      "Schibsted Grotesk throughout, 15px body, 40px controls, soft 16px control corners."
     ],
     "rules": [
       {
-        "name": "The One Signal Rule",
-        "body": "Signal Blue is the only hue that means \"act here\" or \"you are here.\" If a second color starts doing that job, it's wrong.",
+        "name": "The Colour Is the Place Rule",
+        "body": "A tint means \"you are in this section\". It paints the top bar, the header band, the bottom bar, the sidebar chip and the active sidebar row, and nothing else; it never marks state or emphasis.",
         "section": "colors"
       },
       {
-        "name": "The State-Only Rule",
-        "body": "Green, amber, and red appear only when they report real device or request state. Never use them for decoration or categories.",
+        "name": "The One Indigo Rule",
+        "body": "Selection, the main action and keyboard focus are always Deep Indigo, in every section and both themes. No section re-colours its buttons or tabs to match its tint.",
         "section": "colors"
       },
       {
-        "name": "The Sunlight Rule",
-        "body": "Muted text stays at or above 4.5:1 on its card (#6a6c6f on white). Field labels and timestamps get read in direct sun, so no lighter grays.",
+        "name": "The Dark Ink Rule",
+        "body": "Text on a tint is Section Ink or Section Muted, never white and never a darker shade of the tint itself.",
         "section": "colors"
       },
       {
-        "name": "The Weight-Not-Size Rule",
-        "body": "Separate levels with weight (500, 600, 700) and ink tone before reaching for a larger size. The screen is a phone.",
+        "name": "The State Speaks Rule",
+        "body": "Green, amber and red appear only when they report real device or file state (mode, connection, stale data, destructive actions).",
+        "section": "colors"
+      },
+      {
+        "name": "The Proportional Figures Rule",
+        "body": "Never use `tabular-nums`. Schibsted Grotesk's tabular figures space out the colons and points in times, sizes and dBm readings; numbers stay proportional everywhere.",
         "section": "typography"
       },
       {
-        "name": "The Float-Earns-Shadow Rule",
-        "body": "Only elements that sit above the page (toasts, alerts, drawers, the HUD) get more than `shadow-sm`.",
+        "name": "The Band and Sheet Rule",
+        "body": "Every page begins with `PageHeader`: the tinted band with the title, the one-line summary and at most a few small actions, ending in the rounded sheet. No page starts straight on white.",
+        "section": "layout"
+      },
+      {
+        "name": "The Hairline Rule",
+        "body": "A card is white on the page with a 1px Hairline ring (`ring-1 ring-border`) and no shadow. Only layers that float above the page get a shadow.",
         "section": "elevation"
       }
     ],
     "dos": [
-      "Do use Signal Blue (#005aff / #2e78ff) for the single most important action and the active location, and nowhere else.",
-      "Do use the shadcn primitives in `components/ui/` for standard controls, and the semantic color utilities (`bg-primary`, `text-muted-foreground`, `bg-success/12`, \u2026) so light and dark themes stay in step.",
-      "Do keep corners at 4px for cards, buttons, inputs, and tags.",
-      "Do keep muted text at or above 4.5:1 on its surface (#6a6c6f on white, #9c9d9f on graphite).",
-      "Do give icon-only controls at least 10px padding around a 20px icon.",
-      "Do keep the spinner moving under reduced motion, and cut every other transition to near-zero.",
-      "Do self-host every font and asset; the console must render with no internet."
+      "Do use shadcn/ui primitives from `web/src/components/ui/` for every control: buttons, tabs, toggles, inputs, selects, sliders, popovers, calendars, sheets. 100% shadcn is a user requirement.",
+      "Do start every page with `PageHeader` so the tinted band (36/40px weight 800 title) ends in the 24px rounded sheet.",
+      "Do register a new page in `NAV_ITEMS` with a section, so it gets its tint, its sidebar chip and its `theme-color`.",
+      "Do use Deep Indigo (#2c3c8f / #aab6f5) for the primary action, the selected state and focus in every section.",
+      "Do keep text on tints in Section Ink and Section Muted.",
+      "Do keep cards flat: white, 20px corners, 1px Hairline ring.",
+      "Do keep 40px as the default control height and 15px as the label size.",
+      "Do keep every font and asset self-hosted; the console must work on the Pi's offline access point.",
+      "Do check both themes, and hold WCAG AA contrast as the floor for a phone read in direct sun."
     ],
     "donts": [
-      "Don't introduce a second accent hue, or use green, amber, or red for anything but real state.",
-      "Don't add borders to cards; depth comes from tone and `shadow-sm`.",
-      "Don't reach for more than `shadow-sm` on anything that doesn't float above the page.",
-      "Don't call `window.confirm()` or hand-roll a modal overlay; use `useConfirm()` or `Dialog`.",
-      "Don't hardcode hex values in components when a token exists. The few existing ones in the HUD and map are exceptions, not precedent.",
-      "Don't use Tesla logos, fonts, or trade dress.",
-      "Don't load fonts, scripts, or images from a CDN at runtime."
+      "Don't hand-roll a control that shadcn/ui provides, or add a second component library.",
+      "Don't use `tabular-nums`; Schibsted's tabular figures space out punctuation.",
+      "Don't use a tint for state, emphasis or decoration outside the band, bars and nav chips.",
+      "Don't put white or tint-coloured text on a tint.",
+      "Don't add shadows to cards or rows that sit on the page.",
+      "Don't give a section its own accent colour for buttons or tabs.",
+      "Don't dress the video stage or HUD in sci-fi: no glows, scanlines, neon or grid overlays.",
+      "Don't load anything from a CDN at runtime."
     ]
   }
 }

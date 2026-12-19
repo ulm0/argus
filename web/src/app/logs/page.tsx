@@ -4,7 +4,10 @@ import { useEffect, useRef, useState, useCallback } from "react";
 import * as api from "@/lib/api";
 import type { LogLine, LogPriority } from "@/lib/types";
 import { useToast } from "@/components/Toast";
+import { ArrowDown, Copy, Download, Eraser, RefreshCw } from "lucide-react";
+import PageHeader from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
@@ -31,11 +34,11 @@ const PRIORITY_STYLES: Record<LogPriority, string> = {
   debug: "text-muted-foreground",
 };
 
-const PRIORITY_BADGE: Record<LogPriority, string> = {
-  error: "bg-destructive/12 text-destructive",
-  warn:  "bg-warning/12 text-warning",
-  info:  "bg-primary/10 text-link",
-  debug: "bg-muted text-muted-foreground",
+const PRIORITY_BADGE: Record<LogPriority, "destructive" | "warning" | "secondary" | "outline"> = {
+  error: "destructive",
+  warn:  "warning",
+  info:  "secondary",
+  debug: "outline",
 };
 
 const UNITS = ["argus", "NetworkManager", "hostapd", "smbd", "sshd", "kernel"];
@@ -57,7 +60,6 @@ export default function LogsPage() {
   const [follow, setFollow] = useState(true);
   const { showToast } = useToast();
 
-  const bottomRef = useRef<HTMLDivElement>(null);
   const esRef = useRef<EventSource | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const bufferRef = useRef<KeyedLine[]>([]);
@@ -144,9 +146,10 @@ export default function LogsPage() {
   }, [connect]);
 
   useEffect(() => {
-    if (autoScroll && bottomRef.current) {
-      bottomRef.current.scrollIntoView({ behavior: "auto" });
-    }
+    // Scroll the viewer itself: scrollIntoView would also scroll the page that
+    // now holds the viewer below its header.
+    const el = containerRef.current;
+    if (autoScroll && el) el.scrollTop = el.scrollHeight;
   }, [lines, autoScroll]);
 
   const handleScroll = useCallback(() => {
@@ -193,22 +196,23 @@ export default function LogsPage() {
   };
 
   return (
-    <div className="flex h-full flex-col p-6 gap-4">
-      <div>
-        <h1 className="text-2xl font-bold text-foreground">Journal Logs</h1>
-        <p className="mt-1 text-sm text-muted-foreground">
-          Live stream of systemd journal entries.
-        </p>
-      </div>
+    <div className="w-full space-y-5 p-5 lg:p-8">
+      <PageHeader
+        title="Logs"
+        description="Live stream of systemd journal entries."
+        actions={
+          <Badge variant={connected ? "success" : "secondary"} className="bg-card/70">
+            <span aria-hidden className="size-1.5 rounded-full bg-current" />
+            {connected ? "Connected" : "Disconnected"}
+          </Badge>
+        }
+      />
 
       {/* Controls */}
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
         {/* Unit selector */}
         <Select value={unit} onValueChange={setUnit}>
-          <SelectTrigger
-            aria-label="Systemd unit"
-            className="bg-muted text-foreground data-[size=default]:h-9 dark:bg-muted"
-          >
+          <SelectTrigger aria-label="Systemd unit" className="w-full sm:w-44">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -222,10 +226,7 @@ export default function LogsPage() {
 
         {/* Priority filter */}
         <Select value={filter} onValueChange={(v) => setFilter(v as LogPriority | "all")}>
-          <SelectTrigger
-            aria-label="Priority filter"
-            className="bg-muted text-foreground data-[size=default]:h-9 dark:bg-muted"
-          >
+          <SelectTrigger aria-label="Priority filter" className="w-full sm:w-40">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
@@ -244,111 +245,106 @@ export default function LogsPage() {
           placeholder="Filter messages…"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
-          className="h-9 w-52 bg-muted text-foreground dark:bg-muted"
+          className="col-span-2 sm:w-56"
         />
 
         {/* Follow toggle */}
-        <Label className="flex items-center gap-2 text-sm font-normal text-secondary-foreground">
+        <Label className="col-span-2 flex h-10 items-center gap-2.5 text-[15px] font-semibold sm:col-span-1 sm:px-1">
           <Switch checked={follow} onCheckedChange={(checked) => setFollow(checked === true)} />
           Follow
         </Label>
+      </div>
 
+      <div className="flex flex-wrap items-center gap-2">
         {/* Reconnect */}
-        <Button variant="secondary" onClick={connect}>
+        <Button variant="outline" size="sm" onClick={connect}>
+          <RefreshCw />
           Reconnect
         </Button>
 
         {/* Export */}
-        <Button variant="secondary" onClick={downloadLines} disabled={visible.length === 0}>
+        <Button variant="outline" size="sm" onClick={downloadLines} disabled={visible.length === 0}>
+          <Download />
           Download
         </Button>
 
-        <Button variant="secondary" onClick={copyLines} disabled={visible.length === 0}>
+        <Button variant="outline" size="sm" onClick={copyLines} disabled={visible.length === 0}>
+          <Copy />
           Copy
         </Button>
 
         {/* Clear */}
-        <Button
-          variant="secondary"
-          onClick={clearLines}
-          className="hover:border-destructive/50 hover:text-destructive"
-        >
+        <Button variant="outline" size="sm" onClick={clearLines} className="text-destructive hover:text-destructive">
+          <Eraser />
           Clear
         </Button>
 
-        {/* Status indicator */}
-        <div className="ml-auto flex items-center gap-2 text-xs text-muted-foreground">
-          <span
-            className={`h-2 w-2 rounded-full ${connected ? "bg-emerald-400" : "bg-muted-foreground"}`}
-          />
-          {connected ? "Connected" : "Disconnected"}
-          <span className="ml-2">
-            {visible.length}/{lines.length} lines
-          </span>
-        </div>
+        <span className="ml-auto text-sm font-medium text-muted-foreground">
+          {visible.length}/{lines.length} lines
+        </span>
       </div>
 
       {/* Log viewer */}
-      <div
-        ref={containerRef}
-        onScroll={handleScroll}
-        className="flex-1 overflow-y-auto rounded bg-card shadow-sm font-mono text-xs"
-        style={{ minHeight: 0 }}
-      >
-        {visible.length === 0 ? (
-          <div className="flex h-32 items-center justify-center text-muted-foreground">
-            {connected ? "Waiting for log entries…" : "Not connected."}
-          </div>
-        ) : (
-          <Table className="border-collapse text-xs">
-            <TableBody>
-              {visible.map((line) => {
-                const [date, time] = splitTimestamp(line.timestamp);
-                return (
-                <TableRow
-                  key={line.id}
-                  className="border-border/30"
-                >
-                  <TableCell className="w-[80px] px-3 py-1 text-muted-foreground sm:w-[180px]">
-                    <span className="hidden sm:inline">{date} </span>
-                    {time}
-                  </TableCell>
-                  <TableCell className="w-14 px-2 py-1">
-                    <Badge
-                      className={cn(
-                        "h-auto rounded border-0 px-1 py-0.5 text-[11px] font-semibold uppercase tracking-wide",
-                        PRIORITY_BADGE[line.priority],
-                      )}
-                    >
-                      {line.priority}
-                    </Badge>
-                  </TableCell>
-                  <TableCell
-                    className={cn("px-3 py-1 break-all whitespace-normal", PRIORITY_STYLES[line.priority])}
-                  >
-                    {line.message}
-                  </TableCell>
-                </TableRow>
-                );
-              })}
-            </TableBody>
-          </Table>
-        )}
-        <div ref={bottomRef} />
-      </div>
-
-      {/* Auto-scroll hint */}
-      {!autoScroll && (
-        <Button
-          onClick={() => {
-            setAutoScroll(true);
-            bottomRef.current?.scrollIntoView({ behavior: "smooth" });
-          }}
-          className="self-end shadow-lg"
+      <Card className="relative gap-0 py-0">
+        <div
+          ref={containerRef}
+          onScroll={handleScroll}
+          className="h-[62dvh] min-h-72 overflow-y-auto font-mono text-xs lg:h-[calc(100dvh-24rem)]"
         >
-          ↓ Scroll to bottom
-        </Button>
-      )}
+          {visible.length === 0 ? (
+            <div className="flex h-32 items-center justify-center font-sans text-[15px] text-muted-foreground">
+              {connected ? "Waiting for log entries…" : "Not connected."}
+            </div>
+          ) : (
+            <Table className="border-collapse text-xs">
+              <TableBody>
+                {visible.map((line) => {
+                  const [date, time] = splitTimestamp(line.timestamp);
+                  return (
+                  <TableRow
+                    key={line.id}
+                    className="border-border/60 hover:bg-muted/50"
+                  >
+                    <TableCell className="w-[80px] px-3 py-1.5 align-top text-muted-foreground sm:w-[180px]">
+                      <span className="hidden sm:inline">{date} </span>
+                      {time}
+                    </TableCell>
+                    <TableCell className="w-16 px-1 py-1.5 align-top">
+                      <Badge
+                        variant={PRIORITY_BADGE[line.priority]}
+                        className="h-5 rounded-md px-1.5 font-sans text-[11px] uppercase tracking-wide"
+                      >
+                        {line.priority}
+                      </Badge>
+                    </TableCell>
+                    <TableCell
+                      className={cn("px-3 py-1.5 break-all whitespace-normal", PRIORITY_STYLES[line.priority])}
+                    >
+                      {line.message}
+                    </TableCell>
+                  </TableRow>
+                  );
+                })}
+              </TableBody>
+            </Table>
+          )}
+        </div>
+
+        {/* Auto-scroll hint */}
+        {!autoScroll && (
+          <Button
+            size="sm"
+            onClick={() => {
+              setAutoScroll(true);
+              containerRef.current?.scrollTo({ top: containerRef.current.scrollHeight, behavior: "smooth" });
+            }}
+            className="absolute right-3 bottom-3"
+          >
+            <ArrowDown />
+            Scroll to bottom
+          </Button>
+        )}
+      </Card>
     </div>
   );
 }

@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import * as api from "@/lib/api";
 import { useToast } from "@/components/Toast";
 import { useConfirm } from "@/components/ConfirmDialog";
+import { TriangleAlert } from "lucide-react";
+import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 
 // Switching to Edit is destructive to recording, so every entry point warns with
@@ -51,13 +53,15 @@ export default function EditModeBanner() {
   if (mode === null || mode === "edit") return null;
 
   return (
-    <div className="flex flex-wrap items-center gap-3 rounded-sm border border-warning bg-warning/12 px-4 py-3">
-      <p className="min-w-0 flex-1 text-sm text-foreground">
-        Device is in Present mode &mdash; uploads and deletes need Edit mode.
-      </p>
-      <Button onClick={handleSwitch} disabled={switching} className="disabled:opacity-60">
-        {switching ? "Switching…" : "Switch to Edit"}
-      </Button>
-    </div>
+    <Alert variant="warning">
+      <TriangleAlert />
+      <AlertTitle>Device is in Present mode</AlertTitle>
+      <AlertDescription>
+        Uploads and deletes need Edit mode.
+        <Button size="sm" onClick={handleSwitch} disabled={switching} className="mt-2.5 flex">
+          {switching ? "Switching…" : "Switch to Edit"}
+        </Button>
+      </AlertDescription>
+    </Alert>
   );
 }

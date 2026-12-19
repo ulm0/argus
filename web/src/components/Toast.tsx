@@ -34,7 +34,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
       <Toaster
         position="bottom-center"
         offset={{ bottom: "max(1.5rem, env(safe-area-inset-bottom))" }}
-        mobileOffset={{ bottom: "max(1rem, env(safe-area-inset-bottom))" }}
+        mobileOffset={{ bottom: "calc(5.5rem + env(safe-area-inset-bottom))" }}
       />
     </>
   );

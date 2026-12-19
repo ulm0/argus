@@ -14,7 +14,12 @@ import type {
 import { useToast } from "@/components/Toast";
 import { useConfirm } from "@/components/ConfirmDialog";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
+import { ArrowRight, ChevronDown, CircleAlert, LoaderCircle, RefreshCw } from "lucide-react";
+import PageHeader from "@/components/PageHeader";
+import { Alert, AlertAction, AlertTitle } from "@/components/ui/alert";
+import { Card, CardAction, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/components/ui/collapsible";
+import { Skeleton } from "@/components/ui/skeleton";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -47,12 +52,33 @@ function formatCpuCapacity(mhz?: number): string {
   return `${mhz.toFixed(0)} MHz`;
 }
 
-const HEALTH_STYLES: Record<string, { bg: string; text: string; dot: string }> = {
-  healthy: { bg: "bg-success/12", text: "text-success", dot: "bg-success" },
-  caution: { bg: "bg-warning/12", text: "text-warning", dot: "bg-warning" },
-  warning: { bg: "bg-warning/12", text: "text-warning", dot: "bg-warning" },
-  critical: { bg: "bg-destructive/12", text: "text-destructive", dot: "bg-destructive" },
+const HEALTH_VARIANT: Record<string, "success" | "warning" | "destructive"> = {
+  healthy: "success",
+  caution: "warning",
+  warning: "warning",
+  critical: "destructive",
 };
+
+const PRIORITY_VARIANT: Record<string, "destructive" | "warning" | "secondary"> = {
+  high: "destructive",
+  medium: "warning",
+};
+
+const FSCK_VARIANT: Record<string, "success" | "destructive"> = {
+  done: "success",
+  failed: "destructive",
+};
+
+function Metric({ label, value, note, children }: { label: string; value: React.ReactNode; note?: React.ReactNode; children?: React.ReactNode }) {
+  return (
+    <div className="rounded-xl bg-muted p-4">
+      <p className="text-sm font-semibold text-muted-foreground">{label}</p>
+      <p className="mt-1 text-2xl font-extrabold tracking-[-0.01em] text-foreground">{value}</p>
+      {note && <p className="mt-1 text-sm text-muted-foreground">{note}</p>}
+      {children}
+    </div>
+  );
+}
 
 export default function AnalyticsPage() {
   const [dashboard, setDashboard] = useState<CompleteAnalytics | null>(null);
@@ -160,10 +186,26 @@ export default function AnalyticsPage() {
     }
   };
 
+  const header = (
+    <PageHeader
+      title="Analytics"
+      description="Storage, recording time and filesystem health"
+      actions={
+        <Button variant="outline" size="sm" onClick={loadAll} disabled={refreshing || loading} className="bg-card/70">
+          <RefreshCw className={cn(refreshing && "animate-spin")} />
+          {refreshing ? "Refreshing…" : "Refresh"}
+        </Button>
+      }
+    />
+  );
+
   if (loading) {
     return (
-      <div className="flex min-h-full items-center justify-center">
-        <div className="h-8 w-8 animate-spin rounded-full border-4 border-border border-t-primary" />
+      <div className="w-full space-y-5 p-5 lg:p-8">
+        {header}
+        <Skeleton className="h-48 rounded-2xl" />
+        <Skeleton className="h-28 rounded-2xl" />
+        <Skeleton className="h-56 rounded-2xl" />
       </div>
     );
   }
@@ -171,7 +213,7 @@ export default function AnalyticsPage() {
   // The storage walk can fail on its own while the fsck endpoints answer fine,
   // so a null dashboard degrades the page instead of replacing it.
   const health = dashboard?.storage_health;
-  const style = HEALTH_STYLES[health?.status ?? ""] || HEALTH_STYLES.healthy;
+  const healthVariant = HEALTH_VARIANT[health?.status ?? ""] ?? "success";
   const alerts = health?.alerts ?? [];
   const recommendations = health?.recommendations ?? [];
   const partitionUsage = dashboard?.partition_usage ?? [];
@@ -179,316 +221,292 @@ export default function AnalyticsPage() {
   const folderBreakdown = dashboard?.folder_breakdown ?? [];
 
   return (
-    <div className="w-full space-y-6 p-6 lg:p-8">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-bold text-foreground">Storage Analytics</h1>
-        <Button
-          variant="outline"
-          onClick={loadAll}
-          disabled={refreshing}
-          className="text-secondary-foreground"
-        >
-          {refreshing ? "Refreshing…" : "Refresh"}
-        </Button>
-      </div>
+    <div className="w-full space-y-5 p-5 lg:p-8">
+      {header}
 
       {!dashboard && (
-        <Card className="items-center justify-center gap-4 p-12">
-          <p className="text-destructive">Could not load storage analytics.</p>
-          <Button onClick={loadAll} disabled={refreshing}>
-            {refreshing ? "Retrying…" : "Retry"}
-          </Button>
-        </Card>
+        <Alert variant="destructive">
+          <CircleAlert />
+          <AlertTitle>Could not load storage analytics.</AlertTitle>
+          <AlertAction>
+            <Button size="sm" variant="outline" onClick={loadAll} disabled={refreshing}>
+              {refreshing ? "Retrying…" : "Retry"}
+            </Button>
+          </AlertAction>
+        </Alert>
       )}
 
-      {/* Raspberry Pi System Stats */}
-      {systemMetrics && (
-        <Card className="gap-0 p-6">
-          <div className="flex flex-wrap items-baseline justify-between gap-2">
-            <h2 className="text-lg font-semibold text-foreground">Raspberry Pi System</h2>
-            {metricsAt && (
-              <span className="text-xs text-muted-foreground">
-                Updated {new Date(metricsAt).toLocaleTimeString()}
-              </span>
-            )}
-          </div>
-          <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-            <div className="rounded bg-muted p-4">
-              <p className="text-xs text-muted-foreground">CPU Usage</p>
-              <p className="mt-1 text-2xl font-bold text-foreground">
-                {systemMetrics.cpu.usage_percent.toFixed(1)}%
-              </p>
-              <p className="mt-1 text-xs text-muted-foreground">{systemMetrics.cpu.cores} cores</p>
-            </div>
-
-            <div className="rounded bg-muted p-4">
-              <p className="text-xs text-muted-foreground">CPU Capacity</p>
-              <p className="mt-1 text-2xl font-bold text-foreground">
-                {formatCpuCapacity(systemMetrics.cpu.capacity_mhz)}
-              </p>
-              <p className="mt-1 text-xs text-muted-foreground">
-                Temp: {systemMetrics.cpu.temp_c ? `${systemMetrics.cpu.temp_c.toFixed(1)} °C` : "N/A"}
-              </p>
-            </div>
-
-            {systemMetrics.power.watts !== undefined && (
-              <div className="rounded bg-muted p-4">
-                <p className="text-xs text-muted-foreground">Power Draw</p>
-                <p className="mt-1 text-2xl font-bold text-foreground">
-                  {systemMetrics.power.watts.toFixed(2)} W
-                </p>
-                <p className="mt-1 text-xs text-muted-foreground">Device sensor dependent</p>
-              </div>
-            )}
-
-            <div className="rounded bg-muted p-4">
-              <p className="text-xs text-muted-foreground">RAM</p>
-              <p className="mt-1 text-2xl font-bold text-foreground">
-                {formatBytes(systemMetrics.ram.used_bytes)} / {formatBytes(systemMetrics.ram.total_bytes)}
-              </p>
-              <Progress
-                value={systemMetrics.ram.total_bytes > 0 ? (systemMetrics.ram.used_bytes / systemMetrics.ram.total_bytes) * 100 : 0}
-                className="mt-2 h-3 bg-border"
-              />
-            </div>
-          </div>
-        </Card>
-      )}
-
-      {/* Health Card */}
+      {/* Health */}
       {dashboard && (
-      <Card className={cn("gap-0 p-6", style.bg)}>
-        <div className="flex items-center gap-3">
-          <span className={`h-3 w-3 rounded-full ${style.dot}`} />
-          <h2 className={`text-lg font-bold capitalize ${style.text}`}>{health?.status}</h2>
-          <span className={`ml-auto text-sm ${style.text}`}>Score: {health?.score}/100</span>
-        </div>
-        {alerts.length > 0 && (
-          <ul className="mt-3 space-y-1">
-            {alerts.map((a, i) => (
-              <li key={i} className={`text-xs ${style.text} opacity-80`}>&bull; {a}</li>
-            ))}
-          </ul>
-        )}
-        {recommendations.length > 0 && (
-          <div className="mt-3">
-            <p className={`text-xs font-semibold ${style.text}`}>Recommendations:</p>
-            <ul className="mt-1 space-y-0.5">
-              {recommendations.map((r, i) => (
-                <li key={i} className={`text-xs ${style.text} opacity-70`}>&rarr; {r}</li>
-              ))}
-            </ul>
-          </div>
-        )}
-      </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle>Storage health</CardTitle>
+            <CardDescription>Score: {health?.score}/100</CardDescription>
+            <CardAction>
+              <Badge variant={healthVariant} className="capitalize">
+                <span aria-hidden className="size-1.5 rounded-full bg-current" />
+                {health?.status}
+              </Badge>
+            </CardAction>
+          </CardHeader>
+          {(alerts.length > 0 || recommendations.length > 0) && (
+            <CardContent className="space-y-3 text-[15px]">
+              {alerts.length > 0 && (
+                <ul className="list-disc space-y-1 pl-5 text-foreground">
+                  {alerts.map((a, i) => (
+                    <li key={i}>{a}</li>
+                  ))}
+                </ul>
+              )}
+              {recommendations.length > 0 && (
+                <div>
+                  <p className="font-semibold text-foreground">Recommendations:</p>
+                  <ul className="mt-1 space-y-1 text-muted-foreground">
+                    {recommendations.map((r, i) => (
+                      <li key={i} className="flex gap-2">
+                        <ArrowRight className="mt-0.5 size-4 shrink-0" />
+                        {r}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </CardContent>
+          )}
+        </Card>
       )}
 
       {/* Recording Estimate */}
       {dashboard?.recording_estimate && Object.keys(dashboard.recording_estimate).length > 0 && (
-        <Card size="sm" className="gap-0 p-4">
-          <span className="text-sm text-muted-foreground">Estimated recording time remaining</span>
-          <div className="mt-2 grid grid-cols-2 gap-4 sm:grid-cols-3">
+        <Card>
+          <CardHeader>
+            <CardTitle>Estimated recording time remaining</CardTitle>
+          </CardHeader>
+          <CardContent className="grid grid-cols-2 gap-3 sm:grid-cols-3">
             {Object.entries(dashboard.recording_estimate).map(([key, hours]) => (
-              <div key={key}>
-                <p className="text-xs text-muted-foreground capitalize">{key}</p>
-                <p className="text-xl font-bold text-foreground">{(hours as number).toFixed(1)}h</p>
-              </div>
+              <Metric key={key} label={key.charAt(0).toUpperCase() + key.slice(1)} value={`${(hours as number).toFixed(1)}h`} />
             ))}
-          </div>
+          </CardContent>
         </Card>
       )}
 
       {/* Partition Usage */}
       {dashboard && (
-      <Card className="gap-0 p-6">
-        <h2 className="text-lg font-semibold text-foreground">Partition Usage</h2>
-        <div className="mt-4 space-y-4">
-          {partitionUsage.map((p: PartitionUsage) => (
-            <div key={p.name}>
-              <div className="flex items-center justify-between text-sm">
-                <span className="font-medium text-foreground">{p.label || p.name}</span>
-                <span className="text-muted-foreground">{formatBytes(p.used_bytes)} / {formatBytes(p.total_bytes)} <span className="ml-2 text-xs">({p.percent_used.toFixed(1)}%)</span></span>
+        <Card>
+          <CardHeader>
+            <CardTitle>Partition usage</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-5">
+            {partitionUsage.map((p: PartitionUsage) => (
+              <div key={p.name}>
+                <div className="flex flex-wrap items-baseline justify-between gap-x-3 text-[15px]">
+                  <span className="font-semibold text-foreground">{p.label || p.name}</span>
+                  <span className="text-muted-foreground">
+                    {formatBytes(p.used_bytes)} / {formatBytes(p.total_bytes)} ({p.percent_used.toFixed(1)}%)
+                  </span>
+                </div>
+                <Progress
+                  value={p.percent_used}
+                  aria-label={`${p.label || p.name} usage`}
+                  className={cn(
+                    "mt-2",
+                    p.percent_used > 90
+                      ? "*:data-[slot=progress-indicator]:bg-destructive"
+                      : p.percent_used > 70 && "*:data-[slot=progress-indicator]:bg-warning",
+                  )}
+                />
+                <p className="mt-1.5 text-sm text-muted-foreground">{formatBytes(p.free_bytes)} free</p>
               </div>
+            ))}
+          </CardContent>
+        </Card>
+      )}
+
+      {/* Raspberry Pi System Stats */}
+      {systemMetrics && (
+        <Card>
+          <CardHeader>
+            <CardTitle>Raspberry Pi system</CardTitle>
+            {metricsAt && (
+              <CardDescription>Updated {new Date(metricsAt).toLocaleTimeString()}</CardDescription>
+            )}
+          </CardHeader>
+          <CardContent className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+            <Metric
+              label="CPU usage"
+              value={`${systemMetrics.cpu.usage_percent.toFixed(1)}%`}
+              note={`${systemMetrics.cpu.cores} cores`}
+            />
+            <Metric
+              label="CPU capacity"
+              value={formatCpuCapacity(systemMetrics.cpu.capacity_mhz)}
+              note={`Temp: ${systemMetrics.cpu.temp_c ? `${systemMetrics.cpu.temp_c.toFixed(1)} °C` : "N/A"}`}
+            />
+            {systemMetrics.power.watts !== undefined && (
+              <Metric label="Power draw" value={`${systemMetrics.power.watts.toFixed(2)} W`} note="Device sensor dependent" />
+            )}
+            <Metric
+              label="RAM"
+              value={`${formatBytes(systemMetrics.ram.used_bytes)} / ${formatBytes(systemMetrics.ram.total_bytes)}`}
+            >
               <Progress
-                value={p.percent_used}
-                className={cn(
-                  "mt-1.5 h-3 bg-border",
-                  p.percent_used > 90
-                    ? "*:data-[slot=progress-indicator]:bg-destructive"
-                    : p.percent_used > 70 && "*:data-[slot=progress-indicator]:bg-warning",
-                )}
+                value={systemMetrics.ram.total_bytes > 0 ? (systemMetrics.ram.used_bytes / systemMetrics.ram.total_bytes) * 100 : 0}
+                aria-label="RAM usage"
+                className="mt-3 bg-card"
               />
-              <p className="mt-1 text-xs text-muted-foreground">{formatBytes(p.free_bytes)} free</p>
-            </div>
-          ))}
-        </div>
-      </Card>
+            </Metric>
+          </CardContent>
+        </Card>
       )}
 
       {/* Video Stats */}
       {videoStatistics.length > 0 && (
-        <Card className="gap-0 p-6">
-          <h2 className="text-lg font-semibold text-foreground">Video Statistics</h2>
-          <div className="mt-4">
-            <Table className="text-left">
+        <Card>
+          <CardHeader>
+            <CardTitle>Video statistics</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <Table className="text-[15px]">
               <TableHeader>
-                <TableRow className="border-border hover:bg-transparent">
-                  <TableHead className="h-auto px-0 pb-2 pr-4 text-muted-foreground">Folder</TableHead>
-                  <TableHead className="h-auto px-0 pb-2 pr-4 text-right text-muted-foreground">Events</TableHead>
-                  <TableHead className="h-auto px-0 pb-2 text-right text-muted-foreground">Size</TableHead>
+                <TableRow className="hover:bg-transparent">
+                  <TableHead className="pl-0 font-semibold text-muted-foreground">Folder</TableHead>
+                  <TableHead className="text-right font-semibold text-muted-foreground">Events</TableHead>
+                  <TableHead className="pr-0 text-right font-semibold text-muted-foreground">Size</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {videoStatistics.map((vs: VideoStats) => (
-                  <TableRow key={vs.folder} className="border-border hover:bg-transparent">
-                    <TableCell className="px-0 py-2 pr-4 font-medium text-foreground">{vs.folder}</TableCell>
-                    <TableCell className="px-0 py-2 pr-4 text-right tabular-nums text-secondary-foreground">{vs.count}</TableCell>
-                    <TableCell className="px-0 py-2 text-right tabular-nums text-secondary-foreground">{formatBytes(vs.size_bytes)}</TableCell>
+                  <TableRow key={vs.folder} className="hover:bg-transparent">
+                    <TableCell className="py-2.5 pl-0 font-semibold text-foreground">{vs.folder}</TableCell>
+                    <TableCell className="py-2.5 text-right text-muted-foreground">{vs.count}</TableCell>
+                    <TableCell className="py-2.5 pr-0 text-right text-muted-foreground">{formatBytes(vs.size_bytes)}</TableCell>
                   </TableRow>
                 ))}
               </TableBody>
             </Table>
-          </div>
+          </CardContent>
         </Card>
       )}
 
       {/* Folder Breakdown */}
       {folderBreakdown.length > 0 && (
-        <Card className="gap-0 p-6">
-          <h2 className="text-lg font-semibold text-foreground">Folder Breakdown</h2>
-          <div className="mt-4 space-y-2">
-            {folderBreakdown.map((fb) => (
-              <div key={fb.name}>
-                <div className="flex items-center justify-between text-sm">
-                  <span className="text-foreground">{fb.name}</span>
-                  <span className="flex items-center gap-2 text-muted-foreground">
+        <Card>
+          <CardHeader>
+            <CardTitle>Folder breakdown</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <ul className="divide-y divide-border">
+              {folderBreakdown.map((fb) => (
+                <li key={fb.name} className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 py-2.5 text-[15px] first:pt-0 last:pb-0">
+                  <span className="font-semibold text-foreground">{fb.name}</span>
+                  <span className="flex items-center gap-3 text-muted-foreground">
                     <span>{fb.count} items</span>
                     <span>{fb.size_mb.toFixed(1)} MB</span>
-                    <Badge className={cn("h-auto rounded px-1.5 py-0.5", fb.priority === "high" ? "bg-destructive/12 text-destructive" : fb.priority === "medium" ? "bg-warning/12 text-warning" : "bg-muted text-muted-foreground")}>
+                    <Badge variant={PRIORITY_VARIANT[fb.priority] ?? "secondary"} className="capitalize">
                       {fb.priority}
                     </Badge>
                   </span>
-                </div>
-              </div>
-            ))}
-          </div>
+                </li>
+              ))}
+            </ul>
+          </CardContent>
         </Card>
       )}
 
       {/* Fsck Controls */}
-      <Card className="gap-0 p-6">
-        <div className="flex items-baseline justify-between gap-4">
-          <h2 className="text-lg font-semibold text-foreground">Filesystem Check</h2>
-          <p className="text-xs text-muted-foreground">
-            Quick = read-only verification · Repair = applies non-interactive fixes
-          </p>
-        </div>
+      <Card>
+        <CardHeader>
+          <CardTitle>Filesystem check</CardTitle>
+          <CardDescription>Quick = read-only verification · Repair = applies non-interactive fixes</CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          {fsckStatus?.running && (
+            <Alert>
+              <LoaderCircle className="animate-spin" />
+              <AlertTitle>Running on {fsckStatus.partition || "…"}</AlertTitle>
+              <AlertAction>
+                <Button variant="outline" size="sm" onClick={handleCancelFsck} className="text-destructive hover:text-destructive">
+                  Cancel
+                </Button>
+              </AlertAction>
+            </Alert>
+          )}
 
-        {fsckStatus?.running && (
-          <div className="mt-4 rounded-sm bg-primary/10 p-4">
-            <div className="flex items-center justify-between">
-              <p className="text-sm font-medium text-link">
-                Running on {fsckStatus.partition || "…"}
-              </p>
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={handleCancelFsck}
-                className="bg-destructive/12 text-sm text-destructive hover:bg-destructive/12 hover:text-destructive hover:opacity-80"
-              >
-                Cancel
-              </Button>
-            </div>
+          {/* Per-partition controls */}
+          <ul className="space-y-2">
+            {partitionUsage.map((p) => (
+              <li key={p.name} className="flex flex-wrap items-center justify-between gap-3 rounded-xl bg-muted px-3.5 py-2.5">
+                <div className="min-w-0 text-[15px]">
+                  <span className="font-semibold text-foreground">{p.label || p.name}</span>
+                  <span className="ml-2 text-sm text-muted-foreground">{p.name}</span>
+                </div>
+                <div className="flex gap-2">
+                  <Button size="sm" onClick={() => handleStartFsck([p.name], "quick")} disabled={fsckRunning}>
+                    Quick Check
+                  </Button>
+                  <Button variant="outline" size="sm" onClick={() => handleStartFsck([p.name], "repair")} disabled={fsckRunning}>
+                    Repair
+                  </Button>
+                </div>
+              </li>
+            ))}
+          </ul>
+
+          {/* All-partitions controls */}
+          <div className="flex flex-wrap gap-2 border-t border-border pt-4">
+            <Button onClick={() => handleStartFsck(undefined, "quick")} disabled={fsckRunning}>
+              Quick Check (all)
+            </Button>
+            <Button variant="outline" onClick={() => handleStartFsck(undefined, "repair")} disabled={fsckRunning}>
+              Repair (all)
+            </Button>
           </div>
-        )}
 
-        {/* Per-partition controls */}
-        <div className="mt-4 space-y-2">
-          {partitionUsage.map((p) => (
-            <div key={p.name} className="flex flex-wrap items-center justify-between gap-3 rounded-sm bg-muted px-3 py-2">
-              <div className="text-sm">
-                <span className="font-medium text-foreground">{p.label || p.name}</span>
-                <span className="ml-2 text-xs text-muted-foreground">{p.name}</span>
-              </div>
-              <div className="flex gap-2">
-                <Button
-                  size="sm"
-                  onClick={() => handleStartFsck([p.name], "quick")}
-                  disabled={fsckRunning}
-                  className="shadow-sm"
-                >
-                  Quick Check
-                </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => handleStartFsck([p.name], "repair")}
-                  disabled={fsckRunning}
-                  className="text-secondary-foreground"
-                >
-                  Repair
-                </Button>
-              </div>
-            </div>
-          ))}
-        </div>
-
-        {/* All-partitions controls */}
-        <div className="mt-4 flex flex-wrap gap-3 border-t border-border pt-4">
-          <Button onClick={() => handleStartFsck(undefined, "quick")} disabled={fsckRunning} className="shadow-sm">
-            Quick Check (all)
-          </Button>
-          <Button variant="outline" onClick={() => handleStartFsck(undefined, "repair")} disabled={fsckRunning} className="text-secondary-foreground">
-            Repair (all)
-          </Button>
-        </div>
-
-        {fsckHistory.length > 0 && (
-          <div className="mt-6">
-            <h3 className="text-sm font-semibold text-secondary-foreground">History</h3>
-            <div className="mt-2 space-y-2">
-              {fsckHistory.slice().reverse().slice(0, 10).map((h, i) => {
-                const detail = (h.output || "").trim() || h.error || "";
-                return (
-                  <details key={i} className="group rounded-sm bg-muted px-3 py-2 text-sm">
-                    <summary className="flex cursor-pointer list-none items-center justify-between gap-3">
-                      <div className="flex flex-wrap items-baseline gap-2">
-                        <span className="font-medium text-foreground">{h.partition}</span>
-                        {h.fs_type && (
-                          <Badge className="h-auto rounded bg-muted px-1.5 py-0.5 text-[11px] font-normal uppercase tracking-wide text-muted-foreground">
-                            {h.fs_type}
-                          </Badge>
-                        )}
-                        {h.mode && (
-                          <Badge className="h-auto rounded bg-muted px-1.5 py-0.5 text-[11px] font-normal uppercase tracking-wide text-muted-foreground">
-                            {h.mode}
-                          </Badge>
-                        )}
-                        <span className="text-xs text-muted-foreground">{formatDate(h.started_at)}</span>
-                      </div>
-                      <div className="flex items-center gap-2">
-                        <span className="text-[11px] tabular-nums text-muted-foreground">
-                          exit {h.exit_code}
+          {fsckHistory.length > 0 && (
+            <div className="pt-2">
+              <h3 className="text-base font-bold text-foreground">History</h3>
+              <div className="mt-2 space-y-2">
+                {fsckHistory.slice().reverse().slice(0, 10).map((h, i) => {
+                  const detail = (h.output || "").trim() || h.error || "";
+                  return (
+                    <Collapsible key={i} className="group rounded-xl bg-muted text-[15px]">
+                      <CollapsibleTrigger className="flex w-full cursor-pointer items-center justify-between gap-3 rounded-xl px-3.5 py-2.5 text-left outline-none focus-visible:ring-3 focus-visible:ring-ring/50">
+                        <span className="flex min-w-0 flex-wrap items-center gap-2">
+                          <span className="font-semibold text-foreground">{h.partition}</span>
+                          {h.fs_type && (
+                            <Badge variant="outline" className="uppercase">
+                              {h.fs_type}
+                            </Badge>
+                          )}
+                          {h.mode && (
+                            <Badge variant="outline" className="uppercase">
+                              {h.mode}
+                            </Badge>
+                          )}
+                          <span className="text-sm text-muted-foreground">{formatDate(h.started_at)}</span>
                         </span>
-                        <Badge className={cn("h-auto rounded px-2 py-0.5", h.status === "done" ? "bg-success/12 text-success" : h.status === "failed" ? "bg-destructive/12 text-destructive" : "bg-muted text-muted-foreground")}>
-                          {h.status}
-                        </Badge>
-                        <span className="text-xs text-muted-foreground transition-transform group-open:rotate-180">▾</span>
-                      </div>
-                    </summary>
-                    {detail ? (
-                      <pre className="mt-2 max-h-64 overflow-auto whitespace-pre-wrap break-words rounded bg-black/30 p-2 text-[11px] leading-snug text-secondary-foreground">
-                        {detail}
-                      </pre>
-                    ) : (
-                      <p className="mt-2 text-xs italic text-muted-foreground">No output captured.</p>
-                    )}
-                  </details>
-                );
-              })}
+                        <span className="flex shrink-0 items-center gap-2">
+                          <span className="text-sm text-muted-foreground">exit {h.exit_code}</span>
+                          <Badge variant={FSCK_VARIANT[h.status] ?? "secondary"}>{h.status}</Badge>
+                          <ChevronDown className="size-4 text-muted-foreground transition-transform group-data-[state=open]:rotate-180" />
+                        </span>
+                      </CollapsibleTrigger>
+                      <CollapsibleContent className="px-3.5 pb-3">
+                        {detail ? (
+                          <pre className="max-h-64 overflow-auto rounded-lg bg-card p-3 font-mono text-xs leading-snug break-words whitespace-pre-wrap text-foreground ring-1 ring-border">
+                            {detail}
+                          </pre>
+                        ) : (
+                          <p className="text-sm text-muted-foreground italic">No output captured.</p>
+                        )}
+                      </CollapsibleContent>
+                    </Collapsible>
+                  );
+                })}
+              </div>
             </div>
-          </div>
-        )}
+          )}
+        </CardContent>
       </Card>
     </div>
   );

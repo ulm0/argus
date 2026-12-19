@@ -16,7 +16,31 @@ import { useMapTheme } from "@/lib/useMapTheme";
 import ArgusHUD from "./ArgusHUD";
 import CornerResize from "./CornerResize";
 import { useToast } from "./Toast";
+import {
+  Download,
+  FileArchive,
+  FileSpreadsheet,
+  Gauge,
+  LayoutGrid,
+  Loader2,
+  Lock,
+  MapPin,
+  Maximize,
+  Minimize,
+  Pause,
+  Play,
+  Scissors,
+  SkipBack,
+  SkipForward,
+  StepBack,
+  StepForward,
+  Trash2,
+} from "lucide-react";
+import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Toggle } from "@/components/ui/toggle";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { cn } from "@/lib/utils";
 import { useViewerScale } from "@/lib/useViewerScale";
 
 const MapOverlay = dynamic(() => import("./MapOverlay"), { ssr: false });
@@ -729,18 +753,18 @@ export default function DashcamPlayer({
   // Telemetry progress as a corner pill — it used to be a full-bleed overlay
   // that hid a video that was ready to play.
   const seiPill = seiLoading ? (
-    <div className="absolute bottom-1 left-1 z-20 rounded px-1.5 py-0.5 bg-black/50 text-[10px] font-medium text-white/70">
+    <div className="absolute bottom-2 left-2 z-20 rounded-full bg-black/60 px-2 py-0.5 text-xs font-medium text-white/85">
       {seiProgress}
     </div>
   ) : null;
 
   const bufferSpinner = buffering && !streamError ? (
-    <div className="absolute right-2 top-2 z-20 h-4 w-4 animate-spin rounded-full border-2 border-white/30 border-t-white" />
+    <Loader2 className="absolute right-2 top-2 z-20 size-5 animate-spin text-white/80" aria-label="Buffering" />
   ) : null;
 
   const errorOverlay = streamError ? (
     <div className="absolute inset-0 z-30 flex flex-col items-center justify-center gap-3 bg-black/85 px-6 text-center">
-      <p className="text-sm text-zinc-300">This clip failed to load</p>
+      <p className="text-base font-medium text-white/85">This clip failed to load</p>
       <Button size="sm" onClick={retryStream}>
         Retry
       </Button>
@@ -750,7 +774,7 @@ export default function DashcamPlayer({
   return (
     <div
       ref={containerRef}
-      className={`flex flex-col w-full bg-black ${isFullscreen ? "h-screen" : ""} ${pseudoFs ? "fixed inset-0 z-50" : ""}`}
+      className={cn("flex w-full flex-col bg-black", isFullscreen && "h-screen", pseudoFs && "fixed inset-0 z-50")}
     >
       {/* Video area — single or composed */}
       {viewMode === "composed" ? (
@@ -787,12 +811,12 @@ export default function DashcamPlayer({
                   className="group/cell relative overflow-hidden bg-black"
                 >
                   {!hasCam ? (
-                    <div className="absolute inset-0 flex items-center justify-center text-zinc-800 text-[10px] uppercase tracking-widest">
+                    <div className="absolute inset-0 flex items-center justify-center text-xs font-medium text-white/30">
                       {CAMERA_LABELS[cam]}
                     </div>
                   ) : encrypted ? (
-                    <div className="absolute inset-0 flex flex-col items-center justify-center gap-1 bg-zinc-900/60 text-zinc-500 text-[10px]">
-                      <LockIcon className="h-4 w-4" />
+                    <div className="absolute inset-0 flex flex-col items-center justify-center gap-1 bg-white/5 text-xs text-white/55">
+                      <Lock className="size-4" />
                       <span>Encrypted</span>
                     </div>
                   ) : file ? (
@@ -834,7 +858,7 @@ export default function DashcamPlayer({
                     </div>
                   )}
                   {hasCam && !encrypted && (
-                    <div className="absolute bottom-1 left-1 rounded px-1 py-0.5 bg-black/50 text-[9px] font-medium text-white/50">
+                    <div className="absolute bottom-1 left-1 rounded-md bg-black/55 px-1.5 py-0.5 text-[11px] font-medium text-white/80">
                       {CAMERA_LABELS[cam]}
                     </div>
                   )}
@@ -842,13 +866,11 @@ export default function DashcamPlayer({
                     <a
                       href={downloadUrlFn(file)}
                       download
-                      className="absolute bottom-1 right-1 rounded p-0.5 bg-black/50 text-white/40 opacity-0 group-hover/cell:opacity-100 hover:!text-white transition-opacity [@media(pointer:coarse)]:opacity-100"
+                      className="absolute bottom-1 right-1 rounded-md bg-black/55 p-1 text-white/70 opacity-0 transition-opacity group-hover/cell:opacity-100 hover:!text-white [@media(pointer:coarse)]:opacity-100"
                       title={`Download ${CAMERA_LABELS[cam]}`}
                       onClick={(e) => e.stopPropagation()}
                     >
-                      <svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                        <path strokeLinecap="round" strokeLinejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M12 4v12m0 0-4-4m4 4 4-4" />
-                      </svg>
+                      <Download className="size-3.5" />
                     </a>
                   )}
                 </div>
@@ -884,16 +906,16 @@ export default function DashcamPlayer({
         // ── Single camera view ──
         <div className="relative w-full bg-black" style={{ aspectRatio: "16/9" }}>
           {isEncrypted ? (
-            <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 px-6 text-center text-zinc-400">
-              <LockIcon />
-              <p className="text-sm">Encrypted or unreadable</p>
-              <p className="max-w-sm text-xs text-zinc-500">
+            <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 px-6 text-center text-white/75">
+              <Lock className="size-6" />
+              <p className="text-base font-semibold text-white">Encrypted or unreadable</p>
+              <p className="max-w-md text-sm text-white/65">
                 Either this clip was encrypted on the drive (Tesla 2026.20+) — view it at{" "}
                 <a
                   href="https://dashcam.tesla.com"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="text-blue-400 hover:underline"
+                  className="font-semibold text-white underline underline-offset-2"
                 >
                   dashcam.tesla.com
                 </a>{" "}
@@ -919,7 +941,7 @@ export default function DashcamPlayer({
               playsInline
             />
           ) : (
-            <div className="absolute inset-0 flex items-center justify-center text-zinc-500 text-sm">
+            <div className="absolute inset-0 flex items-center justify-center text-sm text-white/55">
               No video available
             </div>
           )}
@@ -960,17 +982,16 @@ export default function DashcamPlayer({
 
           {/* Overlay play button */}
           {!isPlaying && !isEncrypted && streamSrc && !streamError && (
-            <button
+            <Button
+              variant="ghost"
               onClick={togglePlay}
-              className="absolute inset-0 flex items-center justify-center bg-black/20 transition-opacity hover:bg-black/30"
+              className="absolute inset-0 h-auto rounded-none bg-black/20 hover:bg-black/30"
               aria-label="Play"
             >
-              <div className="flex h-16 w-16 items-center justify-center rounded-full bg-white/90 shadow-lg">
-                <svg className="ml-1 h-7 w-7 text-zinc-900" fill="currentColor" viewBox="0 0 24 24">
-                  <path d="M8 5v14l11-7z" />
-                </svg>
-              </div>
-            </button>
+              <span className="flex size-16 items-center justify-center rounded-full bg-white/90 text-black">
+                <Play className="ml-1 size-7 fill-current" />
+              </span>
+            </Button>
           )}
         </div>
       )}
@@ -978,11 +999,13 @@ export default function DashcamPlayer({
       {/* Controls */}
       {/* The control bar is always dark; scope it to dark tokens so state and
           link colors keep their contrast in light mode too. */}
-      <div className="dark bg-zinc-900 px-3 py-2 space-y-2">
+      <div className="dark space-y-2 bg-card px-3 py-2 text-foreground">
         {/* Seek bar — spans the whole event, not just the current clip. The
-            -my-2/py-2 wrapper is the touch target; the bar itself stays thin. */}
+            -my-2/py-2 wrapper is the touch target; the bar itself stays thin.
+            It stays a custom slider rather than the shadcn Slider: it carries
+            clip boundaries, the trigger and the export marks on its track. */}
         <div
-          className="group relative -my-2 w-full cursor-pointer touch-none py-2"
+          className="group relative -my-1 w-full cursor-pointer touch-none py-3 rounded-full outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
           role="slider"
           tabIndex={0}
           aria-label="Seek"
@@ -998,7 +1021,7 @@ export default function DashcamPlayer({
         >
           <div
             ref={seekBarRef}
-            className="relative h-1.5 w-full rounded-full bg-zinc-700 transition-all group-hover:h-2.5"
+            className="relative h-2 w-full rounded-full bg-muted transition-all group-hover:h-2.5"
           >
             <div
               className="h-full rounded-full bg-primary"
@@ -1010,7 +1033,7 @@ export default function DashcamPlayer({
               clips.slice(1).map((_, i) => (
                 <div
                   key={i}
-                  className="absolute inset-y-0 w-px bg-black/60"
+                  className="absolute inset-y-0 w-px bg-background/70"
                   style={{ left: `${pct(clipStart(i + 1), totalDuration)}%` }}
                 />
               ))}
@@ -1021,7 +1044,7 @@ export default function DashcamPlayer({
               event.trigger_offset_sec > 0 &&
               totalDuration > 0 && (
                 <div
-                  className="absolute -inset-y-1 w-0.5 bg-destructive"
+                  className="absolute -inset-y-1 w-0.5 rounded-full bg-destructive"
                   style={{ left: `${pct(event.trigger_offset_sec, totalDuration)}%` }}
                   title="Trigger"
                 />
@@ -1030,13 +1053,13 @@ export default function DashcamPlayer({
             {/* Export in/out markers */}
             {markIn !== null && (
               <div
-                className="absolute -inset-y-1 w-0.5 bg-success"
+                className="absolute -inset-y-1 w-0.5 rounded-full bg-success"
                 style={{ left: `${pct((multiClip ? clipStart(clipIndex) : 0) + markIn, totalDuration)}%` }}
               />
             )}
             {markOut !== null && (
               <div
-                className="absolute -inset-y-1 w-0.5 bg-success"
+                className="absolute -inset-y-1 w-0.5 rounded-full bg-success"
                 style={{ left: `${pct((multiClip ? clipStart(clipIndex) : 0) + markOut, totalDuration)}%` }}
               />
             )}
@@ -1044,276 +1067,251 @@ export default function DashcamPlayer({
             {/* Handle — always visible once there is something to scrub */}
             {totalDuration > 0 && (
               <div
-                className="absolute top-1/2 h-3.5 w-3.5 -translate-y-1/2 rounded-full bg-primary shadow"
-                style={{ left: `calc(${pct(virtualTime, totalDuration)}% - 7px)` }}
+                className="absolute top-1/2 size-4 -translate-y-1/2 rounded-full border-2 border-primary bg-card"
+                style={{ left: `calc(${pct(virtualTime, totalDuration)}% - 8px)` }}
               />
             )}
           </div>
         </div>
 
         {/* Button row */}
-        <div className="flex flex-wrap items-center justify-between gap-y-2">
-          <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center justify-between gap-y-1">
+          <div className="flex flex-wrap items-center gap-0.5">
             {/* Prev clip */}
             {clips.length > 1 && (
-              <button
+              <Button
+                variant="ghost"
+                size="icon"
                 onClick={() => setClipIndex((i) => Math.max(0, i - 1))}
                 disabled={clipIndex === 0}
-                className="rounded p-1.5 text-zinc-300 hover:text-white disabled:opacity-30 transition-colors"
                 aria-label="Previous clip"
               >
-                <svg className="h-5 w-5" fill="currentColor" viewBox="0 0 24 24">
-                  <path d="M6 6h2v12H6zm3.5 6l8.5 6V6z" />
-                </svg>
-              </button>
+                <SkipBack className="size-5" />
+              </Button>
             )}
 
             {/* Play/Pause */}
-            <button
+            <Button
+              variant="ghost"
+              size="icon"
               onClick={togglePlay}
-              className="rounded p-1.5 text-zinc-300 hover:text-white transition-colors"
               aria-label={isPlaying ? "Pause" : "Play"}
             >
-              {isPlaying ? (
-                <svg className="h-6 w-6" fill="currentColor" viewBox="0 0 24 24">
-                  <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z" />
-                </svg>
-              ) : (
-                <svg className="h-6 w-6" fill="currentColor" viewBox="0 0 24 24">
-                  <path d="M8 5v14l11-7z" />
-                </svg>
-              )}
-            </button>
+              {isPlaying ? <Pause className="size-6 fill-current" /> : <Play className="size-6 fill-current" />}
+            </Button>
 
             {/* Next clip */}
             {clips.length > 1 && (
-              <button
+              <Button
+                variant="ghost"
+                size="icon"
                 onClick={() => setClipIndex((i) => Math.min(clips.length - 1, i + 1))}
                 disabled={clipIndex === clips.length - 1}
-                className="rounded p-1.5 text-zinc-300 hover:text-white disabled:opacity-30 transition-colors"
                 aria-label="Next clip"
               >
-                <svg className="h-5 w-5" fill="currentColor" viewBox="0 0 24 24">
-                  <path d="M6 18l8.5-6L6 6v12zm10-12v12h2V6h-2z" />
-                </svg>
-              </button>
+                <SkipForward className="size-5" />
+              </Button>
             )}
 
             {/* Time display — event-wide, matching the seek bar */}
-            <span className="ml-2 text-xs tabular-nums text-zinc-400">
-              {formatTime(virtualTime)} / {formatTime(totalDuration)}
+            <span className="ml-1.5 text-sm font-semibold text-foreground">
+              {formatTime(virtualTime)}
+              <span className="font-medium text-muted-foreground"> / {formatTime(totalDuration)}</span>
             </span>
 
             {clips.length > 1 && (
-              <span className="text-xs text-zinc-500 ml-1">
+              <Badge variant="secondary" className="ml-1.5">
                 Clip {clipIndex + 1}/{clips.length}
-              </span>
+              </Badge>
             )}
 
             {/* Playback speed — reading a plate needs slow, scanning needs fast */}
-            <button
+            <Button
+              variant="ghost"
+              size="sm"
               onClick={() => applyRate(RATES[(RATES.indexOf(rate) + 1) % RATES.length])}
-              className="rounded px-1.5 py-1 text-xs font-medium tabular-nums text-zinc-300 hover:text-white transition-colors"
+              className="ml-1 px-2.5"
               title="Playback speed"
             >
               {rate}x
-            </button>
+            </Button>
 
             {/* Frame stepping — the contact frame is between two 5s jumps */}
             {!isPlaying && (
               <>
-                <button
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
                   onClick={() => stepFrame(-1)}
-                  className="rounded px-1.5 py-1 text-xs font-medium text-zinc-300 hover:text-white transition-colors"
                   aria-label="Previous frame"
                   title="Previous frame (,)"
                 >
-                  ◄|
-                </button>
-                <button
+                  <StepBack />
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="icon-sm"
                   onClick={() => stepFrame(1)}
-                  className="rounded px-1.5 py-1 text-xs font-medium text-zinc-300 hover:text-white transition-colors"
                   aria-label="Next frame"
                   title="Next frame (.)"
                 >
-                  |►
-                </button>
+                  <StepForward />
+                </Button>
               </>
             )}
 
             {/* Trim & export — send someone the 30 seconds that matter, not 30 MB */}
             {exportUrlFn && activeFile && !isEncrypted && (
               <>
-                <button
+                <Button
+                  variant="ghost"
+                  size="sm"
                   onClick={() => setMarkIn(currentTime)}
-                  className="rounded px-1.5 py-1 text-xs font-medium text-zinc-300 hover:text-white transition-colors"
+                  className="px-2.5"
                   title="Mark clip start"
                 >
                   In
-                </button>
-                <button
+                </Button>
+                <Button
+                  variant="ghost"
+                  size="sm"
                   onClick={() => setMarkOut(currentTime)}
-                  className="rounded px-1.5 py-1 text-xs font-medium text-zinc-300 hover:text-white transition-colors"
+                  className="px-2.5"
                   title="Mark clip end"
                 >
                   Out
-                </button>
+                </Button>
                 {markIn !== null && markOut !== null && markOut > markIn && (
-                  <a
-                    href={exportUrlFn(activeFile, markIn, markOut)}
-                    download
-                    className="rounded bg-primary px-2 py-1 text-xs font-medium text-white hover:opacity-90"
-                    title={`Export ${formatTime(markIn)}–${formatTime(markOut)}`}
-                  >
-                    Export clip
-                  </a>
+                  <Button asChild size="sm">
+                    <a
+                      href={exportUrlFn(activeFile, markIn, markOut)}
+                      download
+                      title={`Export ${formatTime(markIn)}–${formatTime(markOut)}`}
+                    >
+                      <Scissors />
+                      Export clip
+                    </a>
+                  </Button>
                 )}
               </>
             )}
           </div>
 
-          <div className="flex items-center gap-1">
+          <div className="flex flex-wrap items-center gap-0.5">
             {/* Single video download */}
             {downloadUrlFn && activeFile && !isEncrypted && (
-              <a
-                href={downloadUrlFn(activeFile)}
-                download
-                className="rounded p-1.5 text-zinc-400 hover:text-white transition-colors"
-                aria-label="Download current video"
-                title="Download video"
-              >
-                <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M4 16v2a2 2 0 002 2h12a2 2 0 002-2v-2M12 4v12m0 0-4-4m4 4 4-4" />
-                </svg>
-              </a>
+              <Button asChild variant="ghost" size="icon">
+                <a
+                  href={downloadUrlFn(activeFile)}
+                  download
+                  aria-label="Download current video"
+                  title="Download video"
+                >
+                  <Download className="size-5" />
+                </a>
+              </Button>
             )}
 
             {/* Event ZIP download (all camera videos + metadata) */}
             {downloadZipUrl && (
-              <a
-                href={downloadZipUrl}
-                onClick={handleZipClick}
-                className={`rounded p-1.5 text-zinc-400 hover:text-white transition-colors ${zipBusy ? "pointer-events-none opacity-50" : ""}`}
-                aria-label="Download event ZIP"
-                title="Download event ZIP (all cameras + metadata)"
+              <Button
+                asChild
+                variant="ghost"
+                size="icon"
+                className={zipBusy ? "pointer-events-none opacity-50" : undefined}
               >
-                <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M20.25 7.5l-.625 10.632a2.25 2.25 0 01-2.247 2.118H6.622a2.25 2.25 0 01-2.247-2.118L3.75 7.5M9.75 11.625l2.25 2.25 2.25-2.25M12 13.875V6.75M3.375 7.5h17.25c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125z" />
-                </svg>
-              </a>
+                <a
+                  href={downloadZipUrl}
+                  onClick={handleZipClick}
+                  aria-label="Download event ZIP"
+                  title="Download event ZIP (all cameras + metadata)"
+                >
+                  <FileArchive className="size-5" />
+                </a>
+              </Button>
             )}
 
             {/* CSV telemetry export */}
             {hudEnabled && seiFrames.length > 0 && (
-              <button
+              <Button
+                variant="ghost"
+                size="icon"
                 onClick={() => downloadCsv(seiFrames, `${activeFile?.replace(/\.mp4$/i, "") ?? "telemetry"}.csv`)}
-                className="rounded p-1.5 text-zinc-400 hover:text-white transition-colors"
                 aria-label="Download telemetry CSV"
                 title="Download telemetry CSV (parsed SEI data)"
               >
-                {/* Data document with download arrow — distinct from the
-                    ZIP archive box and the 3×2 camera grid icons. */}
-                <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M19 5v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2Z" />
-                  <path strokeLinecap="round" d="M8.5 8.5h7M8.5 11.5h7" />
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M12 14v4m0 0-2-2m2 2 2-2" />
-                </svg>
-              </button>
+                <FileSpreadsheet className="size-5" />
+              </Button>
             )}
 
             {/* Composed / single view toggle */}
-            <button
-              onClick={toggleViewMode}
-              className={`rounded p-1.5 transition-colors ${
-                viewMode === "composed"
-                  ? "text-link"
-                  : "text-zinc-400 hover:text-white"
-              }`}
+            <Toggle
+              pressed={viewMode === "composed"}
+              onPressedChange={toggleViewMode}
+              className="size-10 px-0"
               aria-label="Toggle composed view"
               title="All cameras"
             >
-              {/* 3×2 grid icon */}
-              <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5}>
-                <rect x="2"  y="2"  width="6" height="9" rx="1" />
-                <rect x="9"  y="2"  width="6" height="9" rx="1" />
-                <rect x="16" y="2"  width="6" height="9" rx="1" />
-                <rect x="2"  y="13" width="6" height="9" rx="1" />
-                <rect x="9"  y="13" width="6" height="9" rx="1" />
-                <rect x="16" y="13" width="6" height="9" rx="1" />
-              </svg>
-            </button>
+              <LayoutGrid className="size-5" />
+            </Toggle>
 
             {/* Map toggle */}
-            <button
-              onClick={toggleMap}
-              className={`rounded p-1.5 transition-colors ${
-                mapEnabled ? "text-link" : "text-zinc-400 hover:text-white"
-              }`}
+            <Toggle
+              pressed={mapEnabled}
+              onPressedChange={toggleMap}
+              className="size-10 px-0"
               aria-label="Toggle map overlay"
               title="Map"
             >
-              <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5}>
-                <path strokeLinecap="round" strokeLinejoin="round" d="M15 10.5a3 3 0 11-6 0 3 3 0 016 0z" />
-                <path strokeLinecap="round" strokeLinejoin="round" d="M19.5 10.5c0 7.142-7.5 11.25-7.5 11.25S4.5 17.642 4.5 10.5a7.5 7.5 0 1115 0z" />
-              </svg>
-            </button>
+              <MapPin className="size-5" />
+            </Toggle>
 
             {/* HUD Overlay toggle */}
-            <button
-              onClick={toggleHud}
-              className={`
-                rounded p-1.5 transition-colors
-                ${hudEnabled
-                  ? "text-link"
-                  : "text-zinc-400 hover:text-white"
-                }
-              `}
+            <Toggle
+              pressed={hudEnabled}
+              onPressedChange={toggleHud}
+              className="size-10 px-0"
               aria-label="Toggle HUD Overlay"
               title="HUD Overlay"
             >
-              <svg className="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5}>
-                <rect x="2" y="3" width="20" height="14" rx="2" />
-                <line x1="8" y1="21" x2="16" y2="21" />
-                <line x1="12" y1="17" x2="12" y2="21" />
-                <circle cx="12" cy="10" r="2" />
-                <path d="M7 10h2M15 10h2" />
-              </svg>
-            </button>
+              <Gauge className="size-5" />
+            </Toggle>
 
             {onDelete && (
-              <button
+              <Button
+                variant="ghost"
+                size="icon"
                 onClick={onDelete}
-                className="rounded p-1.5 text-zinc-400 hover:text-destructive transition-colors"
+                className="text-destructive hover:bg-destructive/15 hover:text-destructive"
                 aria-label="Delete event"
               >
-                <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M14.74 9l-.346 9m-4.788 0L9.26 9m9.968-3.21c.342.052.682.107 1.022.166m-1.022-.165L18.16 19.673a2.25 2.25 0 01-2.244 2.077H8.084a2.25 2.25 0 01-2.244-2.077L4.772 5.79m14.456 0a48.108 48.108 0 00-3.478-.397m-12 .562c.34-.059.68-.114 1.022-.165m0 0a48.11 48.11 0 013.478-.397m7.5 0v-.916c0-1.18-.91-2.164-2.09-2.201a51.964 51.964 0 00-3.32 0c-1.18.037-2.09 1.022-2.09 2.201v.916m7.5 0a48.667 48.667 0 00-7.5 0" />
-                </svg>
-              </button>
+                <Trash2 className="size-5" />
+              </Button>
             )}
-            <button
+            <Button
+              variant="ghost"
+              size="icon"
               onClick={toggleFullscreen}
-              className="rounded p-1.5 text-zinc-300 hover:text-white transition-colors"
               aria-label="Fullscreen"
             >
-              {isFullscreen ? (
-                <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M9 9V4.5M9 9H4.5M9 9L3.75 3.75M9 15v4.5M9 15H4.5M9 15l-5.25 5.25M15 9h4.5M15 9V4.5M15 9l5.25-5.25M15 15h4.5M15 15v4.5M15 15l5.25 5.25" />
-                </svg>
-              ) : (
-                <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-                  <path strokeLinecap="round" strokeLinejoin="round" d="M3.75 3.75v4.5m0-4.5h4.5m-4.5 0L9 9M3.75 20.25v-4.5m0 4.5h4.5m-4.5 0L9 15M20.25 3.75h-4.5m4.5 0v4.5m0-4.5L15 9m5.25 11.25h-4.5m4.5 0v-4.5m0 4.5L15 15" />
-                </svg>
-              )}
-            </button>
+              {isFullscreen ? <Minimize className="size-5" /> : <Maximize className="size-5" />}
+            </Button>
           </div>
         </div>
       </div>
 
       {/* Camera thumbnails — hidden in composed mode (all cameras already visible) */}
       {viewMode === "single" && cameras.length > 1 && (
-        <div className="dark bg-zinc-900 px-3 pb-3">
-          <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${Math.min(cameras.length, 6)}, 1fr)` }}>
+        <div className="dark bg-card px-3 pb-3">
+          <ToggleGroup
+            type="single"
+            spacing={2}
+            value={activeCamera}
+            onValueChange={(v) => v && switchCamera(v as CameraName)}
+            aria-label="Camera"
+            className="grid w-full"
+            style={{ gridTemplateColumns: `repeat(${Math.min(cameras.length, 6)}, minmax(0, 1fr))` }}
+          >
             {cameras.map((cam) => {
               const file = event.camera_videos[cam];
               const encrypted = event.encrypted_videos?.[cam] ?? false;
@@ -1321,25 +1319,26 @@ export default function DashcamPlayer({
               const poster = file && thumbnailUrlFn ? thumbnailUrlFn(cam) : null;
 
               return (
-                <button
+                <ToggleGroupItem
                   key={cam}
-                  onClick={() => switchCamera(cam)}
-                  className={`
-                    relative overflow-hidden rounded-sm aspect-video transition-all
-                    ${isActive
-                      ? "ring-2 ring-primary ring-offset-1 ring-offset-zinc-900"
-                      : "opacity-60 hover:opacity-90"
-                    }
-                  `}
+                  value={cam}
+                  aria-label={CAMERA_LABELS[cam] ?? cam}
+                  className={cn(
+                    "relative aspect-video h-auto w-full min-w-0 overflow-hidden rounded-lg p-0 data-[state=on]:bg-transparent",
+                    isActive
+                      ? "ring-2 ring-primary ring-offset-2 ring-offset-card"
+                      : "opacity-60 hover:opacity-100",
+                  )}
                 >
                   {encrypted ? (
-                    <div className="absolute inset-0 flex flex-col items-center justify-center bg-zinc-800 text-zinc-500 text-xs gap-0.5">
-                      <LockIcon className="h-4 w-4" />
+                    <div className="absolute inset-0 flex flex-col items-center justify-center gap-0.5 bg-muted text-xs text-muted-foreground">
+                      <Lock className="size-4" />
                       <span>Encrypted</span>
                     </div>
                   ) : poster ? (
                     // A cached JPEG per camera, not a second video stream — six
                     // preload="metadata" videos was the Pi's whole upload budget.
+                    // eslint-disable-next-line @next/next/no-img-element
                     <img
                       src={poster}
                       alt=""
@@ -1349,30 +1348,22 @@ export default function DashcamPlayer({
                   ) : (
                     // Sessions have no per-camera posters; name the camera so the
                     // strip still reads as a switcher instead of as broken.
-                    <div className="absolute inset-0 flex items-center justify-center bg-zinc-800 px-1 text-center text-[11px] font-medium text-zinc-300">
+                    <div className="absolute inset-0 flex items-center justify-center bg-muted px-1 text-center text-xs font-semibold text-foreground">
                       {CAMERA_LABELS[cam] ?? cam}
                     </div>
                   )}
                   {(encrypted || poster) && (
-                    <span className="absolute bottom-0 inset-x-0 bg-gradient-to-t from-black/80 to-transparent px-1.5 py-1 text-[10px] font-medium text-white text-center">
+                    <span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 to-transparent px-1.5 py-1 text-center text-[11px] font-semibold text-white">
                       {CAMERA_LABELS[cam] ?? cam}
                     </span>
                   )}
-                </button>
+                </ToggleGroupItem>
               );
             })}
-          </div>
+          </ToggleGroup>
         </div>
       )}
     </div>
-  );
-}
-
-function LockIcon({ className = "h-6 w-6" }: { className?: string }) {
-  return (
-    <svg className={className} fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-      <path strokeLinecap="round" strokeLinejoin="round" d="M16.5 10.5V6.75a4.5 4.5 0 10-9 0v3.75m-.75 11.25h10.5a2.25 2.25 0 002.25-2.25v-6.75a2.25 2.25 0 00-2.25-2.25H6.75a2.25 2.25 0 00-2.25 2.25v6.75a2.25 2.25 0 002.25 2.25z" />
-    </svg>
   );
 }
 

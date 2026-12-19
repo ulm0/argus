@@ -4,14 +4,18 @@ import { useEffect, useState, useCallback } from "react";
 import * as api from "@/lib/api";
 import PowerControls from "@/components/PowerControls";
 import { EDIT_MODE_CONFIRM } from "@/components/EditModeBanner";
-import { StatusBadge, SignalStrength } from "@/components/SystemPanel";
+import { StatusBadge, SignalStrength, ModeBadge } from "@/components/SystemPanel";
+import PageHeader from "@/components/PageHeader";
+import { TriangleAlert } from "lucide-react";
 import { useToast } from "@/components/Toast";
 import { useConfirm } from "@/components/ConfirmDialog";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
+import { Card, CardDescription, CardTitle } from "@/components/ui/card";
+import { Alert, AlertAction, AlertDescription, AlertTitle } from "@/components/ui/alert";
+import { Skeleton } from "@/components/ui/skeleton";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 import { Badge } from "@/components/ui/badge";
 import { Progress } from "@/components/ui/progress";
-import { cn } from "@/lib/utils";
 import type {
   CompleteAnalytics,
   SystemMetrics,
@@ -27,14 +31,12 @@ function fmt(bytes: number): string {
   return `${Math.round(bytes / 1e3)} KB`;
 }
 
-const HEALTH_COLOR: Record<string, string> = {
-  healthy: "text-success bg-success/12",
-  caution: "text-warning bg-warning/12",
-  warning: "text-warning bg-warning/12",
-  critical: "text-destructive bg-destructive/12",
+const HEALTH_VARIANT: Record<string, "success" | "warning" | "destructive"> = {
+  healthy: "success",
+  caution: "warning",
+  warning: "warning",
+  critical: "destructive",
 };
-
-const cardCls = "gap-0 p-5";
 
 // Same 90/75 thresholds for every bar on the page. Progress has no indicator
 // prop, so the fill colour is set on its indicator slot from the root.
@@ -135,8 +137,10 @@ export default function HomePage() {
 
   if (loading) {
     return (
-      <div className="flex min-h-full items-center justify-center">
-        <div className="h-8 w-8 animate-spin rounded-full border-4 border-border border-t-primary" />
+      <div className="space-y-5 p-5 lg:p-8">
+        <PageHeader title="Home" />
+        <Skeleton className="h-40 rounded-2xl" />
+        <Skeleton className="h-56 rounded-2xl" />
       </div>
     );
   }
@@ -145,88 +149,75 @@ export default function HomePage() {
   const ramPct = metrics
     ? (metrics.ram.used_bytes / metrics.ram.total_bytes) * 100
     : 0;
+  const modeValue = status?.mode === "present" || status?.mode === "edit" ? status.mode : "";
 
   return (
-    <div className="w-full space-y-6 p-6 lg:p-8">
-      {unreachable && (
-        <div className="flex items-center justify-between gap-3 rounded border border-warning/40 bg-warning/12 px-4 py-3">
-          <p className="text-xs font-semibold text-warning">
-            Device unreachable
-            {lastSuccess && ` — showing data from ${new Date(lastSuccess).toLocaleTimeString()}`}
-          </p>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={load}
-            className="shrink-0 border-warning bg-transparent font-semibold text-warning hover:bg-warning/12 hover:text-warning dark:border-warning dark:bg-transparent"
-          >
-            Retry
-          </Button>
-        </div>
-      )}
+    <div className="w-full space-y-5 p-5 lg:p-8">
+      <PageHeader
+        title="Home"
+        description={lastSuccess ? `Updated ${new Date(lastSuccess).toLocaleTimeString()}` : "Your Pi at a glance"}
+      />
 
-      <div>
-        <h1 className="text-2xl font-bold text-foreground">Overview</h1>
-        {lastSuccess && (
-          <p className="mt-1 text-xs text-muted-foreground">
-            Updated {new Date(lastSuccess).toLocaleTimeString()}
-          </p>
-        )}
-      </div>
+      {unreachable && (
+        <Alert variant="warning">
+          <TriangleAlert />
+          <AlertTitle>Device unreachable</AlertTitle>
+          <AlertDescription>
+            {lastSuccess
+              ? `Showing data from ${new Date(lastSuccess).toLocaleTimeString()}.`
+              : "No data has loaded yet."}
+          </AlertDescription>
+          <AlertAction>
+            <Button variant="outline" size="sm" onClick={load}>
+              Retry
+            </Button>
+          </AlertAction>
+        </Alert>
+      )}
 
       {/* Health alerts — first, not three phone-screens down */}
       {health?.alerts && health.alerts.length > 0 && (
-        <Card className={cn(cardCls, "ring-1 ring-warning/40")}>
-          <h2 className="mb-3 text-sm font-semibold text-foreground">
-            Health Alerts
-          </h2>
-          <ul className="space-y-1.5">
-            {health.alerts.map((alert, i) => (
-              <li key={i} className="text-xs text-secondary-foreground">
-                · {alert}
-              </li>
-            ))}
-          </ul>
-        </Card>
+        <Alert variant="warning">
+          <TriangleAlert />
+          <AlertTitle>Health alerts</AlertTitle>
+          <AlertDescription>
+            <ul className="list-disc space-y-1 pl-4">
+              {health.alerts.map((alert, i) => (
+                <li key={i}>{alert}</li>
+              ))}
+            </ul>
+          </AlertDescription>
+        </Alert>
       )}
 
       {/* Mode, connectivity and power — hidden on xl where SystemPanel is visible */}
-      <Card className={cn("xl:hidden", cardCls)}>
-        <div className="flex items-center justify-between">
+      <Card className="gap-4 px-5 xl:hidden" size="sm">
+        <div className="flex items-center justify-between gap-3">
           <div>
-            <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-              USB Mode
-            </p>
-            <p className="mt-0.5 text-sm font-semibold text-foreground">
-              {status?.mode_label ?? "—"}
-            </p>
+            <CardTitle>USB mode</CardTitle>
+            <CardDescription>Present: the car records. Edit: manage files.</CardDescription>
           </div>
-          <div className="flex gap-2">
-            {(["present", "edit"] as const).map((m) => (
-              <button
-                key={m}
-                onClick={() => switchMode(m)}
-                disabled={switching || status?.mode === m}
-                className={`rounded px-4 py-2 text-xs font-semibold capitalize transition-all disabled:opacity-60 ${
-                  status?.mode === m
-                    ? m === "present"
-                      ? "bg-success text-success-foreground"
-                      : "bg-warning text-success-foreground"
-                    : "border border-border text-secondary-foreground hover:border-primary hover:text-link"
-                }`}
-              >
-                {m}
-              </button>
-            ))}
-          </div>
+          {status && <ModeBadge mode={status.mode} label={status.mode_label} />}
         </div>
-        <p className="mt-2 text-[11px] text-muted-foreground">
-          Present: car records · Edit: manage files
-        </p>
+        <ToggleGroup
+          type="single"
+          variant="outline"
+          spacing={0}
+          value={modeValue}
+          onValueChange={(v) => {
+            if ((v === "present" || v === "edit") && v !== status?.mode) switchMode(v);
+          }}
+          disabled={switching}
+          aria-label="USB mode"
+          className="w-full"
+        >
+          <ToggleGroupItem value="present" className="flex-1">Present</ToggleGroupItem>
+          <ToggleGroupItem value="edit" className="flex-1">Edit</ToggleGroupItem>
+        </ToggleGroup>
 
         {/* Connectivity: an unbound gadget with mode=present is the difference
             between "recording" and "the car cannot see the drive". */}
-        <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-muted pt-3">
+        <div className="flex flex-wrap items-center gap-2 border-t border-border pt-4">
           <StatusBadge
             active={!!apStatus?.active}
             activeLabel={`AP: ${apStatus?.ssid || "on"}`}
@@ -247,39 +238,38 @@ export default function HomePage() {
           />
         </div>
 
-        <div className="mt-4 border-t border-muted pt-3">
-          <span className="text-xs font-medium tracking-wider text-muted-foreground">
-            Power
-          </span>
+        <div className="border-t border-border pt-4">
+          <span className="text-[15px] font-bold text-foreground">Power</span>
           <PowerControls />
         </div>
       </Card>
 
       {/* Storage */}
       {analytics?.partition_usage && analytics.partition_usage.length > 0 && (
-        <Card className={cardCls}>
-          <div className="mb-4 flex items-center justify-between">
-            <h2 className="text-sm font-semibold text-foreground">Storage</h2>
+        <Card size="sm" className="gap-4 px-5">
+          <div className="flex items-center justify-between gap-3">
+            <CardTitle>Storage</CardTitle>
             {health && (
-              <Badge className={cn("h-auto rounded text-[11px] font-semibold capitalize", HEALTH_COLOR[health.status])}>
+              <Badge variant={HEALTH_VARIANT[health.status] ?? "secondary"} className="capitalize">
                 {health.status}
               </Badge>
             )}
           </div>
-          <div className="space-y-4">
+          <div className="space-y-5">
             {analytics.partition_usage.map((p) => (
               <div key={p.name}>
-                <div className="mb-1.5 flex items-center justify-between text-xs">
-                  <span className="font-medium text-foreground">{p.label}</span>
-                  <span className="tabular-nums text-muted-foreground">
+                <div className="mb-2 flex items-baseline justify-between gap-3">
+                  <span className="text-[15px] font-semibold text-foreground">{p.label}</span>
+                  <span className="text-sm text-muted-foreground">
                     {fmt(p.used_bytes)} / {fmt(p.total_bytes)}
                   </span>
                 </div>
                 <Progress
                   value={Math.min(100, p.percent_used)}
-                  className={cn("h-1.5", barColor(p.percent_used))}
+                  aria-label={`${p.label} used`}
+                  className={barColor(p.percent_used)}
                 />
-                <p className="mt-0.5 text-right text-[11px] tabular-nums text-muted-foreground">
+                <p className="mt-1.5 text-right text-sm text-muted-foreground">
                   {p.percent_used.toFixed(0)}% · {fmt(p.free_bytes)} free
                 </p>
               </div>
@@ -289,15 +279,15 @@ export default function HomePage() {
       )}
 
       {/* Clips + System side by side */}
-      <div className="grid gap-6 sm:grid-cols-2">
+      <div className="grid gap-5 sm:grid-cols-2">
         {analytics?.video_statistics && analytics.video_statistics.length > 0 && (
-          <Card className={cardCls}>
-            <h2 className="mb-4 text-sm font-semibold text-foreground">Clips</h2>
-            <div className="divide-y divide-muted">
+          <Card size="sm" className="gap-2 px-5">
+            <CardTitle>Clips</CardTitle>
+            <div className="divide-y divide-border">
               {analytics.video_statistics.map((s) => (
-                <div key={s.folder} className="flex items-center justify-between py-2 text-xs">
-                  <span className="text-secondary-foreground">{s.folder}</span>
-                  <span className="tabular-nums text-muted-foreground">
+                <div key={s.folder} className="flex items-center justify-between gap-3 py-2.5">
+                  <span className="text-[15px] font-medium text-foreground">{s.folder}</span>
+                  <span className="text-sm text-muted-foreground">
                     {s.count} clip{s.count !== 1 ? "s" : ""} · {fmt(s.size_bytes)}
                   </span>
                 </div>
@@ -307,8 +297,8 @@ export default function HomePage() {
         )}
 
         {metrics && (
-          <Card className={cardCls}>
-            <h2 className="mb-4 text-sm font-semibold text-foreground">System</h2>
+          <Card size="sm" className="gap-4 px-5">
+            <CardTitle>System</CardTitle>
             <div className="space-y-4">
               <UsageBar
                 label="CPU"
@@ -321,9 +311,9 @@ export default function HomePage() {
                 suffix={`${fmt(metrics.ram.used_bytes)} / ${fmt(metrics.ram.total_bytes)}`}
               />
               {metrics.power.watts != null && (
-                <div className="flex items-center justify-between text-xs">
-                  <span className="text-secondary-foreground">Power</span>
-                  <span className="tabular-nums text-muted-foreground">
+                <div className="flex items-center justify-between">
+                  <span className="text-[15px] font-medium text-foreground">Power</span>
+                  <span className="text-sm text-muted-foreground">
                     {metrics.power.watts.toFixed(1)} W
                   </span>
                 </div>
@@ -347,15 +337,15 @@ function UsageBar({
 }) {
   return (
     <div>
-      <div className="mb-1 flex items-center justify-between text-xs">
-        <span className="text-secondary-foreground">{label}</span>
-        <span className="tabular-nums text-muted-foreground">
+      <div className="mb-2 flex items-center justify-between">
+        <span className="text-[15px] font-medium text-foreground">{label}</span>
+        <span className="text-sm text-muted-foreground">
           {suffix ?? `${pct.toFixed(0)}%`}
         </span>
       </div>
       {/* Same 90/75 thresholds as the storage bars above — two bars on one page
           disagreeing on "red" is worse than either threshold being wrong. */}
-      <Progress value={Math.min(100, pct)} className={cn("h-1.5", barColor(pct))} />
+      <Progress value={Math.min(100, pct)} aria-label={`${label} usage`} className={barColor(pct)} />
     </div>
   );
 }
