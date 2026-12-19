@@ -2,271 +2,343 @@
 name: Argus
 description: Your car's footage, on your Pi, in your pocket.
 colors:
-  signal-blue: "#005aff"
-  signal-blue-hover: "#2e78ff"
-  signal-blue-dark: "#1a66f5"
-  signal-blue-text-dark: "#a8c3f4"
-  paper: "#ffffff"
-  paper-recessed: "#fafafa"
-  paper-well: "#f0f0f0"
-  graphite: "#171717"
-  graphite-recessed: "#1a1a1a"
-  graphite-card: "#242424"
-  graphite-well: "#2a2a2a"
-  charcoal-sidebar: "#2a2a2a"
-  sidebar-muted: "#a2a3a5"
-  ink: "#171717"
-  ink-secondary: "#5f6164"
-  ink-muted: "#6a6c6f"
-  ink-dark: "#f0f0f0"
-  ink-secondary-dark: "#b4b5b7"
-  ink-muted-dark: "#9c9d9f"
-  hairline: "#e0e0e0"
-  hairline-dark: "#414141"
-  link: "#004ccc"
-  link-dark: "#a8c3f4"
-  go-green: "#11702f"
-  go-green-dark: "#25cb55"
-  caution-amber: "#865000"
-  caution-amber-dark: "#ffbd0a"
-  alarm-red: "#b02a19"
-  alarm-red-dark: "#f6877a"
+  indigo: "#2c3c8f"
+  indigo-ink: "#ffffff"
+  indigo-dark: "#aab6f5"
+  indigo-ink-dark: "#141a3d"
+  page: "#f7f7fb"
+  card: "#ffffff"
+  well: "#eceef5"
+  well-ink: "#2a2e45"
+  ink: "#171a2b"
+  ink-muted: "#55596e"
+  section-muted: "#3f4359"
+  hairline: "#dfe1ea"
+  field-edge: "#cfd2de"
+  page-dark: "#14161f"
+  card-dark: "#1c1f2b"
+  well-dark: "#262a3a"
+  ink-dark: "#eceef6"
+  ink-muted-dark: "#a6aabd"
+  section-muted-dark: "#c9ccdb"
+  hairline-dark: "#2e3244"
+  field-edge-dark: "#3a3f55"
+  tint-lilac-grey: "#e3e4ec"
+  tint-periwinkle: "#cdd7f6"
+  tint-butter: "#f4e2ad"
+  tint-rose: "#f2cbd7"
+  tint-mint: "#c6e5d8"
+  tint-peach: "#f6d5c3"
+  tint-sky: "#c9e6f2"
+  tint-lilac: "#ddd5f2"
+  tint-lilac-grey-dark: "#272a3a"
+  tint-periwinkle-dark: "#26305c"
+  tint-butter-dark: "#463a16"
+  tint-rose-dark: "#4a2433"
+  tint-mint-dark: "#1d4236"
+  tint-peach-dark: "#4b2e21"
+  tint-sky-dark: "#1c3d4a"
+  tint-lilac-dark: "#342a52"
+  success: "#11702f"
+  success-dark: "#25cb55"
+  warning: "#865000"
+  warning-dark: "#ffbd0a"
+  destructive: "#b02a19"
+  destructive-dark: "#f6877a"
 typography:
-  headline:
-    fontFamily: "Inter, ui-sans-serif, system-ui, sans-serif"
-    fontSize: "1.5rem"
-    fontWeight: 700
-    lineHeight: 1.333
+  display:
+    fontFamily: "Schibsted Grotesk, ui-sans-serif, system-ui, sans-serif"
+    fontSize: "2.25rem"
+    fontWeight: 800
+    lineHeight: 1.1
+    letterSpacing: "-0.02em"
+  wordmark:
+    fontFamily: "Schibsted Grotesk, ui-sans-serif, system-ui, sans-serif"
+    fontSize: "1.25rem"
+    fontWeight: 800
+    letterSpacing: "-0.01em"
   title:
-    fontFamily: "Inter, ui-sans-serif, system-ui, sans-serif"
+    fontFamily: "Schibsted Grotesk, ui-sans-serif, system-ui, sans-serif"
     fontSize: "1.125rem"
-    fontWeight: 600
-    lineHeight: 1.556
+    fontWeight: 700
+    lineHeight: 1.375
+  lede:
+    fontFamily: "Schibsted Grotesk, ui-sans-serif, system-ui, sans-serif"
+    fontSize: "1rem"
+    fontWeight: 500
   body:
-    fontFamily: "Inter, ui-sans-serif, system-ui, sans-serif"
+    fontFamily: "Schibsted Grotesk, ui-sans-serif, system-ui, sans-serif"
+    fontSize: "15px"
+    fontWeight: 400
+  label:
+    fontFamily: "Schibsted Grotesk, ui-sans-serif, system-ui, sans-serif"
+    fontSize: "15px"
+    fontWeight: 600
+  meta:
+    fontFamily: "Schibsted Grotesk, ui-sans-serif, system-ui, sans-serif"
     fontSize: "0.875rem"
     fontWeight: 400
-    lineHeight: 1.429
-  label:
-    fontFamily: "Inter, ui-sans-serif, system-ui, sans-serif"
-    fontSize: "0.75rem"
-    fontWeight: 500
-    lineHeight: 1.333
-  micro:
-    fontFamily: "Inter, ui-sans-serif, system-ui, sans-serif"
-    fontSize: "11px"
+  tab-label:
+    fontFamily: "Schibsted Grotesk, ui-sans-serif, system-ui, sans-serif"
+    fontSize: "13px"
     fontWeight: 600
-    letterSpacing: "0.025em"
-  hud-readout:
-    fontFamily: "Inter, ui-sans-serif, system-ui, sans-serif"
-    fontSize: "36px"
-    fontWeight: 700
-    lineHeight: 1
+  badge:
+    fontFamily: "Schibsted Grotesk, ui-sans-serif, system-ui, sans-serif"
+    fontSize: "0.75rem"
+    fontWeight: 600
 rounded:
-  sm: "4px"
-  md: "6px"
-  lg: "8px"
+  md: "10px"
+  lg: "12px"
+  xl: "16px"
+  2xl: "20px"
+  3xl: "24px"
+  4xl: "32px"
   full: "9999px"
 spacing:
-  "1": "4px"
-  "2": "8px"
-  "3": "12px"
-  "4": "16px"
-  "6": "24px"
-  "8": "32px"
+  page: "20px"
+  page-lg: "32px"
+  stack: "20px"
+  card: "24px"
+  card-sm: "16px"
+  sidebar: "256px"
+  panel: "300px"
 components:
   button-primary:
-    backgroundColor: "{colors.signal-blue}"
-    textColor: "{colors.paper}"
-    typography: "{typography.body}"
-    rounded: "{rounded.sm}"
-    padding: "8px 16px"
-  button-primary-hover:
-    backgroundColor: "{colors.signal-blue-hover}"
-  button-secondary:
-    backgroundColor: "{colors.paper-well}"
-    textColor: "{colors.ink-secondary}"
-    typography: "{typography.body}"
-    rounded: "{rounded.sm}"
-    padding: "8px 16px"
-  button-secondary-hover:
-    textColor: "{colors.signal-blue}"
-  button-danger:
-    backgroundColor: "{colors.alarm-red}"
-    textColor: "{colors.paper}"
-    rounded: "{rounded.sm}"
-    padding: "8px 16px"
-  card:
-    backgroundColor: "{colors.paper}"
-    rounded: "{rounded.sm}"
-    padding: "24px"
-  input:
-    backgroundColor: "{colors.paper}"
+    backgroundColor: "{colors.indigo}"
+    textColor: "{colors.indigo-ink}"
+    typography: "{typography.label}"
+    rounded: "{rounded.xl}"
+    padding: "0 16px"
+    height: "40px"
+  button-outline:
+    backgroundColor: "{colors.card}"
     textColor: "{colors.ink}"
-    typography: "{typography.body}"
-    rounded: "{rounded.sm}"
-    padding: "8px 12px"
-  nav-item:
-    textColor: "{colors.sidebar-muted}"
-    typography: "{typography.body}"
-    rounded: "{rounded.sm}"
-    padding: "10px 12px"
-  nav-item-active:
-    backgroundColor: "{colors.signal-blue}"
-    textColor: "{colors.paper}"
-  badge-status:
-    backgroundColor: "{colors.paper-well}"
+    rounded: "{rounded.xl}"
+    padding: "0 16px"
+    height: "40px"
+  button-secondary:
+    backgroundColor: "{colors.well}"
+    textColor: "{colors.well-ink}"
+    rounded: "{rounded.xl}"
+    height: "40px"
+  card:
+    backgroundColor: "{colors.card}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.2xl}"
+    padding: "{spacing.card}"
+  input:
+    backgroundColor: "{colors.card}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.xl}"
+    padding: "0 14px"
+    height: "40px"
+  tabs-list:
+    backgroundColor: "{colors.well}"
     textColor: "{colors.ink-muted}"
-    typography: "{typography.micro}"
-    rounded: "{rounded.sm}"
-    padding: "2px 6px"
+    rounded: "{rounded.xl}"
+    height: "44px"
+  tabs-trigger-active:
+    backgroundColor: "{colors.indigo}"
+    textColor: "{colors.indigo-ink}"
+    rounded: "{rounded.lg}"
+  badge-success:
+    textColor: "{colors.success}"
+    typography: "{typography.badge}"
+    rounded: "{rounded.4xl}"
+    height: "24px"
+  badge-warning:
+    textColor: "{colors.warning}"
+    typography: "{typography.badge}"
+    rounded: "{rounded.4xl}"
+    height: "24px"
+  bottom-tab-active:
+    backgroundColor: "{colors.card}"
+    textColor: "{colors.indigo}"
+    typography: "{typography.tab-label}"
+    rounded: "{rounded.xl}"
+    height: "56px"
+  bottom-tab:
+    textColor: "{colors.section-muted}"
+    typography: "{typography.tab-label}"
+    rounded: "{rounded.xl}"
+    height: "48px"
+  mode-pill:
+    backgroundColor: "{colors.ink}"
+    textColor: "{colors.page}"
+    rounded: "{rounded.full}"
+    height: "36px"
 ---
 
 # Design System: Argus
 
 ## Overview
 
-**Creative North Star: "The Glovebox Console"**
+**Creative North Star: "Section Colours, Soft"**
 
-Argus is a utility panel you open beside the car. You check it in a parking lot in full sun, on a phone, over a link that may drop at any moment. It is not a dashboard to admire. Everything on screen is a control, a reading, or a piece of footage, and nothing is decorative. Neutral surfaces carry the weight, and a single Signal Blue marks what is live or what you can press. The status colors (green, amber, red) speak only when the device has something to report.
+Every section of Argus owns one pale colour, so you know where you are by colour alone before you read a word. Videos is periwinkle, Chimes butter, Light shows rose, Music mint, Wraps peach, Analytics sky, Cleanup lilac, and Home, Logs and Settings a quiet lilac-grey. The tint paints the phone's top bar, the page's header band, the bottom tab bar and the sidebar chip; the browser chrome (`theme-color`) is set to it at runtime so the top of the phone runs into the band without a seam. Ink stays dark on every tint. A single deep indigo carries everything that is selected, primary or focused, and it is the same indigo in every section.
 
-The mood is calm, utilitarian, precise, and automotive. Calm means low noise: flat neutral planes, and color reserved for state. Utilitarian means every element earns its place on a phone screen. Precise means tight, consistent corners (4px almost everywhere), exact alignment, and instrument-like readouts. Automotive means the UI should feel at home next to a car's own screen without borrowing any carmaker's logos, fonts, or trade dress. The one place the console goes dark and dramatic is the video HUD, where white readouts float over footage.
+Each page opens on its tinted header band: a big, heavy Schibsted Grotesk title and a one-line summary, ending in a soft white sheet whose top edge is rounded at 24px. Work happens on that sheet, in flat white cards with a hairline ring. The status colours (green, amber, red) speak only when the device has something to report. The look refuses the grey admin template with one blue accent, and it refuses sci-fi: the video stage and its HUD stay dark and calm.
 
-Components are built on **shadcn/ui** (Radix primitives, copied into `web/src/components/ui/`), themed so they carry this system rather than shadcn's defaults: shadcn's semantic tokens (`--primary`, `--muted-foreground`, …) are set to the values below in `web/src/app/globals.css`, with three additions: `--success`, `--warning` and `--link`.
-
-Light and dark themes are equal citizens. The theme follows the OS by default and can be overridden; the choice is stored in `localStorage` under `argus-theme`.
+Controls are shadcn/ui, all of them, restyled through the semantic tokens in `web/src/app/globals.css` (with `--success`, `--warning`, `--link` and the `--section` family added). Light and dark are equal citizens: the theme follows the OS and can be overridden (`localStorage` key `argus-theme`), and in dark mode every tint becomes a deep, saturated version of itself under light ink.
 
 **Key Characteristics:**
-- One accent (Signal Blue); green, amber, and red mean device state, never decoration.
-- Flat neutral planes with light lift; shadows are small and functional.
-- Tight 4px corners on almost everything; full rounding only for pills, dots, and spinners.
-- Inter throughout, in a compact scale dominated by 14px and 12px.
-- A charcoal sidebar that stays dark in both themes.
-- Phone-first: the sidebar collapses to a drawer below 1024px.
+- One pale tint per section; dark ink on every tint; one deep indigo for primary, selected and focus.
+- Every page starts with a tinted header band that ends in a 24px rounded sheet.
+- Phone: tinted top bar, tinted bottom tab bar with the active tab lifted onto a card in indigo, a menu drawer for the rest.
+- Desktop: a white sidebar with a tint chip per page, plus a Device panel at xl.
+- Flat cards with a hairline ring; shadows only on things that float.
+- Schibsted Grotesk throughout, 15px body, 40px controls, soft 16px control corners.
 
 ## Colors
 
-Neutral paper and graphite planes, with one electric blue and three state colors held in reserve.
+Pale, friendly tints carry place; one deep indigo carries action; everything else is a cool near-white or near-black.
 
 ### Primary
-- **Signal Blue** (#005aff light, #1a66f5 dark; token `primary`): the only accent. It marks the active nav item, primary buttons, text selection, focus borders, and spinner heads. Hover is 90% opacity. Focus rings are full-strength `ring` (#005aff light, #2e78ff dark). Blue used as text is `link`: a deeper #004ccc in light mode and the softened #a8c3f4 in dark, so it passes 4.5:1 on every surface. Tinted backgrounds use 8% (light) or 12% (dark) Signal Blue.
+- **Deep Indigo** (#2c3c8f light, #aab6f5 dark): primary buttons, the active segment of tabs and toggles, the active bottom tab's icon and label, slider range and thumb edge, calendar selection, links, focus rings and text selection. 9.8:1 on white.
+
+### Section Tints
+Each maps to a `--tint-*` token and is applied by `data-section` (from `web/src/lib/sections.ts`) through the single `--section` variable.
+- **Lilac Grey** (#e3e4ec / #272a3a): Home, Logs, Settings; also the default `theme-color`.
+- **Periwinkle** (#cdd7f6 / #26305c): Videos.
+- **Butter** (#f4e2ad / #463a16): Chimes.
+- **Rose** (#f2cbd7 / #4a2433): Light shows.
+- **Mint** (#c6e5d8 / #1d4236): Music.
+- **Peach** (#f6d5c3 / #4b2e21): Wraps.
+- **Sky** (#c9e6f2 / #1c3d4a): Analytics.
+- **Lilac** (#ddd5f2 / #342a52): Cleanup.
+
+On tints, text is **Section Ink** (#171a2b light, #eceef6 dark, at least 9.6:1 on every tint) and secondary text is **Section Muted** (#3f4359 light, #c9ccdb dark, at least 6.6:1 on every tint).
 
 ### Neutral
-- **Paper** (#ffffff) / **Graphite Card** (#242424; `card`): card and input surfaces.
-- **Paper Recessed** (#fafafa) / **Graphite Recessed** (#1a1a1a; `background`): the app background behind cards.
-- **Paper Well** (#f0f0f0) / **Graphite Well** (#2a2a2a; `muted`, `secondary`, `accent`): nested panels, secondary buttons, tag chips, and progress tracks.
-- **Charcoal Sidebar** (#2a2a2a), with **Sidebar Muted** (#a2a3a5) labels: navigation chrome, identical in both themes.
-- **Ink** (#171717 / #f0f0f0; `foreground`), **Ink Secondary** (#5f6164 / #b4b5b7; `secondary-foreground`), **Ink Muted** (#6a6c6f / #9c9d9f; `muted-foreground`): text hierarchy, each at least 4.5:1 on its card and well. Signal Blue used as text is `link` (#004ccc / #a8c3f4).
-- **Hairline** (#e0e0e0 / #414141; `border`, `input`): borders, dividers, and scrollbar thumbs.
+- **Page** (#f7f7fb / #14161f): the sheet and the main background.
+- **Card** (#ffffff / #1c1f2b): cards, sidebar, inputs, outline buttons, popovers.
+- **Well** (#eceef5 / #262a3a): secondary buttons, tab lists, muted fills, skeletons.
+- **Ink** (#171a2b / #eceef6): all body text; also the fill of the status pill.
+- **Ink Muted** (#55596e / #a6aabd): field help, timestamps, descriptions; 6.5:1 on the page, 6.0:1 on the well.
+- **Hairline** (#dfe1ea / #2e3244): card rings, dividers, sidebar edge.
+- **Field Edge** (#cfd2de / #3a3f55): input, select and outline-button borders; scrollbar thumb.
 
-### State
-Each state color has a light and a dark value, both chosen so the color reads as text on its own 12% tint, and a paired `*-foreground` for text on a solid fill (white in light mode, a near-black of the same hue in dark).
-- **Go Green** (#11702f / #25cb55; `success`): healthy, connected, done. Its background tint is `success/12`.
-- **Caution Amber** (#865000 / #ffbd0a; `warning`): warnings and Edit-mode notices.
-- **Alarm Red** (#b02a19 / #f6877a; `destructive`): destructive actions, errors, and Sentry alerts.
+### Status
+- **Success** (#11702f / #25cb55), **Warning** (#865000 / #ffbd0a), **Destructive** (#b02a19 / #f6877a). Badges and alerts use them as text on a 12% wash of themselves.
 
 ### Named Rules
-**The One Signal Rule.** Signal Blue is the only hue that means "act here" or "you are here." If a second color starts doing that job, it's wrong.
+**The Colour Is the Place Rule.** A tint means "you are in this section". It paints the top bar, the header band, the bottom bar, the sidebar chip and the active sidebar row, and nothing else; it never marks state or emphasis.
 
-**The State-Only Rule.** Green, amber, and red appear only when they report real device or request state. Never use them for decoration or categories.
+**The One Indigo Rule.** Selection, the main action and keyboard focus are always Deep Indigo, in every section and both themes. No section re-colours its buttons or tabs to match its tint.
 
-**The Sunlight Rule.** Muted text stays at or above 4.5:1 on its card (#6a6c6f on white, #9c9d9f on graphite). Field labels and timestamps get read in direct sun, so no lighter grays.
+**The Dark Ink Rule.** Text on a tint is Section Ink or Section Muted, never white and never a darker shade of the tint itself.
+
+**The State Speaks Rule.** Green, amber and red appear only when they report real device or file state (mode, connection, stale data, destructive actions).
 
 ## Typography
 
-**Sans:** Inter (`next/font`, self-hosted at build, `--font-inter`), with a system sans fallback. It is used for every role, the HUD included. Monospace appears only rarely (`font-mono` for IDs and paths).
-
-The scale is compact and phone-sized. 14px body and 12px labels carry almost every screen. Weight, not size, does most of the hierarchy work.
+**Font:** Schibsted Grotesk (via `next/font/google`, self-hosted into the build, exposed as `--font-app`), with `ui-sans-serif, system-ui, sans-serif` fallback. One family for everything; weight does the hierarchy work, from 400 body to 800 titles. `font-mono` appears only for raw machine values such as an IP address.
 
 ### Hierarchy
-- **Headline** (700, 24px, 32px line-height): page `<h1>`. Some pages use 20px.
-- **Title** (600, 18px, 28px line-height): card and section `<h2>`.
-- **Body** (400–500, 14px, 20px line-height): content, controls, nav items, buttons.
-- **Label** (500, 12px, 16px line-height): field labels, metadata, timestamps, usually in Ink Muted.
-- **Micro** (600, 11px minimum, uppercase, 0.025–0.05em tracking): status tags and section eyebrows on Paper Well chips.
-- **HUD Readout** (700, 36px, line-height 1, white at 95%): the speed readout over video. It is paired with 11px, 600-weight, tracked labels at 70% white.
+- **Display** (800, 36px phone / 40px desktop, line-height 1.1, -0.02em, balanced): the page title in the header band. One per page.
+- **Wordmark** (800, 20px, -0.01em): "Argus" beside the eye mark in the top bar, sidebar and drawer.
+- **Title** (700, 18px, snug; 16px in small cards): card titles; panel and sheet headings ("Device") go to 800.
+- **Lede** (500, 16px, Section Muted, max 65ch): the one-line summary under the page title.
+- **Label** (600, 15px): buttons, tabs, toggles, row labels, list-item names (list names step up to 700 at 16px).
+- **Body** (400, 15px; inputs 16px on phones so iOS does not zoom): paragraphs and field values.
+- **Meta** (400, 14px, Ink Muted): descriptions, helper copy, timestamps.
+- **Tab label** (600, 13px): bottom tab bar captions.
+- **Badge** (600, 12px): badges and counts.
 
 ### Named Rules
-**The Weight-Not-Size Rule.** Separate levels with weight (500, 600, 700) and ink tone before reaching for a larger size. The screen is a phone.
+**The Proportional Figures Rule.** Never use `tabular-nums`. Schibsted Grotesk's tabular figures space out the colons and points in times, sizes and dBm readings; numbers stay proportional everywhere.
 
 ## Layout
 
-- **Shell:** a fixed 240px charcoal sidebar (`--sidebar-width`) on the left from `lg` (1024px) up. Below that, a 256px slide-in drawer opens from a fixed hamburger at top-left, and `<main>` gets 64px of top padding to clear it. A 288px system panel (`--panel-width`) sits on the right. The body is a full-height flex row; `<main>` scrolls on its own.
-- **Breakpoints:** Tailwind defaults, used sparingly: `sm` (640px), `lg` (1024px, the shell switch), `xl` (1280px).
-- **Spacing rhythm:** 4px base. Cards pad 24px (16px when compact, 32–48px for empty states). Controls pad 8×12 or 8×16px. Gaps are mostly 8px, 12px, and 16px. Settings-style pages cap at `max-w-3xl` with 32px between sections.
-- **Safe areas:** `viewport-fit=cover`, so fixed toasts and alerts use `env(safe-area-inset-*)` to clear the home indicator.
+Phone-first, with one breakpoint for the shell and one for the Device panel.
+
+- **Phone (below 1024px):** a 56px tinted top bar (menu button, wordmark, status pill), the scrolling page, and a tinted bottom tab bar holding Home, Videos, Chimes, Shows and Music. Everything else lives in the left drawer (288px wide) opened from the menu button. The status pill opens a bottom sheet with the Device view. Safe-area insets pad the bottom bar.
+- **Desktop (1024px and up):** a 256px white sidebar listing all ten pages, the page in the middle, and from 1280px a 300px Device panel on the right with the live mode, connections and power.
+- **Page:** padding 20px (32px on desktop), sections stacked 20px apart. The header band bleeds out of that padding so the tint runs edge to edge, then the 24px rounded sheet starts underneath.
+- **Cards:** 24px internal spacing (16px for the `sm` size); grids of cards step to two columns at `sm` or `xl` as the content allows.
+- **Lists:** event and file rows are single cards in a one-column list on phones, two columns at desktop width.
+
+### Named Rules
+**The Band and Sheet Rule.** Every page begins with `PageHeader`: the tinted band with the title, the one-line summary and at most a few small actions, ending in the rounded sheet. No page starts straight on white.
 
 ## Elevation & Depth
 
-Depth is mostly tonal: a recessed background, white or graphite cards, and wells inside cards. Shadows add a light lift and grow only for things that float.
+Flat. Surfaces separate by colour (tint, page, card, well) and by a 1px hairline ring, not by shadow.
 
-**Shadow Vocabulary**
-- **Resting** (`shadow-sm`, `0 1px 3px rgb(0 0 0 / 0.1), 0 1px 2px -1px rgb(0 0 0 / 0.1)`): every card.
-- **Hover** (`shadow-md`): media cards that respond to hover.
-- **Floating** (`shadow-lg`): toasts, the Sentry alert, the mobile hamburger, and floating primary actions.
-- **Drawer** (`shadow-2xl`): the mobile nav drawer, over a black 50% scrim with a small backdrop blur.
-- **HUD** (`0 12px 32px rgba(0,0,0,0.35)`, with a white 10% hairline): the telemetry overlay on video.
+**Shadow Vocabulary:**
+- `shadow-sm` on the active segment of a tab list, to seat it in the well.
+- `shadow-md` plus a 10% ink ring on popovers and select menus.
+- `shadow-lg` on floating things over content: the Sentry alert card, the "reconnecting" pill, the sticky bulk-delete button in Videos.
+- `shadow-2xl` on the navigation drawer.
 
 ### Named Rules
-**The Float-Earns-Shadow Rule.** Only elements that sit above the page (toasts, alerts, drawers, the HUD) get more than `shadow-sm`.
+**The Hairline Rule.** A card is white on the page with a 1px Hairline ring (`ring-1 ring-border`) and no shadow. Only layers that float above the page get a shadow.
 
 ## Shapes
 
-- **Corners:** 4px (`--radius`; `rounded`, `rounded-sm`, `rounded-md` and `rounded-lg` all resolve to it) on cards, buttons, inputs, nav items, and tags. That covers almost everything. 6–8px (`rounded-xl`, `rounded-2xl`) shows up rarely (the login form and the floating Sentry alert); treat it as the exception.
-- **Full rounding:** only for status pills, dots, avatars, progress tracks, and spinners.
-- **Borders:** 1px Hairline on inputs, secondary buttons, and floating panels. Cards have no border and rely on tone and `shadow-sm`. The sidebar uses white 10% dividers.
-- **Icons:** inline SVG, 24px viewBox, drawn at 20px, 1.75px stroke, round caps and joins. Nav icons rest at 60% opacity and go to 100% when active. `react-icons` covers the rest.
+Soft and friendly, built from a 12px base radius (`--radius: 0.75rem`).
+
+- **10px:** small (`sm`, `xs`) buttons, toggles and selects, calendar cells, inline code.
+- **12px:** tab triggers, sidebar icon chips, select and popover menus.
+- **16px:** buttons, inputs, selects, textareas, tab lists, toggle groups, list rows inside cards, bottom tabs, sidebar rows, thumbnails.
+- **20px:** cards, alerts, event rows, skeletons.
+- **24px:** the top edge of the content sheet and the phone's bottom sheet.
+- **Full:** badges, the status pill, filter chips, slider track and thumb, status dots.
+
+Borders are 1px: Hairline on cards and dividers, Field Edge on inputs and outline controls.
 
 ## Components
 
-All standard controls come from shadcn/ui in `web/src/components/ui/` (Button, Card, Input, Label, Checkbox, Switch, Select, Dialog, AlertDialog, Sheet, Sonner, Badge, Progress, Table, Separator). The primitives were tuned to this system: 36px default control height, 4px corners, borderless cards with `shadow-sm`, a solid destructive button, and a black 50% scrim behind dialogs and the drawer. Confirmation prompts go through `useConfirm()` (`web/src/components/ConfirmDialog.tsx`), never `window.confirm()`; toasts go through `useToast().showToast()`, backed by Sonner (success fades after 3s; errors stay until dismissed with their close button). The confirm dialog and the mobile drawer are loaded on first use, so Radix's dialog code stays out of the first page load. On/off controls use `Switch` at 44×24px, a comfortable thumb target. Bespoke surfaces stay hand-built: the video player controls, the telemetry HUD, the map overlay, segmented toggles and list tiles. The player's control bars are always dark, so they carry the `dark` class to pick up the dark-theme tokens in either theme.
+All controls are shadcn/ui primitives from `web/src/components/ui/`, restyled through tokens. Hand-built controls are not part of the system.
 
 ### Buttons
-Compact and squared-off, they read as switches, not marketing calls to action.
-- **Primary** (`Button`, default variant): Signal Blue fill, white 14px/500 text, 8×16px padding, 4px radius. Hover lifts to Signal Blue Hover (some instances use 90% opacity instead). Disabled is 50% opacity.
-- **Secondary** (`variant="secondary"`): a Paper Well fill with a 1px Hairline border and Ink Secondary 14px/500–600 text. Hover moves the border and text to Signal Blue. A plain bordered variant without fill hovers to Paper Well.
-- **Danger** (`variant="destructive"`): Alarm Red fill with `destructive-foreground` text. The icon-only danger variant is red text that gets a red-tint background on hover.
-- **Icon buttons:** `size="icon"` (40px) for a thumb-sized hit area; `icon-sm` (32px) only in dense rows.
+Solid, soft, 40px tall. **Primary** is Deep Indigo with white label, 90% on hover. **Outline** is a white card with a Field Edge border, well on hover; on a tinted band it goes 70% card (`bg-card/70`) so the tint shows through. **Secondary** is the well, turning to the section tint on hover. **Ghost** is bare, well on hover. **Destructive** is solid red. Sizes: 36px (`sm`), 40px (default), 48px (`lg`), icon 40/44px. Focus: Indigo border plus a 3px Indigo ring at 50%. Pressed: 1px nudge down. Disabled: 50% opacity.
+
+### Status pill
+The one inverted element: an Ink-filled full pill (Page-coloured text) in the phone top bar with a coloured dot (green Present, amber Edit, muted otherwise) and the mode label. Tapping it opens the Device sheet.
 
 ### Cards
-`Card`: a white or graphite plane with a 4px radius, `shadow-sm`, 24px padding (16px with `size="sm"`), and no border. Media cards clip their content (`overflow-hidden`) and lift to `shadow-md` on hover.
+Flat white, 20px corners, hairline ring, 24px spacing (16px `sm`). Titles 18px bold, descriptions 14px muted. Footers sit on a 50% well with a hairline top.
 
-### Inputs
-`Input` and `Select`: full width, 36px tall, 1px Hairline border, 4px radius, 12px horizontal padding, 14px Ink text. On focus, the border turns Signal Blue with a soft Signal Blue ring. On/off settings use `Switch`; multi-select lists use `Checkbox`. Labels sit above in 12px Label style, or inline at 14px Ink Secondary for checkbox rows.
+### Inputs and selects
+40px, white, Field Edge border, 16px corners, 14px side padding, 16px text on phones and 15px from `md`. Focus: Indigo border plus 3px ring. Invalid: red border and ring. Select and popover menus are white with 12px corners, `shadow-md` and a 10% ink ring. Textareas follow inputs (dark: 30% field-edge fill).
+
+### Tabs, toggles and toggle groups
+Tab lists are a 44px well with 4px inset; the active trigger fills Deep Indigo with white text. Toggles and toggle-group items fill Deep Indigo when on. Toggle groups with `spacing={0}` join into one segmented control (USB mode Present/Edit, hotspot mode); filter chips are `outline` toggle-group items rounded full.
+
+### Badges and alerts
+Badges are 24px full pills, 12px semibold. `success`, `warning` and `destructive` are coloured text on a 12% wash; a leading dot marks live state. Alerts are 20px-corner boxes; `warning` uses a 12% amber wash with a 40% amber border.
+
+### Slider and calendar
+Slider: 8px full-round Well track, Indigo range, 20px card-white thumb with a 2px Indigo edge. Calendar: 28px cells at 10px corners, selected day solid Indigo, range middle in the well.
 
 ### Navigation
-The charcoal sidebar has a wordmark (17px, 600, wide tracking, white) and mode pills at the top. Nav items are 14px/500 with 10×12px padding and a 4px radius, Sidebar Muted at rest. Hover adds a 6% white wash and white text. Active is a solid Signal Blue fill with white text. Disabled items are 50% opacity and ignore pointer events.
+- **Phone top bar:** 56px, section tint, ghost menu button (44px), wordmark, status pill at the right.
+- **Bottom tab bar (signature):** the whole bar wears the section tint. Inactive tabs are 48px, transparent, Section Muted icon and 13px label. The active tab lifts to 56px onto a white card with 16px corners, in Deep Indigo with a heavier icon stroke.
+- **Sidebar and drawer rows:** 48px ghost rows, 16px semibold, each with a 32px chip filled in that page's tint holding its icon. The active row fills with its section tint and its chip turns 70% card.
 
-### Badges and Pills
-- **Status tag:** a Paper Well chip, 11px uppercase Micro text in Ink Muted, 2×6px padding, 4px radius.
-- **State tint:** state color text on its tint background (Go Green on its 12% tint, for example).
-- **Mode pill (sidebar):** fully rounded, 11px. Outlined in white 15% at rest; a solid Signal Blue fill when it marks the current mode.
-
-### Feedback
-- **Spinner:** a 32px ring, 4px Hairline border with a Signal Blue head. It keeps spinning under reduced motion, because it's the only sign a request on a flaky link is still alive.
-- **Toast** (Sonner, bottom-center, inside the safe area): a solid Go Green fill that self-dismisses after 3s, or a solid Alarm Red fill that stays until dismissed.
-- **Sentry alert:** a floating card (`shadow-lg`, Hairline border, 8px radius) placed inside the safe area.
-- **Confirm dialog** (`AlertDialog` via `useConfirm`): "Are you sure?" title, the original message as description, Cancel plus a confirm button that is destructive for deletes, forgets and clears.
-
-### Signature: Telemetry HUD
-A dark overlay on footage with a white 10% hairline and a deep shadow. The 36px bold speed readout sits in the middle, with tracked 11px labels and 28px round indicator buttons. Active indicators light green (#25c05a); inactive ones dim to 30% white. Its scale is user-configurable (`viewer_prefs`).
+### Video stage and HUD
+The player and its HUD stay dark in both themes: black at 60-65% with a light blur, a 10% white border, white readouts (speed in 36px weight 800) and 75-90% white secondary text. Calm and legible, no glow, no scanlines, no sci-fi chrome.
 
 ## Do's and Don'ts
 
 ### Do:
-- **Do** use Signal Blue (#005aff / #2e78ff) for the single most important action and the active location, and nowhere else.
-- **Do** use the shadcn primitives in `components/ui/` for standard controls, and the semantic color utilities (`bg-primary`, `text-muted-foreground`, `bg-success/12`, …) so light and dark themes stay in step.
-- **Do** keep corners at 4px for cards, buttons, inputs, and tags.
-- **Do** keep muted text at or above 4.5:1 on its surface (#6a6c6f on white, #9c9d9f on graphite).
-- **Do** give icon-only controls at least 10px padding around a 20px icon.
-- **Do** keep the spinner moving under reduced motion, and cut every other transition to near-zero.
-- **Do** self-host every font and asset; the console must render with no internet.
+- **Do** use shadcn/ui primitives from `web/src/components/ui/` for every control: buttons, tabs, toggles, inputs, selects, sliders, popovers, calendars, sheets. 100% shadcn is a user requirement.
+- **Do** start every page with `PageHeader` so the tinted band (36/40px weight 800 title) ends in the 24px rounded sheet.
+- **Do** register a new page in `NAV_ITEMS` with a section, so it gets its tint, its sidebar chip and its `theme-color`.
+- **Do** use Deep Indigo (#2c3c8f / #aab6f5) for the primary action, the selected state and focus in every section.
+- **Do** keep text on tints in Section Ink and Section Muted.
+- **Do** keep cards flat: white, 20px corners, 1px Hairline ring.
+- **Do** keep 40px as the default control height and 15px as the label size.
+- **Do** keep every font and asset self-hosted; the console must work on the Pi's offline access point.
+- **Do** check both themes, and hold WCAG AA contrast as the floor for a phone read in direct sun.
 
 ### Don't:
-- **Don't** introduce a second accent hue, or use green, amber, or red for anything but real state.
-- **Don't** add borders to cards; depth comes from tone and `shadow-sm`.
-- **Don't** reach for more than `shadow-sm` on anything that doesn't float above the page.
-- **Don't** call `window.confirm()` or hand-roll a modal overlay; use `useConfirm()` or `Dialog`.
-- **Don't** hardcode hex values in components when a token exists. The few existing ones in the HUD and map are exceptions, not precedent.
-- **Don't** use Tesla logos, fonts, or trade dress.
-- **Don't** load fonts, scripts, or images from a CDN at runtime.
+- **Don't** hand-roll a control that shadcn/ui provides, or add a second component library.
+- **Don't** use `tabular-nums`; Schibsted's tabular figures space out punctuation.
+- **Don't** use a tint for state, emphasis or decoration outside the band, bars and nav chips.
+- **Don't** put white or tint-coloured text on a tint.
+- **Don't** add shadows to cards or rows that sit on the page.
+- **Don't** give a section its own accent colour for buttons or tabs.
+- **Don't** dress the video stage or HUD in sci-fi: no glows, scanlines, neon or grid overlays.
+- **Don't** load anything from a CDN at runtime.

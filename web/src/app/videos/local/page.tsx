@@ -4,7 +4,14 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { DashcamMP4, findSeiAtTime, downloadCsv } from "@/lib/sei-parser";
 import type { SeiFrame, SeiMetadata } from "@/lib/sei-parser";
 import ArgusHUD from "@/components/ArgusHUD";
+import { ChevronLeft, CircleAlert, Download, Upload } from "lucide-react";
+import PageHeader from "@/components/PageHeader";
+import { Alert, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
+import { Card } from "@/components/ui/card";
+import { Skeleton } from "@/components/ui/skeleton";
+import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { cn } from "@/lib/utils";
 
 interface LocalFile {
   name: string;
@@ -20,6 +27,7 @@ export default function LocalAnalysisPage() {
   const [parseError, setParseError] = useState<string | null>(null);
   const [isDragging, setIsDragging] = useState(false);
   const videoRef = useRef<HTMLVideoElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
 
   // Track the current blob URLs in a ref so the unmount cleanup can revoke them.
   // Without this, navigating away while files are loaded leaks every object URL
@@ -85,30 +93,37 @@ export default function LocalAnalysisPage() {
   if (active) {
     const seiCount = active.frames.filter((f) => f.sei).length;
     return (
-      <div className="flex flex-col w-full gap-4 p-4 lg:p-6">
-        <div className="flex items-center gap-3 flex-wrap">
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => { files.forEach((f) => URL.revokeObjectURL(f.url)); setFiles([]); setActive(null); setCurrentSei(null); }}
-            className="-ml-3 text-sm text-muted-foreground"
-          >
-            ← Load different files
-          </Button>
-          <span className="text-sm font-medium text-foreground truncate max-w-xs">{active.name}</span>
-          {seiCount > 0 && (
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => downloadCsv(active.frames, active.name.replace(/\.mp4$/i, "") + ".csv")}
-              className="ml-auto text-secondary-foreground"
-            >
-              Export CSV ({seiCount} frames)
-            </Button>
-          )}
-        </div>
+      <div className="w-full space-y-5 p-5 lg:p-8">
+        <PageHeader
+          title="Local files"
+          description={<span className="block truncate">{active.name}</span>}
+          actions={
+            <>
+              <Button
+                variant="outline"
+                size="sm"
+                className="bg-card/70"
+                onClick={() => { files.forEach((f) => URL.revokeObjectURL(f.url)); setFiles([]); setActive(null); setCurrentSei(null); }}
+              >
+                <ChevronLeft />
+                Load different files
+              </Button>
+              {seiCount > 0 && (
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="bg-card/70"
+                  onClick={() => downloadCsv(active.frames, active.name.replace(/\.mp4$/i, "") + ".csv")}
+                >
+                  <Download />
+                  Export CSV ({seiCount} frames)
+                </Button>
+              )}
+            </>
+          }
+        />
 
-        <div className="relative overflow-hidden rounded-lg bg-black" style={{ aspectRatio: "16/9" }}>
+        <div className="relative overflow-hidden rounded-2xl bg-black" style={{ aspectRatio: "16/9" }}>
           <video
             ref={videoRef}
             src={active.url}
@@ -121,65 +136,81 @@ export default function LocalAnalysisPage() {
         </div>
 
         {files.length > 1 && (
-          <div className="flex flex-wrap gap-2">
+          <ToggleGroup
+            type="single"
+            variant="outline"
+            spacing={2}
+            value={active.name}
+            onValueChange={(name) => {
+              const f = files.find((x) => x.name === name);
+              if (f) { setActive(f); setCurrentSei(null); }
+            }}
+            className="flex-wrap"
+            aria-label="Loaded files"
+          >
             {files.map((f) => (
-              <button
-                key={f.name}
-                onClick={() => { setActive(f); setCurrentSei(null); }}
-                className={`rounded px-3 py-1 text-sm transition-colors ${
-                  f === active
-                    ? "bg-primary text-white"
-                    : "border border-border text-secondary-foreground hover:bg-muted"
-                }`}
-              >
+              <ToggleGroupItem key={f.name} value={f.name} className="max-w-full truncate px-3.5">
                 {f.name}
-              </button>
+              </ToggleGroupItem>
             ))}
-          </div>
+          </ToggleGroup>
         )}
       </div>
     );
   }
 
   return (
-    <div className="flex flex-col items-center justify-center min-h-full gap-6 p-8">
-      <div className="text-center space-y-1">
-        <h1 className="text-xl font-semibold text-foreground">Local File Analysis</h1>
-        <p className="text-sm text-muted-foreground">
-          Analyze dashcam MP4 files directly from your computer — no upload required.
-        </p>
-      </div>
+    <div className="w-full space-y-5 p-5 lg:p-8">
+      <PageHeader
+        title="Local files"
+        description="Analyze dashcam MP4 files directly from your computer — no upload required."
+        actions={
+          <Button asChild variant="outline" size="sm" className="bg-card/70">
+            <a href="/videos">
+              <ChevronLeft />
+              Videos
+            </a>
+          </Button>
+        }
+      />
 
-      <label
-        className={`relative flex flex-col items-center justify-center w-full max-w-lg h-48 rounded-xl border-2 border-dashed transition-colors cursor-pointer ${
-          isDragging
-            ? "border-primary bg-primary/10"
-            : "border-border hover:border-primary hover:bg-background"
-        }`}
+      <Card
+        className={cn(
+          "cursor-pointer items-center gap-3 border-2 border-dashed px-6 py-12 text-center ring-0 transition-colors",
+          isDragging ? "border-primary bg-section" : "border-input hover:border-primary",
+        )}
+        onClick={() => inputRef.current?.click()}
         onDragOver={(e) => { e.preventDefault(); setIsDragging(true); }}
         onDragLeave={() => setIsDragging(false)}
         onDrop={onDrop}
       >
-        <input type="file" accept=".mp4" multiple className="sr-only" onChange={onFileInput} />
+        <input ref={inputRef} type="file" accept=".mp4" multiple className="sr-only" tabIndex={-1} onChange={onFileInput} />
         {parsing ? (
-          <div className="flex flex-col items-center gap-3">
-            <div className="h-6 w-6 animate-spin rounded-full border-2 border-border border-t-primary" />
-            <span className="text-sm text-muted-foreground">Parsing files…</span>
+          <div className="flex w-full max-w-xs flex-col items-center gap-3" aria-busy="true">
+            <Skeleton className="h-2 w-full rounded-full" />
+            <span className="text-base text-muted-foreground">Parsing files…</span>
           </div>
         ) : (
-          <div className="flex flex-col items-center gap-2 text-center px-4">
-            <svg className="h-10 w-10 text-muted-foreground" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1}>
-              <path strokeLinecap="round" strokeLinejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5" />
-            </svg>
-            <p className="text-sm font-medium text-foreground">Drop MP4 files here</p>
-            <p className="text-xs text-muted-foreground">or click to browse</p>
-          </div>
+          <>
+            <Upload className="size-9 text-muted-foreground" />
+            <p className="text-base font-semibold text-foreground">Drop MP4 files here</p>
+            <Button
+              onClick={(e) => { e.stopPropagation(); inputRef.current?.click(); }}
+            >
+              Choose files
+            </Button>
+          </>
         )}
-      </label>
+      </Card>
 
-      {parseError && <p className="text-sm text-destructive">{parseError}</p>}
+      {parseError && (
+        <Alert variant="destructive">
+          <CircleAlert />
+          <AlertTitle>{parseError}</AlertTitle>
+        </Alert>
+      )}
 
-      <p className="text-xs text-muted-foreground max-w-sm text-center">
+      <p className="max-w-[65ch] text-sm text-muted-foreground">
         Files are processed entirely in your browser. Nothing is uploaded.
         SEI telemetry (speed, gear, GPS, etc.) is shown as a live HUD overlay.
       </p>

@@ -7,8 +7,14 @@ import { useFeatureGuard } from "@/hooks/useFeatureGuard";
 import { useToast } from "@/components/Toast";
 import EditModeBanner from "@/components/EditModeBanner";
 import { useConfirm } from "@/components/ConfirmDialog";
+import { Ban, Download, ImageOff, Trash2, Upload } from "lucide-react";
+import PageHeader from "@/components/PageHeader";
 import { Badge } from "@/components/ui/badge";
-import { Card } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Card, CardDescription, CardTitle } from "@/components/ui/card";
+import { Progress } from "@/components/ui/progress";
+import { Skeleton } from "@/components/ui/skeleton";
+import { cn } from "@/lib/utils";
 
 function formatBytes(bytes: number): string {
   if (bytes === 0) return "0 B";
@@ -116,43 +122,55 @@ export default function WrapsPage() {
 
   if (loading) {
     return (
-      <div className="flex min-h-full items-center justify-center">
-        <div className="h-8 w-8 animate-spin rounded-full border-4 border-border border-t-primary" />
+      <div className="w-full space-y-5 p-5 lg:p-8" aria-busy>
+        <PageHeader title="Wraps" />
+        <Skeleton className="h-52 rounded-2xl" />
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
+          {Array.from({ length: 4 }, (_, i) => (
+            <Skeleton key={i} className="aspect-[4/5] rounded-2xl" />
+          ))}
+        </div>
       </div>
     );
   }
 
   if (!featureLoading && !available) {
     return (
-      <div className="flex min-h-full flex-col items-center justify-center gap-4 p-8 text-center">
-        <svg className="h-12 w-12 text-muted-foreground" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-          <path strokeLinecap="round" strokeLinejoin="round" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636" />
-        </svg>
-        <h1 className="text-xl font-bold text-foreground">Custom Wraps Disabled</h1>
-        <p className="max-w-sm text-sm text-muted-foreground">
-          Wraps are not enabled. Set <code className="rounded bg-muted px-1">wraps_enabled: true</code> (and <code className="rounded bg-muted px-1">part2_enabled: true</code>) in your <code className="rounded bg-muted px-1">config.yaml</code> and restart Argus.
-        </p>
+      <div className="w-full space-y-5 p-5 lg:p-8">
+        <PageHeader title="Wraps" />
+        <Card className="items-center gap-3 px-6 py-10 text-center">
+          <Ban className="size-8 text-muted-foreground" />
+          <CardTitle>Custom wraps are disabled</CardTitle>
+          <p className="max-w-sm text-[15px] text-muted-foreground">
+            Wraps are not enabled. Set <code className="rounded-md bg-muted px-1">wraps_enabled: true</code> (and <code className="rounded-md bg-muted px-1">part2_enabled: true</code>) in your <code className="rounded-md bg-muted px-1">config.yaml</code> and restart Argus.
+          </p>
+        </Card>
       </div>
     );
   }
 
   return (
-    <div className="w-full space-y-6 p-6 lg:p-8">
-      <div className="flex items-center justify-between">
-        <h1 className="text-2xl font-bold text-foreground">Custom Wraps</h1>
-        <Badge variant="secondary" className="h-auto rounded bg-muted px-3 py-1 text-sm font-medium text-secondary-foreground">
-          {wraps.length} / {maxCount}
-        </Badge>
-      </div>
+    <div className="w-full space-y-5 p-5 lg:p-8">
+      <PageHeader
+        title="Wraps"
+        description="Custom paint for the car's 3D model."
+        actions={
+          <Badge variant="secondary" className="h-8 bg-card/70 px-3 text-sm">
+            {wraps.length} / {maxCount}
+          </Badge>
+        }
+      />
 
       <EditModeBanner />
 
       {/* Upload Zone */}
-      <Card className="gap-0 p-6">
-        <h2 className="text-lg font-semibold text-foreground">Upload</h2>
-        <p className="mt-1 text-sm text-muted-foreground">
-          PNG only &middot; 512&ndash;1024px &middot; Max {formatBytes(maxSize)} per file &middot; Up to {maxCount} total
-        </p>
+      <Card className="gap-4 px-5">
+        <div className="space-y-1">
+          <CardTitle>Upload</CardTitle>
+          <CardDescription className="text-[15px]">
+            PNG only &middot; 512&ndash;1024px &middot; Max {formatBytes(maxSize)} per file &middot; Up to {maxCount} total
+          </CardDescription>
+        </div>
         <label
           onDragOver={(e) => { e.preventDefault(); if (!uploading) setDragOver(true); }}
           onDragLeave={() => setDragOver(false)}
@@ -161,12 +179,16 @@ export default function WrapsPage() {
             setDragOver(false);
             if (!uploading) handleUpload(e.dataTransfer.files);
           }}
-          className={`mt-4 flex cursor-pointer flex-col items-center rounded-sm border-2 border-dashed p-8 transition-colors ${dragOver ? "border-primary bg-primary/10" : "border-border hover:border-muted-foreground"} ${uploading ? "pointer-events-none opacity-60" : ""}`}
+          className={cn(
+            "flex cursor-pointer flex-col items-center gap-1 rounded-xl border-2 border-dashed px-4 py-8 text-center transition-colors focus-within:ring-3 focus-within:ring-ring/50",
+            dragOver ? "border-primary bg-section" : "border-input bg-muted/50 hover:bg-section/50",
+            uploading && "pointer-events-none opacity-60",
+          )}
         >
-          <svg className="h-8 w-8 text-muted-foreground" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-            <path strokeLinecap="round" strokeLinejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5" />
-          </svg>
-          <p className="mt-2 text-sm font-medium text-secondary-foreground">
+          <span className="mb-1 flex size-11 items-center justify-center rounded-xl bg-section text-section-foreground">
+            <Upload className="size-5" />
+          </span>
+          <p className="text-[15px] font-semibold text-foreground">
             Drop PNG files here or click to browse
           </p>
           <input
@@ -181,16 +203,19 @@ export default function WrapsPage() {
           />
         </label>
         {(uploading || uploadResults.length > 0) && (
-          <div className="mt-3 space-y-1">
+          <div className="space-y-2">
             {uploading && (
-              <p className="text-sm text-secondary-foreground">
-                Uploading {Math.min(uploadDone + 1, uploadTotal)}/{uploadTotal}
-              </p>
+              <div className="space-y-1.5">
+                <p className="text-sm font-medium text-foreground">
+                  Uploading {Math.min(uploadDone + 1, uploadTotal)}/{uploadTotal}
+                </p>
+                <Progress value={uploadTotal ? (uploadDone / uploadTotal) * 100 : 0} />
+              </div>
             )}
             {uploadResults.map((r) => (
               <p
                 key={r.name}
-                className={`truncate text-xs ${r.error ? "text-destructive" : "text-success"}`}
+                className={cn("truncate text-sm", r.error ? "text-destructive" : "text-success")}
               >
                 {r.name} — {r.error ?? "uploaded"}
               </p>
@@ -201,45 +226,47 @@ export default function WrapsPage() {
 
       {/* Thumbnail Grid */}
       {wraps.length === 0 ? (
-        <div className="py-12 text-center text-sm text-muted-foreground">No custom wraps uploaded yet.</div>
+        <Card className="items-center gap-2 px-6 py-10 text-center">
+          <ImageOff className="size-8 text-muted-foreground" />
+          <p className="text-base font-semibold text-foreground">No custom wraps uploaded yet.</p>
+        </Card>
       ) : (
-        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-4">
+        <ul className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
           {wraps.map((w) => (
-            <Card key={`${w.partition_key}-${w.filename}`} className="group relative gap-0 py-0 transition-all hover:shadow-md">
-              <div className="aspect-square bg-muted">
-                <img src={api.wrapThumbnailURL(w.partition_key, w.filename)} alt={w.filename} className="h-full w-full object-contain p-2" loading="lazy" />
-              </div>
-              <div className="p-3">
-                <p className="truncate text-xs font-medium text-foreground">{w.filename}</p>
-                <p className="text-xs text-muted-foreground">{w.size_str} &middot; {w.width}&times;{w.height}</p>
-              </div>
-              {/* Hover-reveal never fires on a phone, so touch pointers get the
-                  actions permanently; keyboard focus reveals them too. */}
-              <div className="absolute right-1.5 top-1.5 flex gap-2 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100 [@media(pointer:coarse)]:opacity-100">
-                <a
-                  href={api.downloadWrapURL(w.partition_key, w.filename)}
-                  aria-label={`Download ${w.filename}`}
-                  title={`Download ${w.filename}`}
-                  className="rounded-sm bg-black/60 p-2.5 text-white backdrop-blur-sm transition-colors hover:bg-black/80"
-                >
-                  <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
-                  </svg>
-                </a>
-                <button
-                  onClick={() => handleDelete(w.partition_key, w.filename)}
-                  aria-label={`Delete ${w.filename}`}
-                  title={`Delete ${w.filename}`}
-                  className="rounded-sm bg-destructive/80 p-2.5 text-destructive-foreground backdrop-blur-sm transition-colors hover:bg-destructive"
-                >
-                  <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                  </svg>
-                </button>
-              </div>
-            </Card>
+            <li key={`${w.partition_key}-${w.filename}`} className="min-w-0">
+              <Card className="gap-0 py-0">
+                <div className="aspect-square bg-muted">
+                  <img src={api.wrapThumbnailURL(w.partition_key, w.filename)} alt={w.filename} className="h-full w-full object-contain p-3" loading="lazy" />
+                </div>
+                <div className="flex items-center gap-1 py-2 pr-1.5 pl-3">
+                  <div className="min-w-0 flex-1">
+                    <p className="truncate text-sm font-bold text-foreground" title={w.filename}>{w.filename}</p>
+                    <p className="truncate text-xs text-muted-foreground">{w.size_str} &middot; {w.width}&times;{w.height}</p>
+                  </div>
+                  <Button asChild variant="ghost" size="icon-sm">
+                    <a
+                      href={api.downloadWrapURL(w.partition_key, w.filename)}
+                      aria-label={`Download ${w.filename}`}
+                      title={`Download ${w.filename}`}
+                    >
+                      <Download />
+                    </a>
+                  </Button>
+                  <Button
+                    variant="ghost"
+                    size="icon-sm"
+                    onClick={() => handleDelete(w.partition_key, w.filename)}
+                    aria-label={`Delete ${w.filename}`}
+                    title={`Delete ${w.filename}`}
+                    className="text-destructive hover:bg-destructive/12 hover:text-destructive"
+                  >
+                    <Trash2 />
+                  </Button>
+                </div>
+              </Card>
+            </li>
           ))}
-        </div>
+        </ul>
       )}
     </div>
   );

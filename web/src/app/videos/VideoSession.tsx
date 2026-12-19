@@ -5,6 +5,11 @@ import * as api from "@/lib/api";
 import type { VideoEvent } from "@/lib/types";
 import DashcamPlayer from "@/components/DashcamPlayer";
 import { formatMegabytes } from "@/lib/format";
+import { ChevronLeft, CircleAlert } from "lucide-react";
+import PageHeader from "@/components/PageHeader";
+import { Alert, AlertAction, AlertTitle } from "@/components/ui/alert";
+import { Button } from "@/components/ui/button";
+import { Skeleton } from "@/components/ui/skeleton";
 
 interface Props {
   folder: string;
@@ -25,62 +30,56 @@ export default function VideoSessionPage({ folder, session }: Props) {
       .finally(() => setLoading(false));
   }, [folder, session]);
 
+  const back = (
+    <Button asChild variant="outline" size="sm" className="bg-card/70">
+      <a href={`/videos/${folder.split("/").map(encodeURIComponent).join("/")}`}>
+        <ChevronLeft />
+        {folder}
+      </a>
+    </Button>
+  );
+
   if (loading) {
     return (
-      <div className="flex min-h-full items-center justify-center">
-        <div className="h-8 w-8 animate-spin rounded-full border-4 border-border border-t-primary" />
+      <div className="w-full space-y-5 p-5 lg:p-8" aria-busy="true">
+        <PageHeader title="Recent drive" description={session} actions={back} />
+        <Skeleton className="aspect-video w-full rounded-2xl" />
+        <Skeleton className="h-12 w-full rounded-2xl" />
       </div>
     );
   }
 
   if (error || !details) {
     return (
-      <div className="flex min-h-full flex-col items-center justify-center gap-4 p-8">
-        <p className="text-destructive">{error ?? "Session not found"}</p>
-        <a
-          href="/videos"
-          className="rounded-sm bg-primary px-4 py-2 text-sm font-medium text-white hover:opacity-90"
-        >
-          Back to Videos
-        </a>
+      <div className="w-full space-y-5 p-5 lg:p-8">
+        <PageHeader title="Recent drive" description={session} actions={back} />
+        <Alert variant="destructive">
+          <CircleAlert />
+          <AlertTitle>{error ?? "Session not found"}</AlertTitle>
+          <AlertAction>
+            <Button asChild size="sm" variant="outline">
+              <a href="/videos">Back to Videos</a>
+            </Button>
+          </AlertAction>
+        </Alert>
       </div>
     );
   }
 
   return (
-    <div className="w-full space-y-4 p-4 lg:p-6">
-      {/* Breadcrumb */}
-      <nav className="flex items-center gap-2 text-sm text-muted-foreground">
-        <a href="/videos" className="hover:text-foreground transition-colors">
-          Videos
-        </a>
-        <span>/</span>
-        <a
-          href={`/videos/${folder.split("/").map(encodeURIComponent).join("/")}`}
-          className="hover:text-foreground transition-colors"
-        >
-          {folder}
-        </a>
-        <span>/</span>
-        <span className="text-foreground font-medium truncate max-w-[16rem]">
-          {session}
-        </span>
-      </nav>
-
-      {/* Metadata */}
-      <div className="flex flex-wrap items-center gap-3">
-        {details.datetime && (
-          <span className="text-sm text-muted-foreground">
-            {formatDate(details.datetime)}
+    <div className="w-full space-y-5 p-5 lg:p-8">
+      <PageHeader
+        title={details.datetime ? formatDate(details.datetime) : session}
+        description={
+          <span title={`${details.size_mb.toFixed(1)} MB`}>
+            {session} · {formatMegabytes(details.size_mb)}
           </span>
-        )}
-        <span className="text-sm text-muted-foreground" title={`${details.size_mb.toFixed(1)} MB`}>
-          {formatMegabytes(details.size_mb)}
-        </span>
-      </div>
+        }
+        actions={back}
+      />
 
       {/* Player */}
-      <div className="overflow-hidden rounded-lg">
+      <div className="overflow-hidden rounded-2xl">
         <DashcamPlayer
           event={details}
           streamUrlFn={(file) => api.streamURL(`${folder}/${file}`)}

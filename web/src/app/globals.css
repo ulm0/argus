@@ -4,85 +4,106 @@
 
 @custom-variant dark (&:is(.dark *));
 
-/* shadcn/ui semantic tokens, carrying the Argus "Glovebox Console" palette
-   (see DESIGN.md). One accent (Signal Blue = primary); success, warning and
-   destructive only report real state. */
+/* shadcn/ui semantic tokens, carrying the Argus "Section Colours" palette
+   (see DESIGN.md). Every section owns a soft tint (--section) that paints its
+   page band and nav chip; one deep indigo (primary) marks the selected control
+   and the main action. success, warning and destructive only report real state. */
 :root {
-  --background: #fafafa;
-  --foreground: #171717;
+  --background: #f7f7fb;
+  --foreground: #171a2b;
   --card: #ffffff;
-  --card-foreground: #171717;
+  --card-foreground: #171a2b;
   --popover: #ffffff;
-  --popover-foreground: #171717;
-  --primary: #005aff;
+  --popover-foreground: #171a2b;
+  --primary: #2c3c8f;
   --primary-foreground: #ffffff;
-  --secondary: #f0f0f0;
-  --secondary-foreground: #5f6164;
-  --muted: #f0f0f0;
-  /* 4.5:1 on the white card background — muted carries every field label and
-     timestamp, and bright sunlight is exactly when it gets read. */
-  --muted-foreground: #6a6c6f;
-  --accent: #f0f0f0;
-  --accent-foreground: #171717;
-  /* State colors are tuned to read as text in sunlight (>= 4.5:1 on cards,
-     wells and their own 12% tints) and to carry white text as fills. */
+  --secondary: #eceef5;
+  --secondary-foreground: #2a2e45;
+  --muted: #eceef5;
+  /* >= 4.5:1 on white cards, the sheet and the muted well: muted carries every
+     field label and timestamp, and bright sunlight is when it gets read. */
+  --muted-foreground: #55596e;
+  --accent: #eceef5;
+  --accent-foreground: #171a2b;
   --destructive: #b02a19;
   --destructive-foreground: #ffffff;
   --success: #11702f;
   --success-foreground: #ffffff;
   --warning: #865000;
   --warning-foreground: #ffffff;
-  /* Signal Blue used as text (links, inline actions, active icons). */
-  --link: #004ccc;
-  --border: #e0e0e0;
-  --input: #e0e0e0;
-  --ring: #005aff;
-  --radius: 0.25rem;
-  /* The sidebar is charcoal in both themes. */
-  --sidebar: #2a2a2a;
-  --sidebar-foreground: #a2a3a5;
-  --sidebar-primary: #005aff;
-  --sidebar-primary-foreground: #ffffff;
-  --sidebar-accent: rgba(255, 255, 255, 0.06);
-  --sidebar-accent-foreground: #ffffff;
-  --sidebar-border: rgba(255, 255, 255, 0.1);
-  --sidebar-ring: #2e78ff;
-  --sidebar-width: 240px;
-  --panel-width: 288px;
+  --link: #2c3c8f;
+  --border: #dfe1ea;
+  --input: #cfd2de;
+  --ring: #2c3c8f;
+  --radius: 0.75rem;
+  /* Section tints. The page band, the active nav row and the bottom tabs take
+     the tint of the section they belong to; ink stays dark on every tint. */
+  --section: #e3e4ec;
+  --section-foreground: #171a2b;
+  --section-muted: #3f4359;
+  --tint-home: #e3e4ec;
+  --tint-videos: #cdd7f6;
+  --tint-chimes: #f4e2ad;
+  --tint-shows: #f2cbd7;
+  --tint-music: #c6e5d8;
+  --tint-wraps: #f6d5c3;
+  --tint-analytics: #c9e6f2;
+  --tint-cleanup: #ddd5f2;
+  --tint-system: #e3e4ec;
+  --sidebar-width: 256px;
+  --panel-width: 300px;
 }
 
 .dark {
-  --background: #1a1a1a;
-  --foreground: #f0f0f0;
-  --card: #242424;
-  --card-foreground: #f0f0f0;
-  --popover: #242424;
-  --popover-foreground: #f0f0f0;
-  /* Deep enough to carry white button text (4.9:1); blue text uses --link. */
-  --primary: #1a66f5;
-  --primary-foreground: #ffffff;
-  --secondary: #2a2a2a;
-  --secondary-foreground: #b4b5b7;
-  --muted: #2a2a2a;
-  --muted-foreground: #9c9d9f;
-  --accent: #2a2a2a;
-  --accent-foreground: #f0f0f0;
-  /* Bright state colors read well on graphite; as fills they take dark text. */
+  --background: #14161f;
+  --foreground: #eceef6;
+  --card: #1c1f2b;
+  --card-foreground: #eceef6;
+  --popover: #1c1f2b;
+  --popover-foreground: #eceef6;
+  --primary: #aab6f5;
+  --primary-foreground: #141a3d;
+  --secondary: #262a3a;
+  --secondary-foreground: #d3d6e4;
+  --muted: #262a3a;
+  --muted-foreground: #a6aabd;
+  --accent: #262a3a;
+  --accent-foreground: #eceef6;
   --destructive: #f6877a;
   --destructive-foreground: #2a0904;
   --success: #25cb55;
   --success-foreground: #04230e;
   --warning: #ffbd0a;
   --warning-foreground: #2b1d00;
-  --link: #a8c3f4;
-  --border: #414141;
-  --input: #414141;
-  --ring: #2e78ff;
-  --sidebar-primary: #1a66f5;
+  --link: #aab6f5;
+  --border: #2e3244;
+  --input: #3a3f55;
+  --ring: #aab6f5;
+  --section-foreground: #eceef6;
+  --section-muted: #c9ccdb;
+  --tint-home: #272a3a;
+  --tint-videos: #26305c;
+  --tint-chimes: #463a16;
+  --tint-shows: #4a2433;
+  --tint-music: #1d4236;
+  --tint-wraps: #4b2e21;
+  --tint-analytics: #1c3d4a;
+  --tint-cleanup: #342a52;
+  --tint-system: #272a3a;
 }
 
+[data-section="home"] { --section: var(--tint-home); }
+[data-section="videos"] { --section: var(--tint-videos); }
+[data-section="chimes"] { --section: var(--tint-chimes); }
+[data-section="shows"] { --section: var(--tint-shows); }
+[data-section="music"] { --section: var(--tint-music); }
+[data-section="wraps"] { --section: var(--tint-wraps); }
+[data-section="analytics"] { --section: var(--tint-analytics); }
+[data-section="cleanup"] { --section: var(--tint-cleanup); }
+[data-section="system"] { --section: var(--tint-system); }
+
 @theme inline {
-  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-app), ui-sans-serif, system-ui, sans-serif;
   --font-heading: var(--font-sans);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -108,23 +129,17 @@
   --color-border: var(--border);
   --color-input: var(--input);
   --color-ring: var(--ring);
-  --color-sidebar: var(--sidebar);
-  --color-sidebar-foreground: var(--sidebar-foreground);
-  --color-sidebar-primary: var(--sidebar-primary);
-  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
-  --color-sidebar-accent: var(--sidebar-accent);
-  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
-  --color-sidebar-border: var(--sidebar-border);
-  --color-sidebar-ring: var(--sidebar-ring);
-  /* Tight, consistent corners: 4px everywhere a shadcn component asks for
-     sm/md/lg; larger steps exist only for the rare exception. */
-  --radius-sm: var(--radius);
-  --radius-md: var(--radius);
+  --color-section: var(--section);
+  --color-section-foreground: var(--section-foreground);
+  --color-section-muted: var(--section-muted);
+  /* Soft, friendly corners: controls 16px (rounded-xl), cards 20px (rounded-2xl), the sheet 24px. */
+  --radius-sm: calc(var(--radius) - 4px);
+  --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
-  --radius-xl: calc(var(--radius) * 1.5);
-  --radius-2xl: calc(var(--radius) * 2);
-  --radius-3xl: calc(var(--radius) * 3);
-  --radius-4xl: calc(var(--radius) * 4);
+  --radius-xl: calc(var(--radius) + 4px);
+  --radius-2xl: calc(var(--radius) + 8px);
+  --radius-3xl: calc(var(--radius) + 12px);
+  --radius-4xl: calc(var(--radius) + 20px);
 }
 
 @layer base {
@@ -137,6 +152,7 @@
   }
   body {
     @apply bg-background text-foreground;
+    caret-color: var(--primary);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
   }
@@ -171,7 +187,7 @@
 
 ::selection {
   background-color: var(--primary);
-  color: white;
+  color: var(--primary-foreground);
 }
 
 ::-webkit-scrollbar {
@@ -184,7 +200,7 @@
 }
 
 ::-webkit-scrollbar-thumb {
-  background: var(--border);
+  background: var(--input);
   border-radius: 3px;
 }
 

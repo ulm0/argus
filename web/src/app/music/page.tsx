@@ -8,10 +8,13 @@ import { useToast } from "@/components/Toast";
 import EditModeBanner from "@/components/EditModeBanner";
 import MusicUploader from "@/components/MusicUploader";
 import { useConfirm } from "@/components/ConfirmDialog";
+import { Ban, ChevronRight, Folder, FolderPlus, FolderOpen, Music2, Pause, Pencil, Play, Search, Trash2 } from "lucide-react";
+import PageHeader from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
+import { Card, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Progress } from "@/components/ui/progress";
+import { Skeleton } from "@/components/ui/skeleton";
 import { cn } from "@/lib/utils";
 
 function formatBytes(bytes: number): string {
@@ -168,14 +171,15 @@ export default function MusicPage() {
 
   if (!featureLoading && !available) {
     return (
-      <div className="flex min-h-full flex-col items-center justify-center gap-4 p-8 text-center">
-        <svg className="h-12 w-12 text-muted-foreground" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-          <path strokeLinecap="round" strokeLinejoin="round" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636" />
-        </svg>
-        <h1 className="text-xl font-bold text-foreground">Music Disabled</h1>
-        <p className="max-w-sm text-sm text-muted-foreground">
-          The Music partition is not enabled. Set <code className="rounded bg-muted px-1">music_enabled: true</code> in your <code className="rounded bg-muted px-1">config.yaml</code> and restart Argus.
-        </p>
+      <div className="w-full space-y-5 p-5 lg:p-8">
+        <PageHeader title="Music" />
+        <Card className="items-center gap-3 px-6 py-10 text-center">
+          <Ban className="size-8 text-muted-foreground" />
+          <CardTitle>Music is disabled</CardTitle>
+          <p className="max-w-sm text-[15px] text-muted-foreground">
+            The Music partition is not enabled. Set <code className="rounded-md bg-muted px-1">music_enabled: true</code> in your <code className="rounded-md bg-muted px-1">config.yaml</code> and restart Argus.
+          </p>
+        </Card>
       </div>
     );
   }
@@ -185,22 +189,24 @@ export default function MusicPage() {
   const visibleFiles = q ? files.filter((f) => f.name.toLowerCase().includes(q)) : files;
 
   return (
-    <div className="w-full space-y-6 p-6 lg:p-8">
-      <h1 className="text-2xl font-bold text-foreground">Music</h1>
+    <div className="w-full space-y-5 p-5 lg:p-8">
+      <PageHeader
+        title="Music"
+        description="Songs the car plays from USB."
+      />
 
       <EditModeBanner />
 
       {/* Storage Usage */}
       {totalBytes > 0 && (
-          <Card size="sm" className="gap-0 px-4">
-          <div className="flex items-center justify-between text-sm">
-            <span className="text-secondary-foreground">{formatBytes(usedBytes)} used of {formatBytes(totalBytes)}</span>
-            <span className="text-muted-foreground">{formatBytes(freeBytes)} free</span>
+        <Card size="sm" className="gap-2.5 px-5">
+          <div className="flex items-baseline justify-between gap-3 text-[15px]">
+            <span className="font-semibold text-foreground">{formatBytes(usedBytes)} used of {formatBytes(totalBytes)}</span>
+            <span className="text-sm text-muted-foreground">{formatBytes(freeBytes)} free</span>
           </div>
           <Progress
             value={usedPercent}
             className={cn(
-              "mt-2 h-2 bg-border",
               usedPercent > 90
                 ? "*:data-[slot=progress-indicator]:bg-destructive"
                 : usedPercent > 70 && "*:data-[slot=progress-indicator]:bg-warning",
@@ -209,108 +215,121 @@ export default function MusicPage() {
         </Card>
       )}
 
-      {/* Breadcrumbs */}
-      <div className="flex flex-wrap items-center gap-1 text-sm">
-        <button onClick={() => navigate("")} className="rounded px-1.5 py-0.5 font-medium text-link hover:bg-primary/10">Music</button>
-        {breadcrumbs.map((seg, i) => {
-          const path = breadcrumbs.slice(0, i + 1).join("/");
-          return (
-            <span key={path} className="flex items-center gap-1">
-              <span className="text-muted-foreground">/</span>
-              <button onClick={() => navigate(path)} className="rounded px-1.5 py-0.5 font-medium text-link hover:bg-primary/10">{seg}</button>
-            </span>
-          );
-        })}
-      </div>
-
       {/* Upload */}
-      <MusicUploader currentPath={currentPath} onUploadComplete={() => loadDir(currentPath)} />
+      <Card className="gap-4 px-5">
+        <CardTitle>Upload</CardTitle>
+        <MusicUploader currentPath={currentPath} onUploadComplete={() => loadDir(currentPath)} />
+      </Card>
 
-      <Button variant="outline" onClick={() => setShowMkdir(!showMkdir)} className="gap-2 text-secondary-foreground">
-        <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M9 13h6m-3-3v6m-9 1V7a2 2 0 012-2h6l2 2h6a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z" /></svg>
-        New Folder
-      </Button>
-
-      {showMkdir && (
-        <div className="flex gap-2">
-          <Input type="text" placeholder="Folder name" value={newDirName} onChange={(e) => setNewDirName(e.target.value)} onKeyDown={(e) => e.key === "Enter" && handleMkdir()} autoFocus className="h-9 flex-1 bg-card px-3 text-foreground" />
-          <Button onClick={handleMkdir}>Create</Button>
-          <Button variant="outline" onClick={() => { setShowMkdir(false); setNewDirName(""); }} className="font-normal text-secondary-foreground">Cancel</Button>
-        </div>
-      )}
-
-      <Input
-        type="search"
-        value={query}
-        onChange={(e) => setQuery(e.target.value)}
-        placeholder="Filter this folder"
-        className="block h-9 bg-card px-3 text-foreground"
-      />
-
-      {/* File List */}
-      {loading ? (
-        <div className="flex justify-center py-12">
-          <div className="h-8 w-8 animate-spin rounded-full border-4 border-border border-t-primary" />
-        </div>
-      ) : (
-        <Card className="gap-0 py-0">
-          {visibleDirs.length === 0 && visibleFiles.length === 0 ? (
-            <div className="py-12 text-center text-sm text-muted-foreground">
-              {dirs.length === 0 && files.length === 0 ? "Empty directory" : "Nothing matches that filter"}
-            </div>
-          ) : (
-            <div className="divide-y divide-border">
-              {visibleDirs.map((d) => (
-                <div key={d.path} className="flex items-center justify-between px-4 py-3 hover:bg-muted">
-                  <div className="flex min-w-0 flex-1 items-center gap-3">
-                    <span className="shrink-0 text-muted-foreground">
-                      <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}><path strokeLinecap="round" strokeLinejoin="round" d="M2.25 12.75V12A2.25 2.25 0 014.5 9.75h15A2.25 2.25 0 0121.75 12v.75m-8.69-6.44l-2.12-2.12a1.5 1.5 0 00-1.061-.44H4.5A2.25 2.25 0 002.25 6v12a2.25 2.25 0 002.25 2.25h15A2.25 2.25 0 0021.75 18V9a2.25 2.25 0 00-2.25-2.25h-5.379a1.5 1.5 0 01-1.06-.44z" /></svg>
-                    </span>
-                    <button onClick={() => navigate(d.path)} className="min-w-0 truncate text-left text-sm font-medium text-link hover:underline">
-                      {d.name}
-                    </button>
-                  </div>
-                  <Button variant="ghost" size="icon" onClick={() => handleDeleteDir(d.path)} aria-label={`Delete folder ${d.name}`} title={`Delete folder ${d.name}`} className="text-destructive hover:bg-destructive/12 hover:text-destructive">
-                    <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
+      <Card className="gap-0 py-0">
+        {/* Breadcrumbs + folder actions */}
+        <div className="flex flex-wrap items-center gap-2 border-b border-border p-3">
+          <nav aria-label="Folder" className="flex min-w-0 flex-1 flex-wrap items-center">
+            <Button variant="ghost" size="sm" onClick={() => navigate("")} className="text-link">
+              <FolderOpen />
+              Music
+            </Button>
+            {breadcrumbs.map((seg, i) => {
+              const path = breadcrumbs.slice(0, i + 1).join("/");
+              return (
+                <span key={path} className="flex min-w-0 items-center">
+                  <ChevronRight aria-hidden className="size-4 shrink-0 text-muted-foreground" />
+                  <Button variant="ghost" size="sm" onClick={() => navigate(path)} className="min-w-0 text-link">
+                    <span className="truncate">{seg}</span>
                   </Button>
-                </div>
-              ))}
-              {visibleFiles.map((f) => (
-                <div key={f.path} className="flex items-center justify-between px-4 py-3 hover:bg-muted">
+                </span>
+              );
+            })}
+          </nav>
+          <Button variant="outline" size="sm" onClick={() => setShowMkdir(!showMkdir)}>
+            <FolderPlus />
+            New Folder
+          </Button>
+        </div>
+
+        {showMkdir && (
+          <div className="flex flex-wrap gap-2 border-b border-border p-3">
+            <Input type="text" placeholder="Folder name" aria-label="Folder name" value={newDirName} onChange={(e) => setNewDirName(e.target.value)} onKeyDown={(e) => e.key === "Enter" && handleMkdir()} autoFocus className="min-w-40 flex-1" />
+            <Button onClick={handleMkdir}>Create</Button>
+            <Button variant="ghost" onClick={() => { setShowMkdir(false); setNewDirName(""); }}>Cancel</Button>
+          </div>
+        )}
+
+        <div className="border-b border-border p-3">
+          <div className="relative">
+            <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Filter this folder"
+              aria-label="Filter this folder"
+              className="pl-9"
+            />
+          </div>
+        </div>
+
+        {/* File List */}
+        {loading ? (
+          <div className="space-y-2 p-3" aria-busy>
+            {Array.from({ length: 5 }, (_, i) => (
+              <Skeleton key={i} className="h-11 rounded-xl" />
+            ))}
+          </div>
+        ) : visibleDirs.length === 0 && visibleFiles.length === 0 ? (
+          <div className="flex flex-col items-center gap-2 px-6 py-12 text-center">
+            <Music2 className="size-8 text-muted-foreground" />
+            <p className="text-base font-semibold text-foreground">
+              {dirs.length === 0 && files.length === 0 ? "Empty directory" : "Nothing matches that filter"}
+            </p>
+          </div>
+        ) : (
+          <ul className="divide-y divide-border">
+            {visibleDirs.map((d) => (
+              <li key={d.path} className="flex items-center gap-2 py-1.5 pr-1.5 pl-2">
+                <Button variant="ghost" onClick={() => navigate(d.path)} className="min-w-0 flex-1 justify-start gap-3 px-2 text-left text-link">
+                  <Folder className="size-5 shrink-0 fill-section text-section-foreground" />
+                  <span className="truncate">{d.name}</span>
+                </Button>
+                <Button variant="ghost" size="icon" onClick={() => handleDeleteDir(d.path)} aria-label={`Delete folder ${d.name}`} title={`Delete folder ${d.name}`} className="text-destructive hover:bg-destructive/12 hover:text-destructive">
+                  <Trash2 />
+                </Button>
+              </li>
+            ))}
+            {visibleFiles.map((f) => {
+              const isPlaying = playing === f.path;
+              return (
+                <li key={f.path} className="flex items-center gap-2 py-1.5 pr-1.5 pl-4">
                   <div className="flex min-w-0 flex-1 items-center gap-3">
-                    <span className="shrink-0 text-muted-foreground">
-                      <svg className="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}><path strokeLinecap="round" strokeLinejoin="round" d="M9 9l10.5-3m0 6.553v3.75a2.25 2.25 0 01-1.632 2.163l-1.32.377a1.803 1.803 0 11-.99-3.467l2.31-.66a2.25 2.25 0 001.632-2.163zm0 0V2.25L9 5.25v10.303m0 0v3.75a2.25 2.25 0 01-1.632 2.163l-1.32.377a1.803 1.803 0 01-.99-3.467l2.31-.66A2.25 2.25 0 009 15.553z" /></svg>
-                    </span>
+                    <Music2 className="size-5 shrink-0 text-muted-foreground" />
                     {renaming === f.path ? (
-                      <Input type="text" value={newName} onChange={(e) => setNewName(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") handleRename(f.path); if (e.key === "Escape") setRenaming(null); }} onBlur={() => handleRename(f.path)} autoFocus className="h-auto min-w-0 flex-1 border-primary bg-card px-2 py-0.5 text-sm text-foreground" />
+                      <Input type="text" aria-label={`New name for ${f.name}`} value={newName} onChange={(e) => setNewName(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") handleRename(f.path); if (e.key === "Escape") setRenaming(null); }} onBlur={() => handleRename(f.path)} autoFocus className="h-9 min-w-0 flex-1" />
                     ) : (
-                      <span className="min-w-0 truncate text-sm text-foreground">{f.name}</span>
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-[15px] font-medium text-foreground" title={f.name}>{f.name}</span>
+                        <span className="block text-xs text-muted-foreground">{formatBytes(f.size)}</span>
+                      </span>
                     )}
                   </div>
-                  <div className="flex shrink-0 items-center gap-2">
-                    <span className="text-xs tabular-nums text-muted-foreground">{formatBytes(f.size)}</span>
-                    <div className="flex items-center gap-2">
-                      {isAudio(f.name) && (
-                        <Button variant="ghost" size="icon" onClick={() => handlePlay(f.path)} aria-label={playing === f.path ? `Stop ${f.name}` : `Play ${f.name}`} title={playing === f.path ? `Stop ${f.name}` : `Play ${f.name}`} className={playing === f.path ? "bg-primary/10 text-link hover:bg-primary/10 hover:text-link" : "text-muted-foreground"}>
-                          <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                            {playing === f.path ? <path strokeLinecap="round" strokeLinejoin="round" d="M6 4h4v16H6zM14 4h4v16h-4z" /> : <path strokeLinecap="round" strokeLinejoin="round" d="M5 3l14 9-14 9V3z" />}
-                          </svg>
-                        </Button>
-                      )}
-                      <Button variant="ghost" size="icon" onClick={() => { setRenaming(f.path); setNewName(f.name); }} aria-label={`Rename ${f.name}`} title={`Rename ${f.name}`} className="text-muted-foreground">
-                        <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z" /></svg>
+                  <div className="flex shrink-0 items-center">
+                    {isAudio(f.name) && (
+                      <Button variant={isPlaying ? "default" : "ghost"} size="icon" onClick={() => handlePlay(f.path)} aria-label={isPlaying ? `Stop ${f.name}` : `Play ${f.name}`} title={isPlaying ? `Stop ${f.name}` : `Play ${f.name}`}>
+                        {isPlaying ? <Pause className="fill-current" /> : <Play className="fill-current" />}
                       </Button>
-                      <Button variant="ghost" size="icon" onClick={() => handleDeleteFile(f.path)} aria-label={`Delete ${f.name}`} title={`Delete ${f.name}`} className="text-destructive hover:bg-destructive/12 hover:text-destructive">
-                        <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" /></svg>
-                      </Button>
-                    </div>
+                    )}
+                    <Button variant="ghost" size="icon" onClick={() => { setRenaming(f.path); setNewName(f.name); }} aria-label={`Rename ${f.name}`} title={`Rename ${f.name}`}>
+                      <Pencil />
+                    </Button>
+                    <Button variant="ghost" size="icon" onClick={() => handleDeleteFile(f.path)} aria-label={`Delete ${f.name}`} title={`Delete ${f.name}`} className="text-destructive hover:bg-destructive/12 hover:text-destructive">
+                      <Trash2 />
+                    </Button>
                   </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </Card>
-      )}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </Card>
     </div>
   );
 }

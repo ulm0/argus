@@ -4,6 +4,8 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import * as api from "@/lib/api";
 import { UNAUTHORIZED_EVENT } from "@/lib/api";
 import { Button } from "@/components/ui/button";
+import { Eye, CircleAlert } from "lucide-react";
+import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -83,51 +85,54 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
   }
 
   const loginForm = (
-    <Card className="w-full max-w-sm gap-0 rounded-xl border border-border p-6">
-      <form onSubmit={onSubmit}>
-          <h1 className="mb-1 text-xl font-semibold text-foreground">Argus</h1>
-          <p className="mb-5 text-sm text-muted-foreground">Sign in to continue</p>
+    <Card data-section="home" className="w-full max-w-sm gap-0 overflow-hidden p-0">
+      <div className="flex items-center gap-2.5 bg-section px-6 pt-6 pb-5 text-section-foreground">
+        <Eye className="size-6" aria-hidden />
+        <div>
+          <h1 className="text-2xl font-extrabold tracking-[-0.01em]">Argus</h1>
+          <p className="text-sm font-medium text-section-muted">Sign in to continue</p>
+        </div>
+      </div>
+      <form onSubmit={onSubmit} className="space-y-4 p-6">
+        <div className="space-y-1.5">
+          <Label htmlFor="auth-username">Username</Label>
+          <Input
+            id="auth-username"
+            type="text"
+            autoComplete="username"
+            value={username}
+            onChange={(e) => setUsername(e.target.value)}
+            autoFocus
+          />
+        </div>
 
-          <div className="mb-3">
-            <Label htmlFor="auth-username" className="mb-1 text-xs font-medium text-secondary-foreground">
-              Username
-            </Label>
-            <Input
-              id="auth-username"
-              type="text"
-              autoComplete="username"
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
-              className="h-9 bg-background px-3 text-foreground dark:bg-background"
-              autoFocus
-            />
-          </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="auth-password">Password</Label>
+          <Input
+            id="auth-password"
+            type="password"
+            autoComplete="current-password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+          />
+        </div>
 
-          <div className="mb-4">
-            <Label htmlFor="auth-password" className="mb-1 text-xs font-medium text-secondary-foreground">
-              Password
-            </Label>
-            <Input
-              id="auth-password"
-              type="password"
-              autoComplete="current-password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="h-9 bg-background px-3 text-foreground dark:bg-background"
-            />
-          </div>
+        {error && (
+          <Alert variant="destructive">
+            <CircleAlert />
+            <AlertDescription>{error}</AlertDescription>
+          </Alert>
+        )}
 
-          {error && <p className="mb-3 text-sm text-destructive">{error}</p>}
+        <Button type="submit" size="lg" disabled={submitting} className="w-full">
+          {submitting ? "Signing in…" : "Sign in"}
+        </Button>
 
-          <Button type="submit" disabled={submitting} className="w-full px-3">
-            {submitting ? "Signing in…" : "Sign in"}
-          </Button>
-
-          {usingDefault && (
-            <p className="mt-4 text-center text-xs text-muted-foreground">
-              Default credentials are <code>admin</code> / <code>argus</code>. Change them in Settings.
-            </p>
-          )}
+        {usingDefault && (
+          <p className="text-center text-sm text-muted-foreground">
+            Default credentials are <code>admin</code> / <code>argus</code>. Change them in Settings.
+          </p>
+        )}
       </form>
     </Card>
   );
@@ -139,14 +144,14 @@ export default function AuthGate({ children }: { children: React.ReactNode }) {
       return (
         <>
           {children}
-          <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/60 p-6">
+          <div className="fixed inset-0 z-[60] flex items-center justify-center bg-foreground/50 p-6">
             {loginForm}
           </div>
         </>
       );
     }
     return (
-      <div className="flex h-screen w-full items-center justify-center p-6">
+      <div data-section="home" className="flex h-dvh w-full items-center justify-center bg-section p-6">
         {loginForm}
       </div>
     );

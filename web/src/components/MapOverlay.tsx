@@ -136,21 +136,7 @@ export default function MapOverlay({ seiFrames, currentSei, theme }: MapOverlayP
   return (
     <div
       ref={containerRef}
-      style={{
-        width: "220px",
-        height: "165px",
-        minWidth: "140px",
-        minHeight: "100px",
-        maxWidth: "480px",
-        maxHeight: "360px",
-        resize: "none",
-        overflow: "hidden",
-        borderRadius: "10px",
-        border: "1px solid rgba(255,255,255,0.15)",
-        boxShadow: "0 4px 16px rgba(0,0,0,0.5)",
-        background: "#1a1a2e",
-        cursor: "default",
-      }}
+      className="h-[165px] max-h-[360px] min-h-[100px] w-[220px] max-w-[480px] min-w-[140px] cursor-default resize-none overflow-hidden rounded-xl border border-white/15 bg-black"
     />
   );
 }

@@ -25,7 +25,7 @@ export default function MobileNavDrawer({
           e.preventDefault();
           returnFocusTo.current?.focus();
         }}
-        className="gap-0 border-white/10 bg-sidebar text-sidebar-foreground shadow-2xl data-[side=left]:w-64 data-[side=left]:sm:max-w-none lg:hidden [&>[data-slot=sheet-close]]:hover:bg-white/[0.06] [&>[data-slot=sheet-close]]:hover:text-white"
+        className="gap-0 bg-card shadow-2xl data-[side=left]:w-72 data-[side=left]:sm:max-w-none lg:hidden"
       >
         <SheetTitle className="sr-only">Navigation</SheetTitle>
         {children}

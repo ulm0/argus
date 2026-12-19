@@ -7,10 +7,15 @@ import { useFeatureGuard } from "@/hooks/useFeatureGuard";
 import { useToast } from "@/components/Toast";
 import EditModeBanner from "@/components/EditModeBanner";
 import { useConfirm } from "@/components/ConfirmDialog";
+import { Ban, Download, Pause, Play, Search, Trash2, Upload } from "lucide-react";
+import PageHeader from "@/components/PageHeader";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
+import { Card, CardDescription, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
+import { Progress } from "@/components/ui/progress";
+import { Skeleton } from "@/components/ui/skeleton";
+import { cn } from "@/lib/utils";
 
 // The API returns on-disk partition keys; users know the partitions by purpose.
 const PARTITION_LABELS: Record<string, string> = {
@@ -127,22 +132,25 @@ export default function LightshowsPage() {
 
   if (loading) {
     return (
-      <div className="flex min-h-full items-center justify-center">
-        <div className="h-8 w-8 animate-spin rounded-full border-4 border-border border-t-primary" />
+      <div className="w-full space-y-5 p-5 lg:p-8" aria-busy>
+        <PageHeader title="Light shows" />
+        <Skeleton className="h-44 rounded-2xl" />
+        <Skeleton className="h-64 rounded-2xl" />
       </div>
     );
   }
 
   if (!featureLoading && !available) {
     return (
-      <div className="flex min-h-full flex-col items-center justify-center gap-4 p-8 text-center">
-        <svg className="h-12 w-12 text-muted-foreground" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-          <path strokeLinecap="round" strokeLinejoin="round" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636" />
-        </svg>
-        <h1 className="text-xl font-bold text-foreground">Light Shows Disabled</h1>
-        <p className="max-w-sm text-sm text-muted-foreground">
-          Light shows are not enabled. Set <code className="rounded bg-muted px-1">lightshow_enabled: true</code> (and <code className="rounded bg-muted px-1">part2_enabled: true</code>) in your <code className="rounded bg-muted px-1">config.yaml</code> and restart Argus.
-        </p>
+      <div className="w-full space-y-5 p-5 lg:p-8">
+        <PageHeader title="Light shows" />
+        <Card className="items-center gap-3 px-6 py-10 text-center">
+          <Ban className="size-8 text-muted-foreground" />
+          <CardTitle>Light shows are disabled</CardTitle>
+          <p className="max-w-sm text-[15px] text-muted-foreground">
+            Light shows are not enabled. Set <code className="rounded-md bg-muted px-1">lightshow_enabled: true</code> (and <code className="rounded-md bg-muted px-1">part2_enabled: true</code>) in your <code className="rounded-md bg-muted px-1">config.yaml</code> and restart Argus.
+          </p>
+        </Card>
       </div>
     );
   }
@@ -153,14 +161,17 @@ export default function LightshowsPage() {
     : shows;
 
   return (
-    <div className="w-full space-y-6 p-6 lg:p-8">
-      <h1 className="text-2xl font-bold text-foreground">Light Shows</h1>
+    <div className="w-full space-y-5 p-5 lg:p-8">
+      <PageHeader
+        title="Light shows"
+        description={`${shows.length} ${shows.length === 1 ? "show" : "shows"} on the drive`}
+      />
 
       <EditModeBanner />
 
       {/* Upload Zone */}
-      <Card className="gap-0 px-6">
-        <h2 className="text-lg font-semibold text-foreground">Upload</h2>
+      <Card className="gap-4 px-5">
+        <CardTitle>Upload</CardTitle>
         <label
           onDragOver={(e) => { e.preventDefault(); if (!uploading) setDragOver(true); }}
           onDragLeave={() => setDragOver(false)}
@@ -169,15 +180,19 @@ export default function LightshowsPage() {
             setDragOver(false);
             if (!uploading) handleUpload(e.dataTransfer.files);
           }}
-          className={`mt-4 flex cursor-pointer flex-col items-center rounded-sm border-2 border-dashed p-8 transition-colors ${dragOver ? "border-primary bg-primary/10" : "border-border hover:border-muted-foreground"} ${uploading ? "pointer-events-none opacity-60" : ""}`}
+          className={cn(
+            "flex cursor-pointer flex-col items-center gap-1 rounded-xl border-2 border-dashed px-4 py-8 text-center transition-colors focus-within:ring-3 focus-within:ring-ring/50",
+            dragOver ? "border-primary bg-section" : "border-input bg-muted/50 hover:bg-section/50",
+            uploading && "pointer-events-none opacity-60",
+          )}
         >
-          <svg className="h-8 w-8 text-muted-foreground" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
-            <path strokeLinecap="round" strokeLinejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5" />
-          </svg>
-          <p className="mt-2 text-sm font-medium text-secondary-foreground">
+          <span className="mb-1 flex size-11 items-center justify-center rounded-xl bg-section text-section-foreground">
+            <Upload className="size-5" />
+          </span>
+          <p className="text-[15px] font-semibold text-foreground">
             Drop files here or click to browse
           </p>
-          <p className="text-xs text-muted-foreground">.fseq, .mp3, .wav, .zip</p>
+          <p className="text-sm text-muted-foreground">.fseq, .mp3, .wav, .zip</p>
           <input
             type="file"
             multiple
@@ -191,16 +206,19 @@ export default function LightshowsPage() {
           />
         </label>
         {(uploading || uploadResults.length > 0) && (
-          <div className="mt-3 space-y-1">
+          <div className="space-y-2">
             {uploading && (
-              <p className="text-sm text-secondary-foreground">
-                Uploading {Math.min(uploadDone + 1, uploadTotal)}/{uploadTotal}
-              </p>
+              <div className="space-y-1.5">
+                <p className="text-sm font-medium text-foreground">
+                  Uploading {Math.min(uploadDone + 1, uploadTotal)}/{uploadTotal}
+                </p>
+                <Progress value={uploadTotal ? (uploadDone / uploadTotal) * 100 : 0} />
+              </div>
             )}
             {uploadResults.map((r) => (
               <p
                 key={r.name}
-                className={`truncate text-xs ${r.error ? "text-destructive" : "text-success"}`}
+                className={cn("truncate text-sm", r.error ? "text-destructive" : "text-success")}
               >
                 {r.name} — {r.error ?? "uploaded"}
               </p>
@@ -210,88 +228,80 @@ export default function LightshowsPage() {
       </Card>
 
       {/* Show List */}
-      <Card className="gap-0 px-6">
-        <h2 className="text-lg font-semibold text-foreground">Shows ({shows.length})</h2>
-        <Input
-          type="search"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          placeholder="Filter shows"
-          className="mt-3 block h-9 bg-card px-3 text-foreground"
-        />
+      <Card className="gap-4 px-5">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <CardTitle>Shows ({shows.length})</CardTitle>
+          <div className="relative w-full sm:w-64">
+            <Search className="pointer-events-none absolute top-1/2 left-3 size-4 -translate-y-1/2 text-muted-foreground" />
+            <Input
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Filter shows"
+              aria-label="Filter shows"
+              className="pl-9"
+            />
+          </div>
+        </div>
         {visibleShows.length === 0 ? (
-          <p className="mt-4 text-sm text-muted-foreground">
+          <CardDescription className="text-[15px]">
             {shows.length === 0 ? "No light shows found." : "No shows match that filter."}
-          </p>
+          </CardDescription>
         ) : (
-          <div className="mt-4 divide-y divide-border">
+          <ul className="-mx-2 divide-y divide-border">
             {visibleShows.map((s) => {
               const audioKey = s.audio_file ? `${s.partition_key}/${s.audio_file}` : null;
+              const isPlaying = playing === audioKey;
               return (
-                <div key={`${s.partition_key}-${s.base_name}`} className="py-4">
-                  <div className="flex items-start justify-between">
-                    <div>
-                      <h3 className="font-semibold text-foreground">{s.base_name}</h3>
-                      <div className="mt-1 flex flex-wrap items-center gap-2">
-                        {s.fseq_file && (
-                          <Badge className="h-auto rounded bg-primary/10 text-link">FSEQ</Badge>
-                        )}
-                        {s.audio_file && (
-                          <Badge className="h-auto rounded bg-primary/10 text-link">Audio</Badge>
-                        )}
-                        <span className="text-xs text-muted-foreground">
-                          {PARTITION_LABELS[s.partition_key] ?? s.partition_key}
-                        </span>
-                      </div>
-                    </div>
-                    <div className="flex shrink-0 items-center gap-2">
-                      {s.audio_file && (
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          onClick={() => handlePlayAudio(s.partition_key, s.audio_file!)}
-                          aria-label={playing === audioKey ? `Stop ${s.base_name}` : `Play ${s.base_name}`}
-                          title={playing === audioKey ? `Stop ${s.base_name}` : `Play ${s.base_name}`}
-                          className={playing === audioKey ? "bg-primary/10 text-link hover:bg-primary/10 hover:text-link" : "text-muted-foreground"}
-                        >
-                          <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                            {playing === audioKey ? (
-                              <path strokeLinecap="round" strokeLinejoin="round" d="M6 4h4v16H6zM14 4h4v16h-4z" />
-                            ) : (
-                              <path strokeLinecap="round" strokeLinejoin="round" d="M5 3l14 9-14 9V3z" />
-                            )}
-                          </svg>
-                        </Button>
-                      )}
-                      <Button asChild variant="ghost" size="icon" className="text-muted-foreground">
-                        <a
-                          href={api.downloadShowURL(s.partition_key, s.base_name)}
-                          aria-label={`Download ${s.base_name}`}
-                          title={`Download ${s.base_name}`}
-                        >
-                          <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                            <path strokeLinecap="round" strokeLinejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
-                          </svg>
-                        </a>
-                      </Button>
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        onClick={() => handleDelete(s.partition_key, s.base_name)}
-                        aria-label={`Delete ${s.base_name}`}
-                        title={`Delete ${s.base_name}`}
-                        className="text-destructive hover:bg-destructive/12 hover:text-destructive"
-                      >
-                        <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                          <path strokeLinecap="round" strokeLinejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16" />
-                        </svg>
-                      </Button>
+                <li key={`${s.partition_key}-${s.base_name}`} className="flex items-center gap-3 px-2 py-3">
+                  <div className="min-w-0 flex-1">
+                    <h3 className="truncate text-base font-bold text-foreground" title={s.base_name}>
+                      {s.base_name}
+                    </h3>
+                    <div className="mt-1 flex flex-wrap items-center gap-1.5">
+                      {s.fseq_file && <Badge variant="secondary">FSEQ</Badge>}
+                      {s.audio_file && <Badge variant="secondary">Audio</Badge>}
+                      <span className="text-sm text-muted-foreground">
+                        {PARTITION_LABELS[s.partition_key] ?? s.partition_key}
+                      </span>
                     </div>
                   </div>
-                </div>
+                  <div className="flex shrink-0 items-center">
+                    {s.audio_file && (
+                      <Button
+                        variant={isPlaying ? "default" : "ghost"}
+                        size="icon"
+                        onClick={() => handlePlayAudio(s.partition_key, s.audio_file!)}
+                        aria-label={isPlaying ? `Stop ${s.base_name}` : `Play ${s.base_name}`}
+                        title={isPlaying ? `Stop ${s.base_name}` : `Play ${s.base_name}`}
+                      >
+                        {isPlaying ? <Pause className="fill-current" /> : <Play className="fill-current" />}
+                      </Button>
+                    )}
+                    <Button asChild variant="ghost" size="icon">
+                      <a
+                        href={api.downloadShowURL(s.partition_key, s.base_name)}
+                        aria-label={`Download ${s.base_name}`}
+                        title={`Download ${s.base_name}`}
+                      >
+                        <Download />
+                      </a>
+                    </Button>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => handleDelete(s.partition_key, s.base_name)}
+                      aria-label={`Delete ${s.base_name}`}
+                      title={`Delete ${s.base_name}`}
+                      className="text-destructive hover:bg-destructive/12 hover:text-destructive"
+                    >
+                      <Trash2 />
+                    </Button>
+                  </div>
+                </li>
               );
             })}
-          </div>
+          </ul>
         )}
       </Card>
     </div>

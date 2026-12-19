@@ -5,7 +5,6 @@ import * as api from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { useConfirm } from "@/components/ConfirmDialog";
 
-const btnCls = "flex-1 bg-card px-3 text-xs font-semibold";
 
 // PowerControls is rendered both in SystemPanel (xl and up) and in the dashboard's
 // xl:hidden card, so a phone can sign out and reboot a wedged gadget without
@@ -50,26 +49,26 @@ export default function PowerControls() {
     <>
       <div className="mt-3 flex gap-2">
         <Button
-          variant="secondary"
+          variant="outline"
           onClick={() => handlePower("reboot")}
           disabled={powerAction !== null}
-          className={`${btnCls} hover:border-warning hover:text-warning`}
+          className="flex-1"
         >
           {powerAction === "reboot" ? "Rebooting..." : "Restart"}
         </Button>
         <Button
-          variant="secondary"
+          variant="outline"
           onClick={() => handlePower("poweroff")}
           disabled={powerAction !== null}
-          className={`${btnCls} hover:border-destructive hover:text-destructive`}
+          className="flex-1 text-destructive hover:text-destructive"
         >
           {powerAction === "poweroff" ? "Shutting down..." : "Shut down"}
         </Button>
       </div>
       <Button
-        variant="secondary"
+        variant="ghost"
         onClick={handleLogout}
-        className={`${btnCls} mt-2 w-full hover:border-foreground hover:text-foreground`}
+        className="mt-2 w-full"
       >
         Sign out
       </Button>

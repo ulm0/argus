@@ -2,8 +2,11 @@
 
 import { useCallback, useRef, useState } from "react";
 import { formatBytes } from "./FileSize";
+import { Check, CloudUpload, Loader2, TriangleAlert, X } from "lucide-react";
+import { Alert, AlertAction, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
+import { cn } from "@/lib/utils";
 
 type FileStatus = "pending" | "uploading" | "complete" | "error";
 
@@ -234,37 +237,20 @@ export default function MusicUploader({
         }}
         onDragLeave={() => setIsDragOver(false)}
         onDrop={handleDrop}
-        className={`
-          relative flex flex-col items-center justify-center gap-3 rounded-sm border-2 border-dashed
-          px-6 py-10 cursor-pointer transition-all duration-200
-          ${
-            isDragOver
-              ? "border-primary bg-primary/10 scale-[1.01]"
-              : "border-border bg-muted hover:border-muted-foreground"
-          }
-        `}
+        className={cn(
+          "flex cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border-2 border-dashed px-4 py-8 text-center transition-colors focus-within:ring-3 focus-within:ring-ring/50",
+          isDragOver ? "border-primary bg-section" : "border-input bg-muted/50 hover:bg-section/50",
+        )}
       >
-        <svg
-          className={`h-10 w-10 transition-colors ${isDragOver ? "text-link" : "text-muted-foreground"}`}
-          fill="none"
-          viewBox="0 0 24 24"
-          stroke="currentColor"
-          strokeWidth={1.5}
-        >
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            d="M12 16.5V9.75m0 0l3 3m-3-3l-3 3M6.75 19.5a4.5 4.5 0 01-1.41-8.775 5.25 5.25 0 0110.233-2.33 3 3 0 013.758 3.848A3.752 3.752 0 0118 19.5H6.75z"
-          />
-        </svg>
-        <div className="text-center">
-          <p className="text-sm font-medium text-foreground">
-            Drop files or folders here
-          </p>
-          <p className="mt-1 text-xs text-muted-foreground">
-            or click to browse &middot; audio files only &middot; Chunk size: {chunkSizeMB} MB
-          </p>
-        </div>
+        <span className="mb-1 flex size-11 items-center justify-center rounded-xl bg-section text-section-foreground">
+          <CloudUpload className="size-5" />
+        </span>
+        <p className="text-[15px] font-semibold text-foreground">
+          Drop files or folders here
+        </p>
+        <p className="text-sm text-muted-foreground">
+          or click to browse &middot; audio files only &middot; Chunk size: {chunkSizeMB} MB
+        </p>
         <input
           type="file"
           multiple
@@ -275,31 +261,31 @@ export default function MusicUploader({
 
       {/* Skipped files — named, so a missing track is visible rather than silent */}
       {skipped.length > 0 && (
-        <div className="rounded-sm border border-border bg-muted px-4 py-3">
-          <div className="flex items-start justify-between gap-3">
-            <p className="text-sm font-medium text-warning">
-              Skipped {skipped.length} non-audio file{skipped.length !== 1 ? "s" : ""}
-            </p>
-            <button
-              onClick={() => setSkipped([])}
-              className="shrink-0 text-xs font-medium text-muted-foreground hover:text-foreground transition-colors"
-            >
+        <Alert variant="warning">
+          <TriangleAlert />
+          <AlertTitle>
+            Skipped {skipped.length} non-audio file{skipped.length !== 1 ? "s" : ""}
+          </AlertTitle>
+          <AlertDescription>
+            <ul className="space-y-0.5">
+              {skipped.map((name) => (
+                <li key={name} className="truncate">
+                  {name}
+                </li>
+              ))}
+            </ul>
+          </AlertDescription>
+          <AlertAction>
+            <Button variant="ghost" size="sm" onClick={() => setSkipped([])}>
               Dismiss
-            </button>
-          </div>
-          <ul className="mt-1 space-y-0.5">
-            {skipped.map((name) => (
-              <li key={name} className="truncate text-xs text-muted-foreground">
-                {name}
-              </li>
-            ))}
-          </ul>
-        </div>
+            </Button>
+          </AlertAction>
+        </Alert>
       )}
 
       {/* Action buttons */}
       {queue.length > 0 && (
-        <div className="flex items-center gap-2 flex-wrap">
+        <div className="flex flex-wrap items-center gap-2">
           {pendingCount > 0 && !isUploading && (
             <Button onClick={startUpload}>
               Upload {pendingCount} file{pendingCount !== 1 ? "s" : ""}
@@ -311,7 +297,7 @@ export default function MusicUploader({
             </Button>
           )}
           {completedCount > 0 && (
-            <Button variant="outline" onClick={clearCompleted} className="text-secondary-foreground">
+            <Button variant="outline" onClick={clearCompleted}>
               Clear completed
             </Button>
           )}
@@ -320,15 +306,15 @@ export default function MusicUploader({
 
       {/* File queue */}
       {queue.length > 0 && (
-        <ul className="divide-y divide-muted rounded-sm border border-border overflow-hidden">
+        <ul className="divide-y divide-border overflow-hidden rounded-xl ring-1 ring-border">
           {queue.map((item) => (
             <li
               key={item.id}
-              className="flex items-center gap-3 px-4 py-3 bg-card"
+              className="flex items-center gap-3 bg-card py-2.5 pr-1.5 pl-3"
             >
               <StatusIcon status={item.status} />
               <div className="min-w-0 flex-1">
-                <p className="truncate text-sm font-medium text-foreground">
+                <p className="truncate text-[15px] font-medium text-foreground">
                   {item.relativePath}
                 </p>
                 <p className="text-xs text-muted-foreground">
@@ -338,7 +324,7 @@ export default function MusicUploader({
                   )}
                 </p>
                 {item.status === "uploading" && (
-                  <Progress value={item.progress} className="mt-1.5 h-1.5" />
+                  <Progress value={item.progress} className="mt-1.5" />
                 )}
               </div>
               {item.status !== "uploading" && (
@@ -346,12 +332,9 @@ export default function MusicUploader({
                   variant="ghost"
                   size="icon-sm"
                   onClick={() => removeItem(item.id)}
-                  className="text-muted-foreground"
                   aria-label="Remove"
                 >
-                  <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
-                    <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
-                  </svg>
+                  <X />
                 </Button>
               )}
             </li>
@@ -363,36 +346,30 @@ export default function MusicUploader({
 }
 
 function StatusIcon({ status }: { status: FileStatus }) {
+  const base = "flex size-7 shrink-0 items-center justify-center rounded-full";
   switch (status) {
     case "pending":
       return (
-        <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-muted">
-          <span className="h-2 w-2 rounded-full bg-muted-foreground" />
+        <span className={cn(base, "bg-muted")}>
+          <span className="size-2 rounded-full bg-muted-foreground" />
         </span>
       );
     case "uploading":
       return (
-        <span className="flex h-6 w-6 shrink-0 items-center justify-center">
-          <svg className="h-5 w-5 animate-spin text-link" viewBox="0 0 24 24" fill="none">
-            <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-            <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z" />
-          </svg>
+        <span className={cn(base, "bg-section text-section-foreground")}>
+          <Loader2 className="size-4 animate-spin" />
         </span>
       );
     case "complete":
       return (
-        <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-success/12">
-          <svg className="h-3.5 w-3.5 text-success" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
-            <path strokeLinecap="round" strokeLinejoin="round" d="M5 13l4 4L19 7" />
-          </svg>
+        <span className={cn(base, "bg-success/12 text-success")}>
+          <Check className="size-4" strokeWidth={3} />
         </span>
       );
     case "error":
       return (
-        <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-destructive/12">
-          <svg className="h-3.5 w-3.5 text-destructive" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={3}>
-            <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
-          </svg>
+        <span className={cn(base, "bg-destructive/12 text-destructive")}>
+          <X className="size-4" strokeWidth={3} />
         </span>
       );
   }
