@@ -1,0 +1,34 @@
+# The Zero 2 W kernel
+
+The LinuxKit kernel for the Argus image on the Raspberry Pi Zero 2 W. It is built from
+[lk-kernel](https://github.com/ulm0/lk-kernel) (MIT, `LICENSE`), vendored here at commit `438e113`
+("Build the latest stable kernel alongside the LTS"), with these changes:
+
+- **One channel: stable.** `VERSION.stable` is kernel.org's latest stable (7.x); the LTS file is left out.
+- **A board flavor.** `config/lk-zero2w.config` is applied after `config/lk.config` and `config/lk-aarch64.config`
+  (`FLAVOR=zero2w ./build.sh`), and a line there wins over the same option in the base. That is how the board turns
+  on what the base keeps off (`USB_SUPPORT`, `WLAN`, `WIRELESS`). The flavor support is umbral's.
+- **The image name.** `make` builds `ghcr.io/ulm0/argus/kernel:<version>-zero2w`.
+
+The flavor holds the board (BCM2835 platform, SD and SDIO, mini UART console, watchdog, errata, LED) and what Argus
+needs: the USB mass storage gadget (dwc2 in peripheral mode, configfs), FAT32 and exFAT for the drive images,
+brcmfmac Wi-Fi in station and AP mode, and Bluetooth with BNEP for tethering. Everything is built in, and the image
+loads no modules. The device tree is mainline's `broadcom/bcm2837-rpi-zero-2-w.dtb`, from `kernel.tar`.
+
+## Building
+
+```sh
+make    # ghcr.io/ulm0/argus/kernel:$(cat VERSION.stable)-zero2w; needs an arm64 docker daemon; about an hour
+```
+
+`build.sh` fails when an option does not end up in the resolved config as written, because an unmet dependency would
+otherwise drop it silently. The resolved config is left in `config/config-zero2w-aarch64`.
+
+CI (`.github/workflows/kernel.yml`) builds when this directory changes. A pull request only checks; main publishes
+`ghcr.io/ulm0/argus/kernel:<version>-zero2w-<hash>`, where `<hash>` covers `build.sh` and `config/`.
+
+## Updating from lk-kernel
+
+Copy the new `build.sh`, `Makefile`, `config/lk.config`, `config/lk-aarch64.config` and `VERSION.stable`. Keep this
+copy's changes: the `FLAVOR` lines and the last-line-wins `awk` in `build.sh`, and the `zero2w` target and `IMAGE`
+in the `Makefile`. Then update the commit above.

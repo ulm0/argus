@@ -9,17 +9,17 @@ Argus ships in two forms, both from this repository:
 
 The image follows [umbral](https://github.com/oldage-engineering/umbral)'s Zero 2 W image
 (`deploy/zero2w`): LinuxKit, a read-only squashfs root, one writable data partition, the
-kernel from [lk-kernel](https://github.com/ulm0/lk-kernel).
+kernel built here from [lk-kernel](https://github.com/ulm0/lk-kernel).
 
 ## Decisions
 
 | Question | Decision |
 |---|---|
-| Kernel | `ulm0/lk-kernel`, with a Zero 2 W flavor that adds what Argus needs over umbral's (below) |
+| Kernel | Built in this repository (`deploy/zero2w/kernel`), from lk-kernel's stable channel (7.x) plus a Zero 2 W flavor with what Argus needs |
 | Argus without systemd or NetworkManager | One binary. `ARGUS_PLATFORM=linuxkit` (set by the image) switches the parts that differ: `internal/platform` |
 | Updates | A/B from the start: two root slots, a trial boot and automatic return |
 | Boards | Zero 2 W first; the Pi 5 is a second step (another SoC, and it needs 5 V/5 A, which a car's USB port does not give) |
-| CI | No workflow without a purpose. The image builds in `release.yml`; the kernel needs one job of its own only if lk-kernel cannot publish the flavor |
+| CI | No workflow without a purpose. The image builds in `release.yml`. The kernel has `kernel.yml`, which runs only when `deploy/zero2w/kernel` changes, because a build takes an hour |
 
 ## Phases
 
@@ -33,11 +33,12 @@ Each phase is its own pull request.
    - Reboot and power off: Argus signals init (busybox init: SIGTERM reboots, SIGUSR2 powers off), which stops the services and unmounts first.
    - USB gadget: skips `modprobe`, because the kernel has the gadget built in and has no modules.
    - `setup`, `remove`, `upgrade`, `refresh-service` and the binary self-update answer "not available on the image".
-2. **Kernel.** The Zero 2 W flavor of lk-kernel with, beyond umbral's (MMC, brcmfmac, Bluetooth over UART, bcm2835 watchdog):
-   - USB gadget: `USB_DWC2` (peripheral), `USB_GADGET`, `USB_LIBCOMPOSITE`, `USB_CONFIGFS`, `USB_CONFIGFS_MASS_STORAGE`, `CONFIGFS_FS`.
-   - Disk images: `BLK_DEV_LOOP`, `VFAT_FS`, `EXFAT_FS`, `NLS_CODEPAGE_437`, `NLS_ISO8859_1`.
-   - Access point and NAT: `CFG80211` AP mode, `NF_TABLES` with NAT for iptables-nft, `IP_FORWARD`.
-   - Bluetooth tethering: `BT_BNEP`.
+2. **Kernel** (`deploy/zero2w/kernel`, see its README). lk-kernel vendored, stable channel, with a `zero2w` flavor that adds, beyond umbral's board options (MMC, brcmfmac, Bluetooth over UART, bcm2835 watchdog):
+   - USB gadget: `USB_DWC2` (peripheral), `USB_GADGET`, `USB_CONFIGFS`, `USB_CONFIGFS_MASS_STORAGE`, `CONFIGFS_FS`.
+   - Disk images: `VFAT_FS`, `EXFAT_FS`, `NLS_CODEPAGE_437`, `NLS_ISO8859_1` (`BLK_DEV_LOOP` is in the base).
+   - Access point: `CFG80211` (AP mode) and `CFG80211_WEXT`. NAT is in the base (iptables and nftables); IP forwarding is a sysctl.
+   - Bluetooth tethering: `BT_BREDR`, `BT_BNEP`.
+   - `kernel.yml` publishes `ghcr.io/ulm0/argus/kernel:<version>-zero2w-<hash>` from main.
 3. **Image, single slot.**
    - `deploy/zero2w` with the LinuxKit YAML and these services:
      - firmware;

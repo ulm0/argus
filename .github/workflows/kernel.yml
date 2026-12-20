@@ -1,0 +1,75 @@
+# The Raspberry Pi Zero 2 W kernel for the LinuxKit image (deploy/zero2w/kernel), built on an arm64 runner.
+# Runs only when deploy/zero2w/kernel changes: a build takes about an hour. A pull request builds to check the config
+# (build.sh fails on an option that doesn't apply) and keeps the resolved config as an artifact; only main publishes
+# ghcr.io/ulm0/argus/kernel:<version>-zero2w-<hash>, and skips the build when that hash is already published.
+# The image's YAML pins that tag by digest, so a new kernel reaches the image only through a commit.
+name: kernel
+
+on:
+  push:
+    branches: [main]
+    paths: [deploy/zero2w/kernel/**, .github/workflows/kernel.yml]
+  pull_request:
+    paths: [deploy/zero2w/kernel/**, .github/workflows/kernel.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  IMAGE: ghcr.io/ulm0/argus/kernel
+
+jobs:
+  zero2w:
+    runs-on: ubuntu-26.04-arm
+    timeout-minutes: 120
+    permissions:
+      contents: read
+      packages: write
+    defaults:
+      run:
+        working-directory: deploy/zero2w/kernel
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - run: shellcheck -S warning build.sh
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: deploy/zero2w/kernel/bin
+          key: linuxkit-${{ runner.arch }}-${{ hashFiles('deploy/zero2w/kernel/Makefile', 'deploy/zero2w/kernel/build.sh') }}
+          restore-keys: linuxkit-${{ runner.arch }}-
+      - uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - id: key
+        run: |
+          version=$(cat VERSION.stable)
+          hash=$(cat build.sh config/*.config | sha256sum | cut -c1-12)
+          echo "image=$IMAGE:$version-zero2w-$hash" >>"$GITHUB_OUTPUT"
+      - id: cached
+        run: docker manifest inspect "${{ steps.key.outputs.image }}" >/dev/null 2>&1 && echo hit=true >>"$GITHUB_OUTPUT" || true
+      - if: steps.cached.outputs.hit != 'true'
+        run: |
+          make zero2w
+          c=$(docker create "$IMAGE:$(cat VERSION.stable)-zero2w" x)
+          docker cp "$c:/kernel.tar" kernel.tar && docker rm "$c" >/dev/null
+          tar tf kernel.tar | grep -q 'broadcom/bcm2837-rpi-zero-2-w.dtb$' || { echo "::error::no Zero 2 W device tree in kernel.tar"; exit 1; }
+          # only main publishes: a pull request's kernel never reaches an image
+          [ "$GITHUB_REF" = refs/heads/main ] || exit 0
+          echo "FROM $IMAGE:$(cat VERSION.stable)-zero2w" | docker build -q -t "${{ steps.key.outputs.image }}" \
+            --label org.opencontainers.image.revision=${{ github.sha }} \
+            --label org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }} \
+            --label "org.opencontainers.image.description=Argus LinuxKit kernel for the Raspberry Pi Zero 2 W" -
+          docker push "${{ steps.key.outputs.image }}"
+          echo "### \`$(docker image inspect -f '{{index .RepoDigests 0}}' "${{ steps.key.outputs.image }}")\`" >>"$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: always() && steps.cached.outputs.hit != 'true'
+        with:
+          name: config-zero2w
+          path: deploy/zero2w/kernel/config/config-*
+          if-no-files-found: ignore
