@@ -29,6 +29,6 @@ CI (`.github/workflows/kernel.yml`) builds when this directory changes. A pull r
 
 ## Updating from lk-kernel
 
-Copy the new `build.sh`, `Makefile`, `config/lk.config`, `config/lk-aarch64.config` and `VERSION.stable`. Keep this
+Renovate bumps `VERSION.stable`, `LINUXKIT_REF` in `build.sh` and the Go image in the `Makefile` (`renovate.json`). For anything else, copy the new `build.sh`, `Makefile`, `config/lk.config` and `config/lk-aarch64.config`. Keep this
 copy's changes: the `FLAVOR` lines and the last-line-wins `awk` in `build.sh`, and the `zero2w` target and `IMAGE`
 in the `Makefile`. Then update the commit above.
