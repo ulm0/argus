@@ -18,6 +18,7 @@ import (
 
 	"github.com/spf13/cobra"
 	"github.com/ulm0/argus/internal/config"
+	"github.com/ulm0/argus/internal/platform"
 	"github.com/ulm0/argus/internal/system/watchdog"
 )
 
@@ -146,6 +147,9 @@ func NewSetupCmd(templates *embed.FS) *cobra.Command {
 swap, sysctl, and install the systemd service.
 Must be run as root (sudo).`,
 		RunE: func(cmd *cobra.Command, args []string) error {
+			if platform.LinuxKit() {
+				return platform.ErrLinuxKit
+			}
 			setupPrintBanner()
 
 			if err := setupCheckRoot(); err != nil {

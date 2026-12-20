@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/spf13/cobra"
+	"github.com/ulm0/argus/internal/platform"
 )
 
 func NewRemoveCmd() *cobra.Command {
@@ -24,6 +25,9 @@ func NewRemoveCmd() *cobra.Command {
 system files and state. Disk image files are preserved by default.
 Must be run as root (sudo).`,
 		RunE: func(cmd *cobra.Command, args []string) error {
+			if platform.LinuxKit() {
+				return platform.ErrLinuxKit
+			}
 			removePrintBanner()
 
 			if err := setupCheckRoot(); err != nil {

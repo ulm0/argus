@@ -7,10 +7,13 @@ import (
 
 	"github.com/ulm0/argus/internal/config"
 	"github.com/ulm0/argus/internal/logger"
+	"github.com/ulm0/argus/internal/platform"
 )
 
 // SystemPowerHandler exposes reboot/poweroff endpoints. The argus service runs
-// as root, so it can invoke `systemctl` directly without sudo.
+// as root, so it can invoke `systemctl` directly without sudo. On the LinuxKit
+// image busybox's reboot/poweroff signal init (Argus shares the host's PID
+// namespace there), which stops the services and unmounts before the reset.
 type SystemPowerHandler struct {
 	cfg *config.Config
 }
@@ -25,8 +28,8 @@ func (h *SystemPowerHandler) Reboot(w http.ResponseWriter, r *http.Request) {
 	logger.L.Warn("system: reboot requested via API")
 	go func() {
 		time.Sleep(500 * time.Millisecond)
-		if err := exec.Command("systemctl", "reboot").Run(); err != nil {
-			logger.L.WithError(err).Error("systemctl reboot failed")
+		if err := powerCmd("reboot").Run(); err != nil {
+			logger.L.WithError(err).Error("reboot failed")
 		}
 	}()
 	writeJSON(w, http.StatusOK, map[string]string{"status": "rebooting"})
@@ -37,9 +40,16 @@ func (h *SystemPowerHandler) PowerOff(w http.ResponseWriter, r *http.Request) {
 	logger.L.Warn("system: power off requested via API")
 	go func() {
 		time.Sleep(500 * time.Millisecond)
-		if err := exec.Command("systemctl", "poweroff").Run(); err != nil {
-			logger.L.WithError(err).Error("systemctl poweroff failed")
+		if err := powerCmd("poweroff").Run(); err != nil {
+			logger.L.WithError(err).Error("poweroff failed")
 		}
 	}()
 	writeJSON(w, http.StatusOK, map[string]string{"status": "powering off"})
+}
+
+func powerCmd(action string) *exec.Cmd {
+	if platform.LinuxKit() {
+		return exec.Command(action)
+	}
+	return exec.Command("systemctl", action)
 }

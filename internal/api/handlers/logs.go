@@ -13,6 +13,7 @@ import (
 
 	"github.com/ulm0/argus/internal/config"
 	"github.com/ulm0/argus/internal/logger"
+	"github.com/ulm0/argus/internal/platform"
 )
 
 // unitNameRe matches valid systemd unit names (without the ".service" suffix
@@ -77,23 +78,11 @@ func (h *LogsHandler) Stream(w http.ResponseWriter, r *http.Request) {
 		follow = false
 	}
 
-	// "kernel" is not a unit: kernel messages (USB gadget, filesystem errors)
-	// only come out of the journal via -k.
-	selector := []string{"-u", unit + ".service"}
-	if unit == "kernel" {
-		selector = []string{"-k"}
+	name, args, parse := journalSource(unit, lines, follow)
+	if platform.LinuxKit() {
+		name, args, parse = logFileSource(unit, lines, follow)
 	}
-
-	args := append(selector,
-		"--output=json",
-		"--no-pager",
-		fmt.Sprintf("-n%d", lines),
-	)
-	if follow {
-		args = append(args, "-f")
-	}
-
-	cmd := exec.CommandContext(r.Context(), "journalctl", args...)
+	cmd := exec.CommandContext(r.Context(), name, args...)
 	stdout, err := cmd.StdoutPipe()
 	if err != nil {
 		writeJSONError(w, http.StatusInternalServerError, "failed to open journalctl: "+err.Error())
@@ -131,7 +120,7 @@ func (h *LogsHandler) Stream(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 
-		parsed, ok := parseJournalEntry(scanner.Bytes())
+		parsed, ok := parse(scanner.Bytes())
 		if !ok {
 			continue
 		}
@@ -157,6 +146,58 @@ func (h *LogsHandler) Stream(w http.ResponseWriter, r *http.Request) {
 			flusher.Flush()
 		}
 	}
+}
+
+// journalSource follows systemd's journal (Raspberry Pi OS).
+func journalSource(unit string, lines int, follow bool) (string, []string, func([]byte) (logLine, bool)) {
+	// "kernel" is not a unit: kernel messages (USB gadget, filesystem errors)
+	// only come out of the journal via -k.
+	selector := []string{"-u", unit + ".service"}
+	if unit == "kernel" {
+		selector = []string{"-k"}
+	}
+	args := append(selector,
+		"--output=json",
+		"--no-pager",
+		fmt.Sprintf("-n%d", lines),
+	)
+	if follow {
+		args = append(args, "-f")
+	}
+	return "journalctl", args, parseJournalEntry
+}
+
+// logFileSource follows the file LinuxKit's logwrite keeps for a service in
+// /var/log (the image has no journal). The kernel's messages are the kmsg
+// service's log. -F keeps following across logwrite's rotation.
+func logFileSource(unit string, lines int, follow bool) (string, []string, func([]byte) (logLine, bool)) {
+	if unit == "kernel" {
+		unit = "kmsg"
+	}
+	args := []string{"-n", strconv.Itoa(lines)}
+	if follow {
+		args = append(args, "-F")
+	}
+	return "tail", append(args, "/var/log/"+unit+".log"), parseLogwriteLine
+}
+
+// parseLogwriteLine reads one line of a LinuxKit log file,
+// "<RFC 3339 time>,<source>;<message>". A line in another shape is kept whole
+// as the message rather than dropped.
+func parseLogwriteLine(b []byte) (logLine, bool) {
+	line := strings.TrimRight(string(b), "\r")
+	if line == "" {
+		return logLine{}, false
+	}
+	ts, msg := "", line
+	if head, rest, ok := strings.Cut(line, ";"); ok {
+		if when, _, ok := strings.Cut(head, ","); ok {
+			if t, err := time.Parse(time.RFC3339Nano, when); err == nil {
+				ts, msg = t.Format("2006-01-02T15:04:05-0700"), rest
+			}
+		}
+	}
+	return logLine{Timestamp: ts, Priority: detectPriority(msg), Message: msg}, true
 }
 
 // journalEntry is the subset of journalctl --output=json we care about. Fields

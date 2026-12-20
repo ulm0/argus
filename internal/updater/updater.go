@@ -16,6 +16,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/ulm0/argus/internal/platform"
 )
 
 const (
@@ -139,6 +141,11 @@ func CheckLatest(currentVersion string) (*Release, error) {
 // The temp file is created in the same directory as binaryDest so that
 // os.Rename stays on the same filesystem (avoiding EXDEV cross-device errors).
 func Install(release *Release) error {
+	// The image's root is read-only: it is updated as a whole image, not by
+	// swapping the binary.
+	if platform.LinuxKit() {
+		return platform.ErrLinuxKit
+	}
 	destDir := binaryDest[:strings.LastIndex(binaryDest, "/")]
 
 	tmp, err := os.CreateTemp(destDir, ".argus-update-*")

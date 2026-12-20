@@ -100,3 +100,33 @@ func TestParseJournalEntryBadTimestamp(t *testing.T) {
 		t.Errorf("timestamp = %q, want empty", got.Timestamp)
 	}
 }
+
+func TestParseLogwriteLine(t *testing.T) {
+	tests := []struct {
+		name     string
+		line     string
+		wantTS   bool
+		wantPrio string
+		wantMsg  string
+		wantOK   bool
+	}{
+		{"logwrite line", `2026-12-20T03:40:13.123456789Z,argus;time="x" level=error msg="gadget lost"`, true, "error", `time="x" level=error msg="gadget lost"`, true},
+		{"message with semicolons", `2026-12-20T03:40:13Z,kmsg;dwc2: a;b`, true, "info", "dwc2: a;b", true},
+		{"no timestamp kept whole", `plain line; no header`, false, "info", "plain line; no header", true},
+		{"empty", ``, false, "", "", false},
+	}
+	for _, tc := range tests {
+		t.Run(tc.name, func(t *testing.T) {
+			got, ok := parseLogwriteLine([]byte(tc.line))
+			if ok != tc.wantOK {
+				t.Fatalf("ok = %v, want %v", ok, tc.wantOK)
+			}
+			if !ok {
+				return
+			}
+			if (got.Timestamp != "") != tc.wantTS || got.Priority != tc.wantPrio || got.Message != tc.wantMsg {
+				t.Fatalf("got %+v", got)
+			}
+		})
+	}
+}

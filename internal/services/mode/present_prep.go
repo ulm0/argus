@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/ulm0/argus/internal/logger"
+	"github.com/ulm0/argus/internal/platform"
 	"github.com/ulm0/argus/internal/system/mount"
 	"github.com/ulm0/argus/internal/system/samba"
 )
@@ -31,6 +32,12 @@ func (s *Service) prepareSystemForPresent() error {
 	sm := samba.NewManager(s.cfg)
 	for _, part := range s.cfg.USBPartitions() {
 		_ = sm.CloseSambaShare(samba.ShareNameForPartition(part))
+	}
+	if platform.LinuxKit() {
+		// No systemd and no other gadget service on the image; the gadget is
+		// configfs-only (the kernel has no g_mass_storage).
+		samba.StopDaemons()
+		return nil
 	}
 	_ = exec.Command("systemctl", "stop", "smbd").Run()
 	_ = exec.Command("systemctl", "stop", "nmbd").Run()
