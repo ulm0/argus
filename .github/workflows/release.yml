@@ -30,7 +30,7 @@ jobs:
         with:
           # Pinned to the major the lockfile is tested with. pnpm 11 adds a
           # default minimumReleaseAge that can reject a fresh lockfile.
-          version: 10
+          version: 12
 
       - name: Set up Node
         uses: actions/setup-node@v7
