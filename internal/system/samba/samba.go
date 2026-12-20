@@ -6,7 +6,6 @@ import (
 	"os/exec"
 	"strings"
 	"text/template"
-	"time"
 
 	"github.com/ulm0/argus/internal/config"
 	"github.com/ulm0/argus/internal/logger"
@@ -38,8 +37,10 @@ func (m *Manager) CloseSambaShare(shareName string) error {
 // RestartSambaServices restarts smbd and nmbd.
 func (m *Manager) RestartSambaServices() error {
 	if platform.LinuxKit() {
-		StopDaemons()
-		return startDaemons()
+		if err := StopServices(); err != nil {
+			return err
+		}
+		return startServices()
 	}
 	for _, svc := range []string{"smbd", "nmbd"} {
 		if err := exec.Command("sudo", "-n", "systemctl", "restart", svc).Run(); err != nil {
@@ -52,7 +53,7 @@ func (m *Manager) RestartSambaServices() error {
 // EnableServices enables and starts smbd/nmbd via systemd.
 func (m *Manager) EnableServices() error {
 	if platform.LinuxKit() {
-		return startDaemons()
+		return startServices()
 	}
 	for _, svc := range []string{"smbd", "nmbd"} {
 		if err := exec.Command("sudo", "-n", "systemctl", "enable", "--now", svc).Run(); err != nil {
@@ -67,8 +68,7 @@ func (m *Manager) EnableServices() error {
 // after attempting both so a missing unit doesn't block the other.
 func (m *Manager) DisableServices() error {
 	if platform.LinuxKit() {
-		StopDaemons()
-		return nil
+		return StopServices()
 	}
 	var firstErr error
 	for _, svc := range []string{"smbd", "nmbd"} {
@@ -185,31 +185,25 @@ func asRoot(args ...string) *exec.Cmd {
 	return exec.Command("sudo", append([]string{"-n"}, args...)...)
 }
 
-// On the LinuxKit image there is no service manager: Argus runs smbd and nmbd
-// itself, inside its own container, from the config GenerateConfig writes.
-func startDaemons() error {
-	for _, d := range []string{"smbd", "nmbd"} {
-		if exec.Command("pidof", d).Run() == nil {
-			continue
-		}
-		if out, err := exec.Command(d, "-D").CombinedOutput(); err != nil {
-			return fmt.Errorf("start %s: %w: %s", d, err, strings.TrimSpace(string(out)))
+// On the LinuxKit image smbd and nmbd are services in the image's YAML, sharing
+// smb.conf and Samba's state directories with Argus.
+func startServices() error {
+	for _, svc := range []string{"smbd", "nmbd"} {
+		if err := platform.Service("start", svc); err != nil {
+			return err
 		}
 	}
 	return nil
 }
 
-// StopDaemons stops smbd and nmbd on the LinuxKit image and waits up to 5 s
-// for them to exit, so a restart does not race the old pid file.
-func StopDaemons() {
-	for _, d := range []string{"smbd", "nmbd"} {
-		_ = exec.Command("pkill", "-x", d).Run()
-	}
-	for i := 0; i < 50; i++ {
-		if exec.Command("pidof", "smbd").Run() != nil && exec.Command("pidof", "nmbd").Run() != nil {
-			return
+// StopServices stops the smbd and nmbd services on the LinuxKit image. Both are
+// attempted; the first error is returned.
+func StopServices() error {
+	var firstErr error
+	for _, svc := range []string{"smbd", "nmbd"} {
+		if err := platform.Service("stop", svc); err != nil && firstErr == nil {
+			firstErr = err
 		}
-		time.Sleep(100 * time.Millisecond)
 	}
-	logger.L.Warn("samba: smbd/nmbd still running 5 s after stop")
+	return firstErr
 }

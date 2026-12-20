@@ -1,6 +1,8 @@
 package wpa
 
 import (
+	"net"
+	"path/filepath"
 	"reflect"
 	"testing"
 )
@@ -80,5 +82,36 @@ func TestParseKeyValues(t *testing.T) {
 	kv := parseKeyValues("bssid=aa:bb\nfreq=2437\nssid=Casa=1\nwpa_state=COMPLETED\n")
 	if kv["ssid"] != "Casa=1" || kv["wpa_state"] != "COMPLETED" || kv["freq"] != "2437" {
 		t.Fatalf("got %v", kv)
+	}
+}
+
+func TestRunControlSocket(t *testing.T) {
+	ctrlDir = t.TempDir()
+	srv, err := net.ListenUnixgram("unixgram", &net.UnixAddr{Name: filepath.Join(ctrlDir, "wlan0"), Net: "unixgram"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer srv.Close()
+	go func() {
+		buf := make([]byte, 4096)
+		for {
+			n, from, err := srv.ReadFromUnix(buf)
+			if err != nil {
+				return
+			}
+			reply := "FAIL"
+			if string(buf[:n]) == "SET_NETWORK 0 key_mgmt WPA-PSK SAE" {
+				reply = "OK\n"
+			}
+			_, _ = srv.WriteToUnix([]byte(reply), from)
+		}
+	}()
+
+	c := Client{Iface: "wlan0"}
+	if out, err := c.run("set_network", "0", "key_mgmt", "WPA-PSK SAE"); err != nil || out != "OK" {
+		t.Fatalf("set_network = %q, %v", out, err)
+	}
+	if _, err := c.run("remove_network", "9"); err == nil {
+		t.Fatal("FAIL reply not reported as an error")
 	}
 }

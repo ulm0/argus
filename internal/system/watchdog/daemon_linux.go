@@ -6,7 +6,6 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
-	"time"
 
 	"github.com/ulm0/argus/internal/platform"
 )
@@ -23,7 +22,7 @@ func ApplyDaemon(enabled bool, timeoutSec int) error {
 		timeoutSec = 10
 	}
 	if platform.LinuxKit() {
-		return applyBusybox(enabled, timeoutSec)
+		return applyDevice(enabled, timeoutSec)
 	}
 
 	if enabled {
@@ -65,25 +64,4 @@ realtime = yes
 priority = 1
 `, timeoutSec)
 	return os.WriteFile(confPath, []byte(content), 0644)
-}
-
-// applyBusybox runs busybox's watchdog applet on the LinuxKit image, which has
-// no watchdog.service. It pets every timeout/3 s; on SIGTERM it writes the
-// magic close, so stopping it does not reset the board.
-func applyBusybox(enabled bool, timeoutSec int) error {
-	_ = exec.Command("pkill", "-x", "watchdog").Run()
-	// The old one must have closed /dev/watchdog before a new one can open it.
-	for i := 0; i < 30 && exec.Command("pidof", "watchdog").Run() == nil; i++ {
-		time.Sleep(100 * time.Millisecond)
-	}
-	if !enabled {
-		return nil
-	}
-	if out, err := exec.Command("watchdog",
-		"-T", fmt.Sprint(timeoutSec),
-		"-t", fmt.Sprint(timeoutSec/3),
-		"/dev/watchdog").CombinedOutput(); err != nil {
-		return fmt.Errorf("start watchdog: %w\n%s", err, out)
-	}
-	return nil
 }

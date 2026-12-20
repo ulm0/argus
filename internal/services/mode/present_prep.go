@@ -36,7 +36,7 @@ func (s *Service) prepareSystemForPresent() error {
 	if platform.LinuxKit() {
 		// No systemd and no other gadget service on the image; the gadget is
 		// configfs-only (the kernel has no g_mass_storage).
-		samba.StopDaemons()
+		_ = samba.StopServices()
 		return nil
 	}
 	_ = exec.Command("systemctl", "stop", "smbd").Run()

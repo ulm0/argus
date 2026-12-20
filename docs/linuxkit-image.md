@@ -25,12 +25,12 @@ kernel from [lk-kernel](https://github.com/ulm0/lk-kernel).
 
 Each phase is its own pull request.
 
-1. **Platform layer** (this PR). On the image Argus:
-   - Wi-Fi: talks to wpa_supplicant with `wpa_cli` (`internal/system/wpa`) instead of `nmcli`; dhcpcd gives the address.
-   - Samba: starts and stops `smbd`/`nmbd` itself, without systemd or sudo.
-   - Watchdog: runs busybox's `watchdog` instead of `watchdog.service`.
-   - Logs: tails `/var/log/<service>.log` (LinuxKit's logwrite) instead of `journalctl`; "kernel" is `kmsg.log`.
-   - Reboot and power off: busybox `reboot`/`poweroff`, which signal init (Argus shares the host's PID namespace).
+1. **Platform layer** (this PR). No shims: on the image Argus uses LinuxKit's own tools, or calls the kernel and daemons from Go.
+   - Wi-Fi: talks to wpa_supplicant over its control socket (`internal/system/wpa`) instead of `nmcli`; dhcpcd gives the address.
+   - Samba: `smbd` and `nmbd` are services in the image's YAML; Argus starts and stops them with LinuxKit's `service` tool.
+   - Watchdog: Argus opens `/dev/watchdog` and pets it itself, instead of `watchdog.service`. It is not a LinuxKit service, because `service stop` sends SIGKILL, which skips the magic close and resets the board. Disabling it writes the magic close first. If Argus dies, the board resets, which is the point.
+   - Logs: read from memlogd's query socket (what `logread` does) instead of `journalctl`; a service's log is named after it, and "kernel" is `kmsg`.
+   - Reboot and power off: Argus signals init (busybox init: SIGTERM reboots, SIGUSR2 powers off), which stops the services and unmounts first.
    - USB gadget: skips `modprobe`, because the kernel has the gadget built in and has no modules.
    - `setup`, `remove`, `upgrade`, `refresh-service` and the binary self-update answer "not available on the image".
 2. **Kernel.** The Zero 2 W flavor of lk-kernel with, beyond umbral's (MMC, brcmfmac, Bluetooth over UART, bcm2835 watchdog):
@@ -43,7 +43,8 @@ Each phase is its own pull request.
      - firmware;
      - wpa_supplicant and dhcpcd;
      - dbus and bluez;
-     - Argus in a privileged container, with hostapd, dnsmasq, iptables, samba, ffmpeg and the wpa_cli socket.
+     - smbd and nmbd, sharing `smb.conf` and Samba's state directories with Argus;
+     - Argus in a privileged container, with hostapd, dnsmasq, iptables, Samba's tools (`smbcontrol`, `smbpasswd`) and ffmpeg.
    - Partitions: boot, squashfs root, and `ARGUSDATA` (ext4, grown to the card on first boot). `ARGUSDATA` holds `config.yaml`, the disk images and the Wi-Fi config.
    - A QEMU boot check, and the `.img` attached to each release by `release.yml`.
 4. **A/B updates.**
@@ -56,7 +57,8 @@ Each phase is its own pull request.
 - `ARGUS_PLATFORM=linuxkit` in Argus's environment, and `ARGUS_CONFIG` pointing at the data partition.
 - Argus's container:
   - shares the host's network and PID namespaces;
-  - has `/dev`, `/sys`, configfs and `/var/log`;
-  - can reach wpa_supplicant's control socket (`/var/run/wpa_supplicant`) and dbus.
+  - has `/dev` (including `/dev/watchdog`), `/sys` and configfs;
+  - can reach wpa_supplicant's control socket (`/var/run/wpa_supplicant`), memlogd's query socket (`/var/run/memlogdq.sock`) and dbus;
+  - has LinuxKit's `service` tool, containerd's socket and `/containers/services`, to start and stop smbd and nmbd.
 - wpa_supplicant runs with `ctrl_interface=/var/run/wpa_supplicant` and `update_config=1`, its config on the data partition.
-- busybox (`reboot`, `poweroff`, `watchdog`, `tail`, `pkill`, `pidof`) inside Argus's container.
+- The access point still runs hostapd and dnsmasq from Argus, as on Raspberry Pi OS; whether they become LinuxKit services is decided in phase 3.

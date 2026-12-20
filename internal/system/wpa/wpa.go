@@ -1,6 +1,6 @@
-// Package wpa drives wpa_supplicant through wpa_cli. The LinuxKit image has no
-// NetworkManager: wpa_supplicant runs as its own service with its control
-// socket shared with Argus (update_config=1, so save_config persists), and
+// Package wpa drives wpa_supplicant over its control socket. The LinuxKit image
+// has no NetworkManager: wpa_supplicant runs as its own service with its control
+// directory shared with Argus (update_config=1, so save_config persists), and
 // dhcpcd gives the interface its address.
 package wpa
 
@@ -8,9 +8,12 @@ import (
 	"context"
 	"encoding/hex"
 	"fmt"
-	"os/exec"
+	"net"
+	"os"
+	"path/filepath"
 	"strconv"
 	"strings"
+	"sync/atomic"
 	"time"
 )
 
@@ -44,14 +47,37 @@ type Saved struct {
 	Current  bool
 }
 
+// ctrlDir is wpa_supplicant's ctrl_interface directory.
+var ctrlDir = "/var/run/wpa_supplicant"
+
+var reqSeq atomic.Uint64
+
+// run sends one command to the interface's control socket, as wpa_cli does:
+// the command name in upper case, its arguments after it, separated by spaces.
+// The reply comes back to an abstract socket of our own, so nothing is left
+// on disk; wpa_supplicant shares the host's network namespace with Argus.
 func (c Client) run(args ...string) (string, error) {
-	out, err := exec.Command("wpa_cli", append([]string{"-i", c.Iface}, args...)...).Output()
-	s := strings.TrimSpace(string(out))
+	cmd := strings.ToUpper(args[0])
+	req := strings.Join(append([]string{cmd}, args[1:]...), " ")
+	local := &net.UnixAddr{Name: fmt.Sprintf("@argus-wpa-%d-%d", os.Getpid(), reqSeq.Add(1)), Net: "unixgram"}
+	remote := &net.UnixAddr{Name: filepath.Join(ctrlDir, c.Iface), Net: "unixgram"}
+	conn, err := net.DialUnix("unixgram", local, remote)
 	if err != nil {
-		return s, fmt.Errorf("wpa_cli %s: %w", args[0], err)
+		return "", fmt.Errorf("wpa_supplicant %s: %w", cmd, err)
 	}
+	defer conn.Close()
+	_ = conn.SetDeadline(time.Now().Add(10 * time.Second)) // wpa_ctrl's own timeout
+	if _, err := conn.Write([]byte(req)); err != nil {
+		return "", fmt.Errorf("wpa_supplicant %s: %w", cmd, err)
+	}
+	buf := make([]byte, 64*1024) // a datagram reply arrives whole or truncated
+	n, err := conn.Read(buf)
+	if err != nil {
+		return "", fmt.Errorf("wpa_supplicant %s: %w", cmd, err)
+	}
+	s := strings.TrimSpace(string(buf[:n]))
 	if s == "FAIL" || strings.HasPrefix(s, "FAIL-") || s == "UNKNOWN COMMAND" {
-		return s, fmt.Errorf("wpa_cli %s: %s", args[0], s)
+		return s, fmt.Errorf("wpa_supplicant %s: %s", cmd, s)
 	}
 	return s, nil
 }
