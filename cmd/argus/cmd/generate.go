@@ -126,12 +126,17 @@ func printCredentialsHint(cfgPath string) {
 // buildGenerateContent renders the initial config.yaml template for the given
 // target user, with its own credentials in place of the sample ones.
 func buildGenerateContent(targetUser string, c initialCredentials) string {
+	return withCredentials(defaultConfigYAML, targetUser, c)
+}
+
+// withCredentials puts this device's user and credentials in place of the template's samples in content.
+func withCredentials(content, targetUser string, c initialCredentials) string {
 	return strings.NewReplacer(
 		"target_user: pi", "target_user: "+targetUser,
 		"samba_password: "+config.DefaultSambaPassword, "samba_password: "+c.Samba,
 		"passphrase: "+config.DefaultAPPassphrase, "passphrase: "+c.APPassphrase,
 		"auth_password: "+config.DefaultAuthPassword, "auth_password: "+c.WebPassword,
-	).Replace(defaultConfigYAML)
+	).Replace(content)
 }
 
 func printGenerateNotice(outPath string) {

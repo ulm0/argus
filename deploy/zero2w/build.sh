@@ -56,6 +56,7 @@ docker cp "$c:/lib" - | docker run --rm -i "$ALPINE" sh -c 'apk add -q cpio >/de
 docker rm "$c" >/dev/null
 
 step "card image"
-docker run --rm -v "$PWD/scripts:/s:ro" -v "$PWD/$O:/o" "$ALPINE" \
-	sh /s/mkimg.sh /o/boot /o/zero2w-squashfs.img /o/argus-zero2w.img
+# the container writes as root: the card image goes back to this user
+docker run --rm -e OWNER="$(id -u):$(id -g)" -v "$PWD/scripts:/s:ro" -v "$PWD/$O:/o" "$ALPINE" \
+	sh -c 'sh /s/mkimg.sh /o/boot /o/zero2w-squashfs.img /o/argus-zero2w.img && chown "$OWNER" /o/argus-zero2w.img'
 (cd $O && sha256sum argus-zero2w.img >argus-zero2w.img.sha256 && cat argus-zero2w.img.sha256)

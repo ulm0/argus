@@ -46,6 +46,8 @@ Argus turns a Raspberry Pi into a Tesla-compatible multi-LUN USB storage device 
 ### OS support
 
 Argus is intended to run on **Raspberry Pi OS Lite** for unattended deployments.
+For the Raspberry Pi Zero 2 W there is also a ready-made card image, with Argus on a read-only LinuxKit system
+([below](#ready-made-image-raspberry-pi-zero-2-w)).
 
 ### Runtime requirements
 
@@ -91,6 +93,13 @@ sudo argus setup
 This installs the **latest release** binary for your CPU (`arm64` / `armv7` / `armv6`). If you prefer not to pipe from the network, clone the repo and run `sudo bash scripts/install-argus.sh`, or open the [releases page](https://github.com/ulm0/argus/releases/latest) and `sudo install -m 0755` the `argus_*_linux_*` file that matches your Pi.
 
 After setup, upgrades on the device are: `sudo argus upgrade` (same raw binary layout).
+
+### Ready-made image (Raspberry Pi Zero 2 W)
+
+Each release also attaches `argus-zero2w.img.xz`, a card image with Argus already set up: no Raspberry Pi OS, no
+`argus setup`. Flash it with Raspberry Pi Imager 2.x, which sets your SSH key, Wi-Fi and hostname; the first boot creates
+the drives from `config.yaml`. Flashing, the supported Imager options, the optional `config.yaml` on the card and how
+to use it are in [`deploy/zero2w/README.md`](deploy/zero2w/README.md).
 
 ### Accessing the web UI
 

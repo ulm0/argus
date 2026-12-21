@@ -15,6 +15,14 @@ grep -q qemu /var/argus/ssh/authorized_keys || fail "user-data's SSH key not imp
 grep -q '^country=CL' /var/argus/wpa/wpa_supplicant.conf && grep -q 'psk=[0-9a-f]\{64\}' /var/argus/wpa/wpa_supplicant.conf ||
 	fail "network-config's Wi-Fi not in wpa_supplicant.conf"
 grep -q 'mount_dir: /run/argus/mnt' /var/argus/config.yaml || fail "config.yaml's mount_dir is not /run/argus/mnt"
+grep -q 'part2_size: 128M' /var/argus/config.yaml || fail "config.yaml not taken from ARGUSBOOT"
+! grep -q 'samba_password: tesla' /var/argus/config.yaml || fail "config.yaml kept the sample Samba password"
+for i in usb_cam usb_lightshow usb_music; do [ -s /var/argus/$i.img ] || fail "no $i.img"; done
+[ "$(stat -c %s /var/argus/usb_lightshow.img)" = 134217728 ] || fail "usb_lightshow.img is not config.yaml's 128M"
+mkdir -p /tmp/cam && mount -t exfat -o loop,ro /var/argus/usb_cam.img /tmp/cam && {
+	[ -d /tmp/cam/TeslaCam/RecentClips ] && [ -d /tmp/cam/TeslaTrackMode ] || fail "usb_cam.img not seeded"
+	umount /tmp/cam
+} || fail "usb_cam.img does not mount"
 [ -s /var/argus/samba/lib/private/passdb.tdb ] || fail "no Samba user"
 [ "$(wc -l </proc/swaps)" -gt 1 ] || fail "no swap"
 # ARGUSDATA was grown to the end of the (larger) disk

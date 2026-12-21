@@ -111,3 +111,35 @@ func TestSSHHostKey(t *testing.T) {
 		t.Error("host key rewritten")
 	}
 }
+
+// A config.yaml copied from the annotated reference onto the boot partition keeps its settings but never the
+// sample credentials.
+func TestImageConfigFromReference(t *testing.T) {
+	ref, err := os.ReadFile("../../../config.yaml")
+	if err != nil {
+		t.Fatal(err)
+	}
+	creds := newCredentials()
+	c := imageConfig(withCredentials(string(ref), imageUser, creds))
+	for _, want := range []string{
+		"samba_password: " + creds.Samba, "passphrase: " + creds.APPassphrase, "auth_password: " + creds.WebPassword,
+		"mount_dir: /run/argus/mnt", "target_user: argus",
+	} {
+		if !strings.Contains(c, want) {
+			t.Errorf("missing %q", want)
+		}
+	}
+}
+
+func TestCreateSparseFile(t *testing.T) {
+	p := filepath.Join(t.TempDir(), "x.img")
+	if err := createSparseFile(p, "3M"); err != nil {
+		t.Fatal(err)
+	}
+	if fi, err := os.Stat(p); err != nil || fi.Size() != 3<<20 {
+		t.Fatalf("size %v, %v", fi, err)
+	}
+	if createSparseFile(p, "1M") == nil {
+		t.Error("an existing image was overwritten")
+	}
+}

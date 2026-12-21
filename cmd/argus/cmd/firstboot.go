@@ -67,12 +67,18 @@ func firstboot(bootDir, dataDir string) error {
 	}
 
 	cfgPath := filepath.Join(dataDir, "config.yaml")
-	wrote, err := writeGenerateConfig(cfgPath, imageConfig(buildGenerateContent(imageUser, newCredentials())), false)
+	base, from := defaultConfigYAML, "the template"
+	if b, err := os.ReadFile(filepath.Join(bootDir, "config.yaml")); err == nil {
+		base, from = string(b), "config.yaml on the boot partition"
+	} else if !errors.Is(err, os.ErrNotExist) {
+		return fmt.Errorf("config.yaml on the boot partition: %w", err)
+	}
+	wrote, err := writeGenerateConfig(cfgPath, imageConfig(withCredentials(base, imageUser, newCredentials())), false)
 	if err != nil {
 		return fmt.Errorf("config.yaml: %w", err)
 	}
 	if wrote {
-		fmt.Printf("firstboot: wrote %s with this device's own credentials (web, Samba, access point)\n", cfgPath)
+		fmt.Printf("firstboot: wrote %s from %s, with this device's own credentials in place of the samples\n", cfgPath, from)
 	}
 
 	if err := importSSHKeys(bootDir, dataDir, settings.AuthorizedKeys); err != nil {
