@@ -19,6 +19,8 @@ import (
 	"github.com/spf13/cobra"
 	"github.com/ulm0/argus/internal/config"
 	"github.com/ulm0/argus/internal/platform"
+	"github.com/ulm0/argus/internal/system/loop"
+	"github.com/ulm0/argus/internal/system/mount"
 	"github.com/ulm0/argus/internal/system/watchdog"
 )
 
@@ -450,15 +452,16 @@ func setupDiskImages(installDir, showSize, musicSize string, cfg *config.Config)
 			return fmt.Errorf("create %s: %w", img.name, err)
 		}
 
+		var err error
 		switch img.fsType {
 		case "exfat":
-			if err := runCmd("mkfs.exfat", "-n", img.label, imgPath); err != nil {
-				return fmt.Errorf("mkfs.exfat %s: %w", img.name, err)
-			}
+			err = runCmd("mkfs.exfat", "-n", img.label, imgPath)
 		case "vfat":
-			if err := runCmd("mkfs.vfat", "-F", "32", "-n", img.label, imgPath); err != nil {
-				return fmt.Errorf("mkfs.vfat %s: %w", img.name, err)
-			}
+			err = runCmd("mkfs.vfat", "-F", "32", "-n", img.label, imgPath)
+		}
+		if err != nil {
+			_ = os.Remove(imgPath) // no filesystem: the next run must not take it for a drive
+			return fmt.Errorf("mkfs.%s %s: %w", img.fsType, img.name, err)
 		}
 	}
 
@@ -466,10 +469,22 @@ func setupDiskImages(installDir, showSize, musicSize string, cfg *config.Config)
 	return nil
 }
 
+// imageDriveImages creates and seeds the drive images on the LinuxKit image, where there is no argus setup: once, when
+// the TeslaCam image is missing, with the sizes and toggles in config.yaml (setup, disk_images).
+func imageDriveImages(cfg *config.Config) error {
+	if _, err := os.Stat(filepath.Join(cfg.GadgetDir, "usb_cam.img")); err == nil {
+		return nil
+	}
+	if err := setupDiskImages(cfg.GadgetDir, "", "", cfg); err != nil {
+		return err
+	}
+	return setupSeedFolders(cfg.GadgetDir, cfg)
+}
+
 func setupSeedFolders(installDir string, cfg *config.Config) error {
 	setupLog("Seeding TeslaCam and Chime folders...")
 
-	mntBase := "/mnt/gadget"
+	mntBase := cfg.MountDir
 
 	// Always create part1 (TeslaCam - always required)
 	if err := os.MkdirAll(filepath.Join(mntBase, "part1"), 0755); err != nil {
@@ -491,7 +506,7 @@ func setupSeedFolders(installDir string, cfg *config.Config) error {
 	// Cam image
 	camImg := filepath.Join(installDir, "usb_cam.img")
 	if _, err := os.Stat(camImg); err == nil {
-		if err := mountAndSeed(camImg, filepath.Join(mntBase, "part1"), []string{
+		if err := mountAndSeed(camImg, filepath.Join(mntBase, "part1"), "exfat", []string{
 			"TeslaCam/SavedClips",
 			"TeslaCam/SentryClips",
 			"TeslaCam/RecentClips",
@@ -518,7 +533,7 @@ func setupSeedFolders(installDir string, cfg *config.Config) error {
 				seeds = append(seeds, "Wraps")
 			}
 			if len(seeds) > 0 {
-				if err := mountAndSeed(lsImg, filepath.Join(mntBase, "part2"), seeds); err != nil {
+				if err := mountAndSeed(lsImg, filepath.Join(mntBase, "part2"), "vfat", seeds); err != nil {
 					return fmt.Errorf("seed lightshow: %w", err)
 				}
 			}
@@ -529,7 +544,7 @@ func setupSeedFolders(installDir string, cfg *config.Config) error {
 	if cfg.DiskImages.MusicEnabled {
 		musicImg := filepath.Join(installDir, "usb_music.img")
 		if _, err := os.Stat(musicImg); err == nil {
-			if err := mountAndSeed(musicImg, filepath.Join(mntBase, "part3"), []string{
+			if err := mountAndSeed(musicImg, filepath.Join(mntBase, "part3"), "vfat", []string{
 				"Music",
 			}); err != nil {
 				return fmt.Errorf("seed music: %w", err)
@@ -838,7 +853,15 @@ func runCmdSilent(name string, args ...string) {
 }
 
 func createSparseFile(path, size string) error {
-	return runCmd("truncate", "-s", size, path)
+	f, err := os.OpenFile(path, os.O_RDWR|os.O_CREATE|os.O_EXCL, 0644)
+	if err != nil {
+		return err
+	}
+	if err := f.Truncate(parseSizeToBytes(size)); err != nil {
+		f.Close()
+		return err
+	}
+	return f.Close()
 }
 
 // ensureLineInConfigTxtAllSection inserts a line under the [all] section in config.txt (creates [all] if absent).
@@ -945,23 +968,19 @@ func parseSizeToBytes(s string) int64 {
 	return n * multiplier
 }
 
-func mountAndSeed(imgPath, mntPoint string, dirs []string) error {
-	// Attach loop device
-	out, err := exec.Command("losetup", "--show", "-f", imgPath).Output()
+func mountAndSeed(imgPath, mntPoint, fsType string, dirs []string) error {
+	lm := loop.NewManager()
+	loopDev, err := lm.Create(imgPath, false)
 	if err != nil {
-		return fmt.Errorf("losetup: %w", err)
+		return fmt.Errorf("loop %s: %w", imgPath, err)
 	}
-	loopDev := strings.TrimSpace(string(out))
-	defer func() {
-		_ = runCmd("losetup", "-d", loopDev)
-	}()
+	defer func() { _ = lm.Detach(loopDev) }()
 
-	if err := runCmd("mount", loopDev, mntPoint); err != nil {
+	mm := mount.NewManager()
+	if err := mm.Mount(loopDev, mntPoint, fsType, false); err != nil {
 		return fmt.Errorf("mount %s: %w", loopDev, err)
 	}
-	defer func() {
-		_ = runCmd("umount", mntPoint)
-	}()
+	defer func() { _ = mm.Unmount(mntPoint, 3) }()
 
 	for _, d := range dirs {
 		fullPath := filepath.Join(mntPoint, d)

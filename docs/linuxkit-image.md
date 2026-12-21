@@ -44,6 +44,9 @@ Each phase is its own pull request.
    - Everything that can be is Go in Argus: no shell scripts in the image. LinuxKit starts services once and never restarts them, so dbus-daemon, bluetoothd, wpa_supplicant (which depend on dbus or on `wlan0`), smbd and nmbd (on and off by mode) are Argus's supervised children (`internal/platform`).
    - Partitions: `ARGUSBOOT` (FAT, the firmware and kernel), the squashfs root, and `ARGUSDATA` (ext4, grown to the card on first boot). `ARGUSDATA` holds `config.yaml`, the disk images, Samba's and Bluetooth's state, the Wi-Fi config, the SSH keys and the swap file.
    - First boot (`argus firstboot`): a `config.yaml` with this device's own credentials, `smb.conf` and the Samba user, and Raspberry Pi Imager's customisation (`user-data`, `network-config` on `ARGUSBOOT`): SSH key, Wi-Fi, hostname. sshd runs only with a key, key-only.
+   - `config.yaml`: a `config.yaml` on `ARGUSBOOT` is the base if there is one, with the sample credentials replaced.
+   - Drive images: there is no `argus setup`, so `argus run` creates and seeds them (Go loop and mount, `mkfs` exec)
+     while `usb_cam.img` is missing, with the sizes and toggles in `config.yaml`.
    - `scripts/qemu-check.sh` boots the image in QEMU's raspi3b; `release.yml` runs it, then attaches `argus-zero2w.img.xz` and `argus-imager.json`.
 4. **A/B updates.**
    - Two root slots, with a trial boot and automatic return, as umbral's `docs/updates.md` describes.

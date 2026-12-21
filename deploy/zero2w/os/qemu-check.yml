@@ -20,6 +20,8 @@ services:
     devices:
       - path: all
         type: c
+      - path: all
+        type: b
 files:
   - path: etc/qemu-check/check.sh
     source: qemu-check.sh

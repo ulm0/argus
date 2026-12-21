@@ -31,14 +31,18 @@ network:
         "Casa":
           password: "supersecret"
 X
+# the annotated reference config with drive images that fit the test card
+sed -e 's/part2_size: ""/part2_size: 128M/' -e 's/part3_size: ""/part3_size: 128M/' \
+	-e 's/reserve_size: ""/reserve_size: 256M/' ../../config.yaml >$Q/config.yaml
 # QEMU's BCM2835 watchdog resets the machine as soon as it is armed (Argus arms it at start): the device tree for
 # QEMU has it disabled
-docker run --rm -v "$PWD/scripts:/s:ro" -v "$PWD/$O:/o" "$ALPINE" sh -c 'sh /s/mkimg.sh /o/boot /o/qemu/zero2w-squashfs.img \
-	/o/qemu/card.img >/dev/null && mcopy -i /o/qemu/card.img@@4194304 /o/qemu/user-data /o/qemu/network-config ::/ &&
+# an SD card's size is a power of two in QEMU; 4 GiB leaves room to grow ARGUSDATA and for the drive images. The
+# container writes as root: the card goes back to this user, for QEMU
+docker run --rm -e OWNER="$(id -u):$(id -g)" -v "$PWD/scripts:/s:ro" -v "$PWD/$O:/o" "$ALPINE" sh -c 'sh /s/mkimg.sh /o/boot /o/qemu/zero2w-squashfs.img \
+	/o/qemu/card.img >/dev/null && mcopy -i /o/qemu/card.img@@4194304 /o/qemu/user-data /o/qemu/network-config /o/qemu/config.yaml ::/ &&
 	apk add -q dtc && cp /o/boot/bcm2837-rpi-zero-2-w.dtb /o/qemu/qemu.dtb &&
-	fdtput -t s /o/qemu/qemu.dtb /soc/watchdog@7e100000 status disabled'
-# an SD card's size is a power of two in QEMU; 2 GiB leaves room to grow ARGUSDATA
-truncate -s 2G $Q/card.img
+	fdtput -t s /o/qemu/qemu.dtb /soc/watchdog@7e100000 status disabled &&
+	truncate -s 4294967296 /o/qemu/card.img && chown -R "$OWNER" /o/qemu'
 timeout "${QEMU_TIMEOUT:-1500}" qemu-system-aarch64 -M raspi3b -m 1G -display none -monitor none -no-reboot \
 	-kernel "$KERNEL8" -dtb $Q/qemu.dtb -initrd $O/boot/fw.cpio.gz \
 	-append "$(cat $O/boot/cmdline.txt)" -drive file=$Q/card.img,if=sd,format=raw \
