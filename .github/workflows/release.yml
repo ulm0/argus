@@ -4,6 +4,8 @@ on:
   push:
     tags:
       - "v*"
+  # A test card image from any branch, into a draft release (the zero2w job): to try it on a board before a tag.
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -11,6 +13,7 @@ permissions:
 jobs:
   release:
     name: GoReleaser
+    if: github.event_name == 'push'
     runs-on: ubuntu-latest
 
     steps:
@@ -50,9 +53,11 @@ jobs:
 
   # The Raspberry Pi Zero 2 W card image (deploy/zero2w): built from the release's own arm64 binary, booted in QEMU
   # (scripts/qemu-check.sh) before it is attached, with the OS list Raspberry Pi Imager opens (argus-imager.json).
+  # Run by hand (workflow_dispatch), it builds the binary from the branch and attaches the image to a new draft release.
   zero2w:
     name: Zero 2 W image
     needs: release
+    if: ${{ !failure() && !cancelled() }}
     runs-on: ubuntu-26.04-arm
     timeout-minutes: 90
     defaults:
@@ -60,7 +65,7 @@ jobs:
         working-directory: deploy/zero2w
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      TAG: ${{ github.ref_name }}
+      TAG: ${{ github.event_name == 'push' && github.ref_name || format('zero2w-test-{0}', github.run_number) }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       # the pinned firmware (inputs.sha256) and linuxkit (the kernel's LINUXKIT_REF) change rarely: fetched once
@@ -75,7 +80,36 @@ jobs:
           restore-keys: linuxkit-${{ runner.arch }}-
       - run: sha256sum -c --quiet inputs.sha256 2>/dev/null || scripts/fetch.sh
       - run: sudo apt-get update -q && sudo apt-get install -yq --no-install-recommends qemu-system-arm
-      - run: gh release download "$TAG" -p "argus_${TAG#v}_linux_arm64" -O argus-arm64 && chmod +x argus-arm64
+      - if: github.event_name == 'push'
+        run: gh release download "$TAG" -p "argus_${TAG#v}_linux_arm64" -O argus-arm64 && chmod +x argus-arm64
+      # a test image: the binary with its web export, from this branch (the Makefile's web target, as GoReleaser does)
+      - if: github.event_name == 'workflow_dispatch'
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache: true
+      - if: github.event_name == 'workflow_dispatch'
+        uses: pnpm/action-setup@v6
+        with:
+          version: 12
+      - if: github.event_name == 'workflow_dispatch'
+        uses: actions/setup-node@v7
+        with:
+          node-version: 26
+          cache: pnpm
+          cache-dependency-path: web/pnpm-lock.yaml
+      - if: github.event_name == 'workflow_dispatch'
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: web/.next/cache
+          key: next-${{ hashFiles('web/pnpm-lock.yaml') }}-${{ hashFiles('web/src/**') }}
+          restore-keys: next-${{ hashFiles('web/pnpm-lock.yaml') }}-
+      - if: github.event_name == 'workflow_dispatch'
+        working-directory: .
+        run: |
+          NEXT_TELEMETRY_DISABLED=1 make web
+          CGO_ENABLED=0 go build -trimpath -ldflags "-s -w -X main.version=$TAG -X github.com/ulm0/argus/cmd/argus/cmd.Version=$TAG" \
+            -o deploy/zero2w/argus-arm64 ./cmd/argus
       - run: ARGUS_BIN=argus-arm64 VERSION="$TAG" ./build.sh
       - run: scripts/qemu-check.sh
       - name: Attach
@@ -84,4 +118,10 @@ jobs:
           scripts/imager-json.sh out/argus-zero2w.img out/argus-zero2w.img.xz \
             "https://github.com/${{ github.repository }}/releases/download/$TAG/argus-zero2w.img.xz" "$TAG" >out/argus-imager.json
           (cd out && sha256sum argus-zero2w.img.xz >argus-zero2w.img.xz.sha256)
-          gh release upload "$TAG" out/argus-zero2w.img.xz out/argus-zero2w.img.xz.sha256 out/argus-imager.json --clobber
+          files="out/argus-zero2w.img.xz out/argus-zero2w.img.xz.sha256 out/argus-imager.json"
+          if [ "${{ github.event_name }}" = push ]; then
+            gh release upload "$TAG" $files --clobber
+          else
+            gh release create "$TAG" $files --draft --prerelease --target "$GITHUB_SHA" --title "$TAG (test image)" \
+              --notes "Zero 2 W test image from ${{ github.ref_name }} at $GITHUB_SHA, not a release."
+          fi

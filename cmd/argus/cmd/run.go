@@ -91,6 +91,9 @@ func NewRunCmd(webContent *embed.FS) *cobra.Command {
 			if platform.LinuxKit() {
 				_ = os.MkdirAll("/run/dbus", 0755) // dbus-daemon's socket directory; it does not create it
 				platform.StartDaemons(runCtx, platform.Daemons, 5*time.Second)
+				if err := imageDriveImages(cfg); err != nil {
+					logger.L.WithError(err).Error("drive images not created: the car sees no drive")
+				}
 			}
 
 			tgSvc := telegram.NewService(cfg)
