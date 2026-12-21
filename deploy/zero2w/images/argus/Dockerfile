@@ -3,7 +3,7 @@
 # NAT; Alpine's is the nftables backend, as the kernel), Samba's smbpasswd and smbcontrol, bluetoothctl, iw and
 # iwconfig, the disk images' filesystem tools and ffmpeg (thumbnails). Context: deploy/zero2w, with the arm64 binary
 # in out/argus (build.sh).
-ARG ALPINE=alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
+ARG ALPINE=alpine:3.25.1@sha256:deacde40308b959536d03736c06b3d40e090189155a25fe244ec5c606cf9dc2e
 FROM $ALPINE
 # 99-argus.conf: what argus setup writes on Raspberry Pi OS; argus run applies it at start (reapply_sysctl_on_start)
 RUN apk add --no-cache hostapd dnsmasq iptables iproute2 iw wireless-tools bluez dbus wpa_supplicant samba-server \
