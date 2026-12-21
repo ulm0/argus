@@ -4,41 +4,76 @@ import (
 	"context"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 )
 
-func TestSuperviseRestartsAndWaitsForReady(t *testing.T) {
+// waitFor polls cond for up to 3 s.
+func waitFor(t *testing.T, what string, cond func() bool) {
+	t.Helper()
+	for deadline := time.Now().Add(3 * time.Second); !cond(); time.Sleep(10 * time.Millisecond) {
+		if time.Now().After(deadline) {
+			t.Fatalf("timed out: %s", what)
+		}
+	}
+}
+
+func runs(path string) int {
+	b, _ := os.ReadFile(path)
+	return strings.Count(string(b), "x")
+}
+
+func TestDaemonWaitsForReadyAndRestarts(t *testing.T) {
 	dir := t.TempDir()
 	ready, out := filepath.Join(dir, "ready"), filepath.Join(dir, "runs")
 	ctx, cancel := context.WithCancel(context.Background())
-	done := make(chan struct{})
-	go func() {
-		Supervise(ctx, Daemon{Name: "t", Args: []string{"sh", "-c", "echo x >>" + out}, Ready: exists(ready)},
-			10*time.Millisecond)
-		close(done)
-	}()
+	defer cancel()
+	StartDaemons(ctx, []Daemon{{Name: "t-ready", Args: []string{"sh", "-c", "echo x >>" + out},
+		Ready: exists(ready)}}, 10*time.Millisecond)
 
 	time.Sleep(50 * time.Millisecond)
-	if _, err := os.Stat(out); err == nil {
+	if runs(out) != 0 {
 		t.Fatal("started before Ready")
 	}
 	os.WriteFile(ready, nil, 0644)
-	deadline := time.Now().Add(2 * time.Second)
-	for {
-		b, _ := os.ReadFile(out)
-		if len(b) >= 6 { // three runs: it restarts after each exit
-			break
-		}
-		if time.Now().After(deadline) {
-			t.Fatalf("runs: %q", b)
-		}
-		time.Sleep(10 * time.Millisecond)
+	waitFor(t, "three runs (restarted after each exit)", func() bool { return runs(out) >= 3 })
+}
+
+func TestManualDaemonStartStop(t *testing.T) {
+	out := filepath.Join(t.TempDir(), "runs")
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	StartDaemons(ctx, []Daemon{{Name: "t-manual", Args: []string{"sh", "-c", "echo x >>" + out + "; exec sleep 60"},
+		Manual: true}}, time.Hour)
+
+	time.Sleep(50 * time.Millisecond)
+	if runs(out) != 0 {
+		t.Fatal("a manual daemon started on its own")
 	}
-	cancel()
-	select {
-	case <-done:
-	case <-time.After(2 * time.Second):
-		t.Fatal("Supervise did not return after cancel")
+	if err := Service("start", "t-manual"); err != nil {
+		t.Fatal(err)
+	}
+	waitFor(t, "started", func() bool { return runs(out) == 1 })
+	if err := Service("start", "t-manual"); err != nil { // already on: no second copy
+		t.Fatal(err)
+	}
+	if err := Service("stop", "t-manual"); err != nil {
+		t.Fatal(err)
+	}
+	daemons["t-manual"].mu.Lock()
+	running := daemons["t-manual"].cmd != nil
+	daemons["t-manual"].mu.Unlock()
+	if running {
+		t.Fatal("still running after stop")
+	}
+	if runs(out) != 1 {
+		t.Fatalf("runs = %d, want 1", runs(out))
+	}
+	if err := Service("stop", "t-manual"); err != nil { // already off
+		t.Fatal(err)
+	}
+	if err := Service("start", "nope"); err == nil {
+		t.Error("an unknown daemon was accepted")
 	}
 }

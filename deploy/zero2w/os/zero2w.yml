@@ -52,29 +52,6 @@ services:
     # wlan0 only: the access point's interface gets its address from Argus (dnsmasq serves it)
     command: ["/sbin/dhcpcd", "--nobackground", "-f", "/argus/dhcpcd.conf"]
     binds.add: ["/etc/argus:/argus:ro"]
-  # Samba: Argus starts and stops both with `service` (internal/platform). They see the partitions Argus mounts under
-  # /run/argus/mnt through rslave, and read smb.conf and the Samba user from the data partition
-  - name: smbd
-    image: SAMBA_IMAGE
-    command: ["/usr/sbin/smbd", "--foreground", "--no-process-group", "--debug-stdout"]
-    net: host
-    capabilities: [CAP_NET_BIND_SERVICE, CAP_SETUID, CAP_SETGID, CAP_CHOWN, CAP_DAC_OVERRIDE, CAP_FOWNER, CAP_SYS_RESOURCE]
-    binds:
-      - /var/argus/samba/etc:/etc/samba
-      - /var/argus/samba/lib:/var/lib/samba
-      - /var/argus/samba/cache:/var/cache/samba
-      - /run/argus/mnt:/run/argus/mnt:rslave
-    runtime:
-      mkdir: ["/run/argus/mnt"]
-  - name: nmbd
-    image: SAMBA_IMAGE
-    command: ["/usr/sbin/nmbd", "--foreground", "--no-process-group", "--debug-stdout"]
-    net: host
-    capabilities: [CAP_NET_BIND_SERVICE]
-    binds:
-      - /var/argus/samba/etc:/etc/samba
-      - /var/argus/samba/lib:/var/lib/samba
-      - /var/argus/samba/cache:/var/cache/samba
   # key-only: argus firstboot imports Raspberry Pi Imager's or ARGUSBOOT's authorized_keys and writes the host key,
   # both on the data partition (no key: no login)
   - name: sshd
@@ -83,9 +60,8 @@ services:
       "-o", "AuthorizedKeysFile=/var/argus/ssh/authorized_keys", "-o", "PasswordAuthentication=no"]
     binds.add: ["/var/argus:/var/argus"]
   # Argus: the gadget (configfs), loop mounts, the access point (hostapd, dnsmasq, iptables), the watchdog, power
-  # (signals init, so the host's PID namespace), and its helpers dbus, bluetoothd and wpa_supplicant as its own
-  # children (internal/platform: LinuxKit never restarts a service). It mounts the drive images' partitions under /run/argus/mnt, rshared
-  # so smbd sees them
+  # (signals init, so the host's PID namespace), and its helpers dbus, bluetoothd, wpa_supplicant, smbd and nmbd as
+  # its own children (internal/platform: LinuxKit starts services once, in name order, and never restarts them).
   - name: argus
     image: ARGUS_IMAGE
     env:
@@ -103,11 +79,10 @@ services:
       - /var/argus-boot:/var/argus-boot:ro
       - /var/argus/samba/etc:/etc/samba
       - /var/argus/samba/lib:/var/lib/samba
+      - /var/argus/samba/cache:/var/cache/samba
       - /var/argus/bluetooth:/var/lib/bluetooth
       - /run/argus:/run/argus:rshared,rbind
       - /run/memlogdq.sock:/run/memlogdq.sock
-      - /run/containerd:/run/containerd
-      - /containers:/containers
     devices:
       - path: all
         type: a

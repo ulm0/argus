@@ -19,13 +19,9 @@ grep -q 'mount_dir: /run/argus/mnt' /var/argus/config.yaml || fail "config.yaml'
 [ "$(wc -l </proc/swaps)" -gt 1 ] || fail "no swap"
 # ARGUSDATA was grown to the end of the (larger) disk
 [ "$(df -m /var/argus | awk 'NR == 2 {print $2}')" -gt 1000 ] || fail "ARGUSDATA not grown"
-# smbd as Argus starts it in edit mode (present mode, the boot's, stops it)
-service start smbd || fail "service start smbd failed"
-i=0
-until p=$(pidof smbd | awk '{print $NF}') && [ -n "$p" ]; do i=$((i + 1)) && [ $i -lt 30 ] || break; sleep 2; done
-# a mount under /run/argus/mnt made while smbd runs (as Argus mounts the drive's partitions) reaches it
-mkdir -p /run/argus/mnt/qemu-check && mount -t tmpfs qemu-check /run/argus/mnt/qemu-check && touch /run/argus/mnt/qemu-check/x
-[ -n "$p" ] && [ -e "/proc/$p/root/run/argus/mnt/qemu-check/x" ] || fail "smbd ($p) does not see /run/argus/mnt mounts"
+# Argus's children: smbd stays off in present mode, the boot's (it only runs in edit mode)
+pidof dbus-daemon >/dev/null || fail "dbus-daemon not running"
+! pidof smbd >/dev/null || fail "smbd runs in present mode"
 p=$(pidof sshd) && [ -n "$p" ] || fail "sshd not running"
 [ "$(cat /proc/sys/vm/swappiness)" = 10 ] || fail "vm.swappiness is $(cat /proc/sys/vm/swappiness), not 10"
 pidof bluetoothd >/dev/null || fail "bluetoothd not running"

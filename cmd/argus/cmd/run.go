@@ -90,9 +90,7 @@ func NewRunCmd(webContent *embed.FS) *cobra.Command {
 
 			if platform.LinuxKit() {
 				_ = os.MkdirAll("/run/dbus", 0755) // dbus-daemon's socket directory; it does not create it
-				for _, d := range platform.Daemons {
-					go platform.Supervise(runCtx, d, 5*time.Second)
-				}
+				platform.StartDaemons(runCtx, platform.Daemons, 5*time.Second)
 			}
 
 			tgSvc := telegram.NewService(cfg)

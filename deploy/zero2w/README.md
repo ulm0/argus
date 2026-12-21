@@ -1,7 +1,7 @@
 # Argus for the Raspberry Pi Zero 2 W (LinuxKit image)
 
 The card image `argus-zero2w.img`: LinuxKit with a read-only squashfs root, the kernel from `kernel/`, and Argus with
-the daemons it drives as services (`os/zero2w.yml`). The plan and its phases are in `docs/linuxkit-image.md`.
+its helper daemons as its own children (`os/zero2w.yml`, `internal/platform`). The plan and its phases are in `docs/linuxkit-image.md`.
 
 ## Flashing
 
@@ -44,6 +44,6 @@ scripts/qemu-check.sh          # boots it in QEMU's raspi3b and checks the first
 
 `build.sh` takes the kernel that `kernel.yml` published from this commit's `kernel/` (`KERNEL` overrides it).
 `scripts/qemu-check.sh` adds a test service (`os/qemu-check.yml`, never in the card image) and fails unless the first
-boot imported Imager's files, mounted and grew the partitions, set up Samba and sshd, Argus answers on port 80, and a
-mount under `/run/argus/mnt` reaches smbd. QEMU has none of the board's Wi-Fi, Bluetooth or USB gadget: those are
+boot imported Imager's files, mounted and grew the partitions, set up Samba, swap and sshd, Argus answers on port 80
+and runs its helpers. QEMU has none of the board's Wi-Fi, Bluetooth or USB gadget: those are
 checked on a board only.

@@ -29,14 +29,13 @@ fi
 
 step "component images"
 b() { n=$1 && shift && docker build -q --platform linux/arm64 --build-arg ALPINE="$ALPINE" -t "argus-zero2w/$n:$VERSION" "$@" >/dev/null; }
-b samba images/samba
 b fw -f images/fw/Dockerfile .
 b argus -f images/argus/Dockerfile .
 
 step "linuxkit build"
 docker image inspect "$KERNEL" >/dev/null 2>&1 || docker pull -q --platform linux/arm64 "$KERNEL" >/dev/null
 r="-e s|KERNEL_IMAGE|$KERNEL|"
-for n in fw argus samba; do r="$r -e s|$(echo $n | tr a-z A-Z)_IMAGE|argus-zero2w/$n:$VERSION|"; done
+for n in fw argus; do r="$r -e s|$(echo $n | tr a-z A-Z)_IMAGE|argus-zero2w/$n:$VERSION|"; done
 sed $r os/zero2w.yml >$O/zero2w.yml
 sed $r os/qemu-check.yml >$O/qemu-check.yml # scripts/qemu-check.sh's
 cp os/dhcpcd.conf os/qemu-check.sh $O/
