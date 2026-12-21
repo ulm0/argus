@@ -185,8 +185,7 @@ func asRoot(args ...string) *exec.Cmd {
 	return exec.Command("sudo", append([]string{"-n"}, args...)...)
 }
 
-// On the LinuxKit image smbd and nmbd are services in the image's YAML, sharing
-// smb.conf and Samba's state directories with Argus.
+// On the LinuxKit image smbd and nmbd are Argus's own children (platform.Daemons).
 func startServices() error {
 	for _, svc := range []string{"smbd", "nmbd"} {
 		if err := platform.Service("start", svc); err != nil {
@@ -196,7 +195,7 @@ func startServices() error {
 	return nil
 }
 
-// StopServices stops the smbd and nmbd services on the LinuxKit image. Both are
+// StopServices stops smbd and nmbd on the LinuxKit image. Both are
 // attempted; the first error is returned.
 func StopServices() error {
 	var firstErr error

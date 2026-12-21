@@ -33,8 +33,9 @@ Standing rules:
 
 - No GitHub Actions workflow without a clear purpose; prefer a job in an existing workflow.
 - Hardware paths cannot be tested here: say what was not run on a Pi.
-- On the LinuxKit image, no shims: use LinuxKit's own tools (`service`, memlogd) or call the kernel and daemons from Go,
-  not wrappers that imitate systemd or NetworkManager.
+- On the LinuxKit image, everything that can be is Go in Argus: no shell scripts or wrappers in the image (no restart
+  or wait loops, no onboot scripts). Argus runs and supervises its helper daemons; only what Go cannot do (e2fsck,
+  resize2fs, the daemons' own binaries) is an exec.
 - The sample credentials in the config template (web, Samba, AP) must never be what a new install uses.
 
 ## Working guidelines

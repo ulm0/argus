@@ -1,0 +1,93 @@
+# Argus on the Raspberry Pi Zero 2 W: LinuxKit with a read-only squashfs root on p2. What survives a reboot is ARGUSDATA
+# at /var/argus (argus data); ARGUSBOOT is at /var/argus-boot, read-only. build.sh fills in KERNEL_IMAGE and the
+# component images (argus-zero2w/<name>:<tag>). No getty; sshd is key-only (argus firstboot imports the key).
+kernel:
+  image: KERNEL_IMAGE
+  # ttyS1 is the mini UART (GPIO14/15); ttyAMA0 is the Bluetooth link. The firmware passes cmdline.txt, not this
+  cmdline: "console=ttyS1,115200 panic=10 loglevel=4"
+  tar: none
+init:
+  - linuxkit/init:f5f0c42b30c1b022fa4aa18cb4b980a8db43380d@sha256:fa762321ab5d6598e36d13de3e16d7b987a0c5a62a48a06dc79d6b2a767e8617
+  - linuxkit/runc:07fa3fb4f171d0875f6c4f2c19885f21d9480458@sha256:183701a24d8bd11e7fd8bea75ce76f3fe9bd7473ebef8206a3879488547c8d3c
+  - linuxkit/containerd:53d65b95f88c491660acc7be0989f715cfb1adbe@sha256:fa927ab40d411b6857750ca99f1612025b050affc2403f15ce2ba3fd7efcaf26
+  - linuxkit/ca-certificates:7c48a44e9eddcc175d1d082b3ea7572f34f29637@sha256:ec65f3b857da52698707498b9eacc9e3a018bc6360270129903e62f647494b92
+  - linuxkit/memlogd:4c2755160e29a7d0efad2a58f2f3eaec5bd22c49@sha256:8ec385674e8de540b551fe0bf945ca6c699db221e42f66dcbb3bc04f8202eed4
+  - FW_IMAGE
+onboot:
+  - name: sysctl
+    image: linuxkit/sysctl:e24d301343e31e2c477a1b07e504192dcdf5b700@sha256:14e46601615abb1243848275cb555d242428851f5eea36fde1db67257a69892f
+  # ARGUSDATA at /var/argus (grown to the card on the first boot, checked after a power cut), ARGUSBOOT read-only at
+  # /var/argus-boot, and the swap file (argus data). /var rshared: the mounts reach the host, so every later container
+  # sees them
+  - name: data
+    image: ARGUS_IMAGE
+    command: ["/usr/local/bin/argus", "data"]
+    env: ["ARGUS_PLATFORM=linuxkit", "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"]
+    net: new
+    capabilities: [CAP_SYS_ADMIN, CAP_SYS_RAWIO, CAP_DAC_OVERRIDE, CAP_CHOWN, CAP_FOWNER]
+    binds: ["/dev:/dev", "/var:/var:rshared,rbind"]
+    rootfsPropagation: shared
+    devices:
+      - path: all
+        type: b
+  # the data partition's directories, config.yaml with this device's credentials, smb.conf and the Samba user, and
+  # Raspberry Pi Imager's SSH keys, Wi-Fi and hostname (argus firstboot); the host's UTS namespace for the hostname
+  - name: firstboot
+    image: ARGUS_IMAGE
+    command: ["/usr/local/bin/argus", "firstboot"]
+    env: ["ARGUS_PLATFORM=linuxkit", "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"]
+    net: new
+    uts: host
+    capabilities: [CAP_SYS_ADMIN, CAP_DAC_OVERRIDE, CAP_CHOWN, CAP_FOWNER]
+    binds:
+      - /var/argus:/var/argus
+      - /var/argus-boot:/var/argus-boot:ro
+      - /var/argus/samba/etc:/etc/samba
+      - /var/argus/samba/lib:/var/lib/samba
+    runtime:
+      mkdir: ["/var/argus/samba/etc", "/var/argus/samba/lib"]
+services:
+  - name: dhcpcd
+    image: linuxkit/dhcpcd:90b68ee3ed01e747b2bfc88cde1941c3420d271c@sha256:93583356fdbcf3bfce9589c637abe4a387a030d528db5435784ccfc49b48fa0b
+    # wlan0 only: the access point's interface gets its address from Argus (dnsmasq serves it)
+    command: ["/sbin/dhcpcd", "--nobackground", "-f", "/argus/dhcpcd.conf"]
+    binds.add: ["/etc/argus:/argus:ro"]
+  # key-only: argus firstboot imports Raspberry Pi Imager's or ARGUSBOOT's authorized_keys and writes the host key,
+  # both on the data partition (no key: no login)
+  - name: sshd
+    image: linuxkit/sshd:4251ab3ea721a1a6165a0f6354d613efd052bb04@sha256:3a4ea561a79e3adf7c5c319a63f7c432fbfd46cbdef17cce4e79676038666e60
+    command: ["/usr/sbin/sshd", "-D", "-e", "-h", "/var/argus/ssh/ssh_host_ecdsa_key",
+      "-o", "AuthorizedKeysFile=/var/argus/ssh/authorized_keys", "-o", "PasswordAuthentication=no"]
+    binds.add: ["/var/argus:/var/argus"]
+  # Argus: the gadget (configfs), loop mounts, the access point (hostapd, dnsmasq, iptables), the watchdog, power
+  # (signals init, so the host's PID namespace), and its helpers dbus, bluetoothd, wpa_supplicant, smbd and nmbd as
+  # its own children (internal/platform: LinuxKit starts services once, in name order, and never restarts them).
+  - name: argus
+    image: ARGUS_IMAGE
+    env:
+      - ARGUS_PLATFORM=linuxkit
+      - ARGUS_CONFIG=/var/argus/config.yaml
+      - PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+    net: host
+    pid: host
+    capabilities: [all]
+    rootfsPropagation: shared
+    binds:
+      - /dev:/dev
+      - /sys:/sys
+      - /var/argus:/var/argus
+      - /var/argus-boot:/var/argus-boot:ro
+      - /var/argus/samba/etc:/etc/samba
+      - /var/argus/samba/lib:/var/lib/samba
+      - /var/argus/samba/cache:/var/cache/samba
+      - /var/argus/bluetooth:/var/lib/bluetooth
+      - /run/argus:/run/argus:rshared,rbind
+      - /run/memlogdq.sock:/run/memlogdq.sock
+    devices:
+      - path: all
+        type: a
+    runtime:
+      mkdir: ["/run/argus/mnt"]
+files:
+  - path: etc/argus/dhcpcd.conf
+    source: dhcpcd.conf

@@ -1,0 +1,25 @@
+# TEST ONLY (scripts/qemu-check.sh): added to zero2w.yml for the QEMU boot check, never in the card image. One service
+# that waits for Argus's web server, checks what the first boot set up, and writes the result and memlogd's log to the
+# console, where qemu-check.sh reads it.
+services:
+  - name: qemucheck
+    image: ARGUS_IMAGE
+    command: ["/bin/sh", "/qemu-check/check.sh"]
+    net: host
+    pid: host
+    capabilities: [all]
+    rootfsPropagation: shared
+    binds:
+      - /dev:/dev
+      - /var/argus:/var/argus
+      - /var/argus-boot:/var/argus-boot:ro
+      - /run/argus:/run/argus:rshared,rbind
+      - /run/memlogdq.sock:/run/memlogdq.sock
+      - /usr/bin/logread:/usr/bin/logread:ro
+      - /etc/qemu-check:/qemu-check:ro
+    devices:
+      - path: all
+        type: c
+files:
+  - path: etc/qemu-check/check.sh
+    source: qemu-check.sh
