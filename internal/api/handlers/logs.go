@@ -2,8 +2,11 @@ package handlers
 
 import (
 	"bufio"
+	"bytes"
 	"encoding/json"
 	"fmt"
+	"io"
+	"net"
 	"net/http"
 	"os/exec"
 	"regexp"
@@ -13,6 +16,7 @@ import (
 
 	"github.com/ulm0/argus/internal/config"
 	"github.com/ulm0/argus/internal/logger"
+	"github.com/ulm0/argus/internal/platform"
 )
 
 // unitNameRe matches valid systemd unit names (without the ".service" suffix
@@ -77,42 +81,47 @@ func (h *LogsHandler) Stream(w http.ResponseWriter, r *http.Request) {
 		follow = false
 	}
 
-	// "kernel" is not a unit: kernel messages (USB gadget, filesystem errors)
-	// only come out of the journal via -k.
-	selector := []string{"-u", unit + ".service"}
-	if unit == "kernel" {
-		selector = []string{"-k"}
-	}
-
-	args := append(selector,
-		"--output=json",
-		"--no-pager",
-		fmt.Sprintf("-n%d", lines),
+	var (
+		stream io.Reader
+		parse  func([]byte) (logLine, bool)
 	)
-	if follow {
-		args = append(args, "-f")
-	}
-
-	cmd := exec.CommandContext(r.Context(), "journalctl", args...)
-	stdout, err := cmd.StdoutPipe()
-	if err != nil {
-		writeJSONError(w, http.StatusInternalServerError, "failed to open journalctl: "+err.Error())
-		return
-	}
-	if err := cmd.Start(); err != nil {
-		writeJSONError(w, http.StatusInternalServerError, "failed to start journalctl: "+err.Error())
-		return
-	}
-	defer func() { _ = cmd.Wait() }()
-
-	// Kill the process when the client disconnects so the goroutine unblocks
-	// from scanner.Scan() promptly rather than waiting for the next log line.
-	go func() {
-		<-r.Context().Done()
-		if cmd.Process != nil {
-			_ = cmd.Process.Kill()
+	if platform.LinuxKit() {
+		rc, err := memlogdStream(unit, lines, follow)
+		if err != nil {
+			writeJSONError(w, http.StatusInternalServerError, "failed to read memlogd: "+err.Error())
+			return
 		}
-	}()
+		defer rc.Close()
+		// Close the socket when the client disconnects so Scan unblocks.
+		go func() {
+			<-r.Context().Done()
+			_ = rc.Close()
+		}()
+		stream, parse = rc, memlogdParser(unit)
+	} else {
+		name, args, p := journalSource(unit, lines, follow)
+		cmd := exec.CommandContext(r.Context(), name, args...)
+		stdout, err := cmd.StdoutPipe()
+		if err != nil {
+			writeJSONError(w, http.StatusInternalServerError, "failed to open journalctl: "+err.Error())
+			return
+		}
+		if err := cmd.Start(); err != nil {
+			writeJSONError(w, http.StatusInternalServerError, "failed to start journalctl: "+err.Error())
+			return
+		}
+		defer func() { _ = cmd.Wait() }()
+
+		// Kill the process when the client disconnects so the goroutine unblocks
+		// from scanner.Scan() promptly rather than waiting for the next log line.
+		go func() {
+			<-r.Context().Done()
+			if cmd.Process != nil {
+				_ = cmd.Process.Kill()
+			}
+		}()
+		stream, parse = stdout, p
+	}
 
 	w.Header().Set("Content-Type", "text/event-stream")
 	w.Header().Set("Cache-Control", "no-cache")
@@ -121,7 +130,7 @@ func (h *LogsHandler) Stream(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusOK)
 	flusher.Flush()
 
-	scanner := bufio.NewScanner(stdout)
+	scanner := bufio.NewScanner(stream)
 	// A single journal entry (long stack trace, embedded blob) can exceed the
 	// default 64 KiB limit; without a bigger bound Scan stops and the UI just
 	// freezes with no indication why.
@@ -131,7 +140,7 @@ func (h *LogsHandler) Stream(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 
-		parsed, ok := parseJournalEntry(scanner.Bytes())
+		parsed, ok := parse(scanner.Bytes())
 		if !ok {
 			continue
 		}
@@ -156,6 +165,118 @@ func (h *LogsHandler) Stream(w http.ResponseWriter, r *http.Request) {
 			fmt.Fprintf(w, "data: %s\n\n", data)
 			flusher.Flush()
 		}
+	}
+}
+
+// journalSource follows systemd's journal (Raspberry Pi OS).
+func journalSource(unit string, lines int, follow bool) (string, []string, func([]byte) (logLine, bool)) {
+	// "kernel" is not a unit: kernel messages (USB gadget, filesystem errors)
+	// only come out of the journal via -k.
+	selector := []string{"-u", unit + ".service"}
+	if unit == "kernel" {
+		selector = []string{"-k"}
+	}
+	args := append(selector,
+		"--output=json",
+		"--no-pager",
+		fmt.Sprintf("-n%d", lines),
+	)
+	if follow {
+		args = append(args, "-f")
+	}
+	return "journalctl", args, parseJournalEntry
+}
+
+// memlogdSocket is where LinuxKit's memlogd answers log queries; the image
+// mounts it into Argus's container.
+var memlogdSocket = "/var/run/memlogdq.sock"
+
+// memlogd query modes, from linuxkit/pkg/memlogd.
+const (
+	memlogdDump   byte = 0
+	memlogdFollow byte = 1
+)
+
+func memlogdQuery(mode byte) (net.Conn, error) {
+	c, err := net.Dial("unix", memlogdSocket)
+	if err != nil {
+		return nil, err
+	}
+	if _, err := c.Write([]byte{mode}); err != nil {
+		c.Close()
+		return nil, err
+	}
+	return c, nil
+}
+
+// memlogdStream returns the last lines entries memlogd holds for a service, one
+// JSON object per line, then, with follow, the entries that arrive after. The
+// follow query opens first so nothing logged during the dump is lost.
+func memlogdStream(unit string, lines int, follow bool) (io.ReadCloser, error) {
+	var live net.Conn
+	if follow {
+		c, err := memlogdQuery(memlogdFollow)
+		if err != nil {
+			return nil, err
+		}
+		live = c
+	}
+	dump, err := memlogdQuery(memlogdDump)
+	if err != nil {
+		if live != nil {
+			live.Close()
+		}
+		return nil, err
+	}
+	defer dump.Close()
+
+	parse := memlogdParser(unit)
+	var tail [][]byte
+	sc := bufio.NewScanner(dump)
+	sc.Buffer(make([]byte, 0, 64*1024), 1024*1024)
+	for sc.Scan() {
+		if _, ok := parse(sc.Bytes()); !ok {
+			continue
+		}
+		tail = append(tail, append([]byte(nil), sc.Bytes()...))
+		if len(tail) > lines {
+			tail = tail[1:]
+		}
+	}
+	var backlog bytes.Buffer
+	for _, l := range tail {
+		backlog.Write(l)
+		backlog.WriteByte('\n')
+	}
+	if live == nil {
+		return io.NopCloser(&backlog), nil
+	}
+	return struct {
+		io.Reader
+		io.Closer
+	}{io.MultiReader(&backlog, live), live}, nil
+}
+
+// memlogdParser keeps the entries of one service. memlogd names a service's
+// log after the service; kernel messages come from the kmsg service.
+func memlogdParser(unit string) func([]byte) (logLine, bool) {
+	if unit == "kernel" {
+		unit = "kmsg"
+	}
+	return func(b []byte) (logLine, bool) {
+		var e struct {
+			Time   time.Time `json:"time"`
+			Source string    `json:"source"`
+			Msg    string    `json:"msg"`
+		}
+		if err := json.Unmarshal(b, &e); err != nil || e.Source != unit {
+			return logLine{}, false
+		}
+		return logLine{
+			Timestamp: e.Time.Format("2006-01-02T15:04:05-0700"),
+			Priority:  detectPriority(e.Msg),
+			Message:   e.Msg,
+		}, true
 	}
 }
 

@@ -55,6 +55,12 @@ func NewRunCmd(webContent *embed.FS) *cobra.Command {
 			if cfg.AuthEnabled() && cfg.UsingDefaultAuth() {
 				logger.L.Warn("web UI is using the DEFAULT login credentials (admin/argus) — change auth_username/auth_password in config.yaml or the Settings page")
 			}
+			if cfg.Network.SambaPassword == config.DefaultSambaPassword {
+				logger.L.Warn("Samba is using the DEFAULT password — change network.samba_password in config.yaml")
+			}
+			if cfg.OfflineAP.Passphrase == config.DefaultAPPassphrase {
+				logger.L.Warn("the offline access point is using the DEFAULT passphrase — anyone nearby can join; change offline_ap.passphrase in config.yaml")
+			}
 			if !cfg.AuthEnabled() {
 				logger.L.Warn("web UI authentication is DISABLED (auth_enabled: false) — anyone who can reach the port has full control")
 			}

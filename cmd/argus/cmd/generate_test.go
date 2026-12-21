@@ -10,7 +10,13 @@ import (
 func TestBuildGenerateContent(t *testing.T) {
 	t.Parallel()
 
-	content := buildGenerateContent("alice")
+	creds := initialCredentials{Samba: "smb-pass", APPassphrase: "ap-pass1", WebPassword: "web-pass"}
+	content := buildGenerateContent("alice", creds)
+	for _, want := range []string{"samba_password: smb-pass", "passphrase: ap-pass1", "auth_password: web-pass"} {
+		if !strings.Contains(content, want) {
+			t.Fatalf("generated config is missing %q", want)
+		}
+	}
 	if !strings.Contains(content, "target_user: alice") {
 		t.Fatalf("expected target_user to be replaced, got content missing %q", "target_user: alice")
 	}
@@ -19,6 +25,20 @@ func TestBuildGenerateContent(t *testing.T) {
 	}
 	if !strings.Contains(content, "installation:") {
 		t.Fatalf("expected generated config to contain %q", "installation:")
+	}
+}
+
+func TestNewCredentials(t *testing.T) {
+	t.Parallel()
+
+	a, b := newCredentials(), newCredentials()
+	if a == b || a.Samba == a.APPassphrase {
+		t.Fatalf("credentials repeat: %+v %+v", a, b)
+	}
+	for _, p := range []string{a.Samba, a.APPassphrase, a.WebPassword} {
+		if len(p) != 12 || strings.ContainsAny(p, "ilo01") {
+			t.Fatalf("bad password %q", p)
+		}
 	}
 }
 

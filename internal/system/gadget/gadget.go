@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/ulm0/argus/internal/logger"
+	"github.com/ulm0/argus/internal/platform"
 )
 
 const (
@@ -327,11 +328,15 @@ func writeFilePath(path, value string) error {
 // ensureConfigFS checks if configfs is mounted and mounts it if necessary.
 func ensureConfigFS() error {
 	// Load modules explicitly (same family of behavior TeslaUSB expects on Pi).
-	if out, err := exec.Command("modprobe", "configfs").CombinedOutput(); err != nil {
-		return fmt.Errorf("modprobe configfs: %s: %w", strings.TrimSpace(string(out)), err)
-	}
-	if out, err := exec.Command("modprobe", "libcomposite").CombinedOutput(); err != nil {
-		return fmt.Errorf("modprobe libcomposite: %s: %w", strings.TrimSpace(string(out)), err)
+	// The LinuxKit image's kernel has them built in and has no modules at all;
+	// the usb_gadget check below still catches a kernel without them.
+	if !platform.LinuxKit() {
+		if out, err := exec.Command("modprobe", "configfs").CombinedOutput(); err != nil {
+			return fmt.Errorf("modprobe configfs: %s: %w", strings.TrimSpace(string(out)), err)
+		}
+		if out, err := exec.Command("modprobe", "libcomposite").CombinedOutput(); err != nil {
+			return fmt.Errorf("modprobe libcomposite: %s: %w", strings.TrimSpace(string(out)), err)
+		}
 	}
 
 	if !isConfigFSMounted() {

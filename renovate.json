@@ -2,5 +2,46 @@
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": [
     "config:recommended"
+  ],
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "the Zero 2 W kernel's version: the newest x.y.z stable tag, so a new series arrives with its first stable release",
+      "managerFilePatterns": [
+        "/^deploy/zero2w/kernel/VERSION\\.stable$/"
+      ],
+      "matchStrings": [
+        "^(?<currentValue>\\d+\\.\\d+\\.\\d+)\\s*$"
+      ],
+      "depNameTemplate": "linux-stable",
+      "packageNameTemplate": "https://git.kernel.org/pub/scm/linux/kernel/git/stable/linux.git",
+      "datasourceTemplate": "git-tags",
+      "extractVersionTemplate": "^v(?<version>\\d+\\.\\d+\\.\\d+)$"
+    },
+    {
+      "customType": "regex",
+      "description": "linuxkit master commit (kernel build.sh): its kernel packaging and, through the Makefile, the linuxkit binary",
+      "managerFilePatterns": [
+        "/^deploy/zero2w/kernel/build\\.sh$/"
+      ],
+      "matchStrings": [
+        "\\nLINUXKIT_REF=(?<currentDigest>[a-f0-9]{40})\\n"
+      ],
+      "depNameTemplate": "linuxkit",
+      "packageNameTemplate": "https://github.com/linuxkit/linuxkit",
+      "currentValueTemplate": "master",
+      "datasourceTemplate": "git-refs"
+    },
+    {
+      "customType": "regex",
+      "description": "Go image that builds linuxkit (kernel Makefile)",
+      "managerFilePatterns": [
+        "/^deploy/zero2w/kernel/Makefile$/"
+      ],
+      "matchStrings": [
+        "GOLANG := (?<depName>golang):(?<currentValue>[^@\\s]+)@(?<currentDigest>sha256:[a-f0-9]+)"
+      ],
+      "datasourceTemplate": "docker"
+    }
   ]
 }

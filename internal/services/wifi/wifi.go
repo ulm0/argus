@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/ulm0/argus/internal/config"
+	"github.com/ulm0/argus/internal/platform"
 )
 
 type Connection struct {
@@ -47,6 +48,9 @@ func NewMonitor(cfg *config.Config) *Monitor {
 
 // GetCurrentConnection returns the current WiFi connection info.
 func (m *Monitor) GetCurrentConnection() Connection {
+	if platform.LinuxKit() {
+		return m.wpaCurrent()
+	}
 	conn := Connection{}
 
 	out, err := exec.Command("iwgetid", "-r").CombinedOutput()
@@ -86,6 +90,9 @@ func (m *Monitor) GetCurrentConnection() Connection {
 
 // ScanNetworks returns available WiFi networks.
 func (m *Monitor) ScanNetworks() ([]Network, error) {
+	if platform.LinuxKit() {
+		return m.wpaScan()
+	}
 	// SSID is last because it may contain escaped colons in terse output; the
 	// preceding fields never do, so SplitN with the field count is safe.
 	out, err := exec.Command("nmcli", "-t", "-f", "SIGNAL,FREQ,SECURITY,IN-USE,SSID", "dev", "wifi", "list", "--rescan", "yes").CombinedOutput()
@@ -138,6 +145,15 @@ func (m *Monitor) UpdateCredentials(ssid, password string) error {
 		return fmt.Errorf("SSID and password must not start with '-'")
 	}
 
+	if platform.LinuxKit() {
+		if err := m.wpa().SetCredentials(ssid, password); err != nil {
+			m.changeStatus = &ChangeStatus{Pending: true, Message: fmt.Sprintf("Failed to connect to %s: %v", ssid, err), Timestamp: time.Now()}
+			return fmt.Errorf("connect failed: %w", err)
+		}
+		m.changeStatus = &ChangeStatus{Pending: true, Message: fmt.Sprintf("Connecting to %s", ssid), Timestamp: time.Now()}
+		return nil
+	}
+
 	var cmd *exec.Cmd
 	if password != "" {
 		cmd = exec.Command("nmcli", "dev", "wifi", "connect", ssid, "password", password)
@@ -177,6 +193,9 @@ type SavedNetwork struct {
 // ListSavedNetworks returns the stored WiFi connection profiles, newest-priority
 // first, so the UI can manage past and future auto-join networks.
 func (m *Monitor) ListSavedNetworks() ([]SavedNetwork, error) {
+	if platform.LinuxKit() {
+		return m.wpaSaved()
+	}
 	// NAME is last because it may contain escaped colons in terse output; the
 	// preceding fields never do, so SplitN with the field count is safe.
 	out, err := exec.Command("nmcli", "-t",
@@ -213,6 +232,9 @@ func (m *Monitor) ForgetNetwork(uuid string) error {
 	if !isValidUUID(uuid) {
 		return fmt.Errorf("invalid connection UUID")
 	}
+	if platform.LinuxKit() {
+		return m.wpa().Forget(uuid)
+	}
 	out, err := exec.Command("nmcli", "connection", "delete", "uuid", uuid).CombinedOutput()
 	if err != nil {
 		return fmt.Errorf("forget network: %s", strings.TrimSpace(string(out)))
@@ -224,6 +246,9 @@ func (m *Monitor) ForgetNetwork(uuid string) error {
 func (m *Monitor) SetAutoConnect(uuid string, enabled bool) error {
 	if !isValidUUID(uuid) {
 		return fmt.Errorf("invalid connection UUID")
+	}
+	if platform.LinuxKit() {
+		return m.wpa().SetEnabled(uuid, enabled)
 	}
 	val := "no"
 	if enabled {

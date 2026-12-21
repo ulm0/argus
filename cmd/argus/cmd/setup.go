@@ -18,6 +18,7 @@ import (
 
 	"github.com/spf13/cobra"
 	"github.com/ulm0/argus/internal/config"
+	"github.com/ulm0/argus/internal/platform"
 	"github.com/ulm0/argus/internal/system/watchdog"
 )
 
@@ -146,6 +147,9 @@ func NewSetupCmd(templates *embed.FS) *cobra.Command {
 swap, sysctl, and install the systemd service.
 Must be run as root (sudo).`,
 		RunE: func(cmd *cobra.Command, args []string) error {
+			if platform.LinuxKit() {
+				return platform.ErrLinuxKit
+			}
 			setupPrintBanner()
 
 			if err := setupCheckRoot(); err != nil {
@@ -171,7 +175,8 @@ Must be run as root (sudo).`,
 			if err := os.MkdirAll(installDir, 0755); err != nil {
 				return fmt.Errorf("create install dir: %w", err)
 			}
-			if err := setupWriteConfig(cfgPath); err != nil {
+			created, err := setupWriteConfig(cfgPath)
+			if err != nil {
 				return err
 			}
 			cfg, err := loadSetupConfig(cfgPath)
@@ -216,7 +221,11 @@ Must be run as root (sudo).`,
 			fmt.Printf("  Data:    %s\n", installDir)
 			fmt.Printf("  Binary:  /usr/local/bin/argus\n")
 			fmt.Printf("  Service: argus.service\n\n")
-			fmt.Println("  Edit config.yaml to set your Samba password, WiFi AP credentials, etc.")
+			if created {
+				printCredentialsHint(cfgPath)
+				fmt.Println()
+			}
+			fmt.Println("  Edit config.yaml (or the Settings page) to change any of these.")
 			fmt.Println()
 			setupReboot()
 			return nil
@@ -331,19 +340,21 @@ func loadSetupConfig(cfgPath string) (*config.Config, error) {
 	return cfg, nil
 }
 
-func setupWriteConfig(cfgPath string) error {
+// setupWriteConfig writes a new config.yaml with its own credentials and
+// reports whether it did; an existing config is kept.
+func setupWriteConfig(cfgPath string) (bool, error) {
 	if _, err := os.Stat(cfgPath); err == nil {
 		setupLog("Config already exists at %s", cfgPath)
-		return nil
+		return false, nil
 	}
 	setupLog("Creating default config.yaml...")
-	content := strings.Replace(defaultConfigYAML, "target_user: pi", "target_user: "+currentUser(), 1)
+	content := buildGenerateContent(currentUser(), newCredentials())
 	// Config holds secrets — restrict to the owner.
 	if err := os.WriteFile(cfgPath, []byte(content), 0600); err != nil {
-		return fmt.Errorf("write config: %w", err)
+		return false, fmt.Errorf("write config: %w", err)
 	}
 	setupLog("Config created at %s", cfgPath)
-	return nil
+	return true, nil
 }
 
 func setupDiskImages(installDir, showSize, musicSize string, cfg *config.Config) error {

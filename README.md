@@ -18,7 +18,7 @@ Argus turns a Raspberry Pi into a Tesla-compatible multi-LUN USB storage device 
   - Cleanup policies and analytics
   - WiFi, Bluetooth, AP, Samba, Telegram, and webhook configuration
   - Runtime settings
-  - Session-based login (default `admin` / `argus`, changeable)
+  - Session-based login (user `admin`, a random password per install, changeable)
 - Includes unattended reliability features:
   - Startup boot pipeline
   - Optional fsck checks on boot
@@ -97,10 +97,13 @@ After setup, upgrades on the device are: `sudo argus upgrade` (same raw binary l
 Browse to the device on the configured `web_port` (default `80`) — over your WiFi
 or the offline AP. The UI is protected by a session login:
 
-- **Default credentials: `admin` / `argus`.**
-- **Change them on first use** — from **Settings** in the UI, or by editing
-  `auth_username` / `auth_password` under `web:` in `config.yaml`. The login
-  screen nags while the defaults are still in place.
+- **Credentials: `admin` and a random password.** `argus setup` (and
+  `argus generate`) give each new `config.yaml` its own web password, Samba
+  password and offline-AP passphrase. They are not printed; read them from
+  `config.yaml` (mode 0600), as setup's last lines show.
+- Change them from **Settings** in the UI, or under `web:` in `config.yaml`.
+  A config from before this change keeps `admin` / `argus`: the login screen
+  nags, and Argus logs a warning for the old Samba and AP defaults too.
 - Set `auth_enabled: false` under `web:` to disable the login entirely (only do
   this on a fully trusted, isolated network).
 

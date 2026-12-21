@@ -13,6 +13,7 @@ import (
 
 	"github.com/ulm0/argus/internal/config"
 	"github.com/ulm0/argus/internal/logger"
+	"github.com/ulm0/argus/internal/platform"
 )
 
 type ConnectionStatus struct {
@@ -157,6 +158,10 @@ func (m *Monitor) monitorLoop(ctx context.Context) {
 // available saved profile on the STA interface. Bounded with -w so a failing
 // activation can't stall the monitor loop.
 func (m *Monitor) attemptReconnect() {
+	if platform.LinuxKit() {
+		m.wpa().Reconnect()
+		return
+	}
 	exec.Command("nmcli", "radio", "wifi", "on").Run()
 	exec.Command("nmcli", "device", "wifi", "rescan").Run()
 	if iface := m.cfg.OfflineAP.Interface; iface != "" {
@@ -256,6 +261,9 @@ func splitTerse(line string) []string {
 }
 
 func (m *Monitor) getConnectionInfo() ConnectionStatus {
+	if platform.LinuxKit() {
+		return m.wpaConnectionInfo()
+	}
 	out, err := exec.Command("nmcli", "-t", "-f", "ACTIVE,SSID,SIGNAL", "dev", "wifi").Output()
 	if err != nil {
 		return ConnectionStatus{}
@@ -313,6 +321,9 @@ func (m *Monitor) GetRSSI() int {
 
 // ScanNetworks scans for available WiFi networks.
 func (m *Monitor) ScanNetworks(ctx context.Context, rescan bool) ([]Network, error) {
+	if platform.LinuxKit() {
+		return m.wpaScan(ctx, rescan)
+	}
 	if rescan {
 		exec.Command("sudo", "-n", "nmcli", "dev", "wifi", "rescan").Run()
 		select {
@@ -352,6 +363,9 @@ func (m *Monitor) ScanNetworks(ctx context.Context, rescan bool) ([]Network, err
 
 // UpdateCredentials changes the WiFi SSID/password using NetworkManager.
 func (m *Monitor) UpdateCredentials(ssid, password string) error {
+	if platform.LinuxKit() {
+		return m.wpa().SetCredentials(ssid, password)
+	}
 	// Reject leading '-' so nmcli can't parse the value as an option flag.
 	if strings.HasPrefix(ssid, "-") || strings.HasPrefix(password, "-") {
 		return fmt.Errorf("SSID and password must not start with '-'")

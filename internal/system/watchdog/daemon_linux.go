@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"os"
 	"os/exec"
+
+	"github.com/ulm0/argus/internal/platform"
 )
 
 const confPath = "/etc/watchdog.conf"
@@ -18,6 +20,9 @@ const confPath = "/etc/watchdog.conf"
 func ApplyDaemon(enabled bool, timeoutSec int) error {
 	if timeoutSec < 10 {
 		timeoutSec = 10
+	}
+	if platform.LinuxKit() {
+		return applyDevice(enabled, timeoutSec)
 	}
 
 	if enabled {

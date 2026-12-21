@@ -5,6 +5,7 @@ import (
 	"fmt"
 
 	"github.com/spf13/cobra"
+	"github.com/ulm0/argus/internal/platform"
 )
 
 // NewRefreshServiceCmd re-renders /etc/systemd/system/argus.service from this
@@ -20,6 +21,9 @@ preserving the existing WorkingDirectory (install location), then runs
 'systemctl daemon-reload'. Use after upgrades to keep the unit in sync
 when the template changes between versions. Must be run as root.`,
 		RunE: func(cmd *cobra.Command, args []string) error {
+			if platform.LinuxKit() {
+				return platform.ErrLinuxKit
+			}
 			if err := setupCheckRoot(); err != nil {
 				return err
 			}

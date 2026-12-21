@@ -1,6 +1,12 @@
 package handlers
 
-import "testing"
+import (
+	"bufio"
+	"fmt"
+	"net"
+	"path/filepath"
+	"testing"
+)
 
 func TestParseJournalEntry(t *testing.T) {
 	tests := []struct {
@@ -98,5 +104,83 @@ func TestParseJournalEntryBadTimestamp(t *testing.T) {
 	}
 	if got.Timestamp != "" {
 		t.Errorf("timestamp = %q, want empty", got.Timestamp)
+	}
+}
+
+// fakeMemlogd answers each query like memlogd: dump writes the held entries and
+// closes; follow writes one later entry and stays open.
+func fakeMemlogd(t *testing.T, held []string, later string) {
+	t.Helper()
+	sock := filepath.Join(t.TempDir(), "q.sock")
+	l, err := net.Listen("unix", sock)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { l.Close() })
+	old := memlogdSocket
+	memlogdSocket = sock
+	t.Cleanup(func() { memlogdSocket = old })
+	go func() {
+		for {
+			c, err := l.Accept()
+			if err != nil {
+				return
+			}
+			mode := make([]byte, 1)
+			if _, err := c.Read(mode); err != nil {
+				c.Close()
+				continue
+			}
+			if mode[0] == memlogdFollow {
+				fmt.Fprintln(c, later)
+				continue // left open, as memlogd does
+			}
+			for _, e := range held {
+				fmt.Fprintln(c, e)
+			}
+			c.Close()
+		}
+	}()
+}
+
+func TestMemlogdStream(t *testing.T) {
+	entry := func(src, msg string) string {
+		return fmt.Sprintf(`{"time":"2026-12-20T03:40:13Z","source":%q,"msg":%q}`, src, msg)
+	}
+	fakeMemlogd(t, []string{
+		entry("argus", "one"),
+		entry("smbd", "other service"),
+		entry("argus", `time="x" level=error msg="two"`),
+		entry("argus", "three"),
+		entry("kmsg", "dwc2: gadget"),
+	}, entry("argus", "live"))
+
+	read := func(unit string, n int, follow bool, want int) []logLine {
+		t.Helper()
+		rc, err := memlogdStream(unit, n, follow)
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer rc.Close()
+		parse := memlogdParser(unit)
+		sc := bufio.NewScanner(rc)
+		var got []logLine
+		for len(got) < want && sc.Scan() {
+			if l, ok := parse(sc.Bytes()); ok {
+				got = append(got, l)
+			}
+		}
+		return got
+	}
+
+	got := read("argus", 2, false, 3)
+	if len(got) != 2 || got[0].Priority != "error" || got[1].Message != "three" {
+		t.Fatalf("tail 2 = %+v", got)
+	}
+	if got := read("kernel", 10, false, 2); len(got) != 1 || got[0].Message != "dwc2: gadget" {
+		t.Fatalf("kernel = %+v", got)
+	}
+	if got := read("argus", 1, true, 2); len(got) != 2 || got[0].Message != "three" || got[1].Message != "live" {
+		t.Fatalf("follow = %+v", got)
 	}
 }

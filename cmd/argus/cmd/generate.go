@@ -1,12 +1,15 @@
 package cmd
 
 import (
+	"crypto/rand"
 	"fmt"
+	"math/big"
 	"os"
 	"path/filepath"
 	"strings"
 
 	"github.com/spf13/cobra"
+	"github.com/ulm0/argus/internal/config"
 )
 
 func NewGenerateCmd() *cobra.Command {
@@ -23,8 +26,7 @@ func NewGenerateCmd() *cobra.Command {
 This command does not install anything; it only writes the template configuration.
 After editing the file, run "sudo argus setup" to install the system.`,
 		RunE: func(cmd *cobra.Command, args []string) error {
-			targetUser := currentUser()
-			content := buildGenerateContent(targetUser)
+			content := buildGenerateContent(currentUser(), newCredentials())
 
 			resolvedOut, err := resolveGenerateOutputPath(output)
 			if err != nil {
@@ -38,6 +40,7 @@ After editing the file, run "sudo argus setup" to install the system.`,
 
 			if wrote {
 				fmt.Printf("[+] Config generated at %s\n", resolvedOut)
+				printCredentialsHint(resolvedOut)
 				printGenerateNotice(resolvedOut)
 				return nil
 			}
@@ -82,15 +85,58 @@ func expandPath(p string) string {
 	return p
 }
 
-// buildGenerateContent renders the initial config.yaml template for the given target user.
-func buildGenerateContent(targetUser string) string {
-	return strings.Replace(defaultConfigYAML, "target_user: pi", "target_user: "+targetUser, 1)
+// initialCredentials are the per-device passwords a new config.yaml gets, so
+// no two installs share the template's sample values.
+type initialCredentials struct {
+	Samba, APPassphrase, WebPassword string
+}
+
+func newCredentials() initialCredentials {
+	return initialCredentials{
+		Samba:        randomPassword(12),
+		APPassphrase: randomPassword(12), // WPA2 needs at least 8
+		WebPassword:  randomPassword(12),
+	}
+}
+
+// randomPassword draws from lowercase letters and digits without look-alikes
+// (no i, l, o, 0, 1), so it can be typed on a phone.
+func randomPassword(n int) string {
+	const alphabet = "abcdefghjkmnpqrstuvwxyz23456789"
+	b := make([]byte, n)
+	for i := range b {
+		k, err := rand.Int(rand.Reader, big.NewInt(int64(len(alphabet))))
+		if err != nil {
+			panic(err) // crypto/rand does not fail on Linux
+		}
+		b[i] = alphabet[k.Int64()]
+	}
+	return string(b)
+}
+
+// printCredentialsHint says where the generated credentials are. They are not
+// printed: setup's output can end up in logs, and config.yaml is mode 0600.
+func printCredentialsHint(cfgPath string) {
+	fmt.Printf("\n  Generated a random web password (user %s), Samba password and AP passphrase.\n"+
+		"  Read them with:\n"+
+		"    sudo grep -E 'auth_password|samba_password|passphrase' %s\n",
+		config.DefaultAuthUsername, cfgPath)
+}
+
+// buildGenerateContent renders the initial config.yaml template for the given
+// target user, with its own credentials in place of the sample ones.
+func buildGenerateContent(targetUser string, c initialCredentials) string {
+	return strings.NewReplacer(
+		"target_user: pi", "target_user: "+targetUser,
+		"samba_password: "+config.DefaultSambaPassword, "samba_password: "+c.Samba,
+		"passphrase: "+config.DefaultAPPassphrase, "passphrase: "+c.APPassphrase,
+		"auth_password: "+config.DefaultAuthPassword, "auth_password: "+c.WebPassword,
+	).Replace(defaultConfigYAML)
 }
 
 func printGenerateNotice(outPath string) {
 	fmt.Printf("\n  Edit the file to set your credentials and preferences:\n" +
-		"    - samba_password            (network section)\n" +
-		"    - offline_ap.ssid / passphrase\n" +
+		"    - offline_ap.ssid\n" +
 		"    - telegram.bot_token / chat_id (optional)\n" +
 		"\n  When ready, run:\n" +
 		"    sudo argus setup\n")

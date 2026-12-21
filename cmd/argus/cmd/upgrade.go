@@ -5,6 +5,7 @@ import (
 	"os/exec"
 
 	"github.com/spf13/cobra"
+	"github.com/ulm0/argus/internal/platform"
 	"github.com/ulm0/argus/internal/updater"
 )
 
@@ -19,6 +20,9 @@ download it, replace /usr/local/bin/argus atomically, refresh the systemd
 unit from the new binary's embedded template, and restart argus.service.
 Must be run as root (sudo).`,
 		RunE: func(cmd *cobra.Command, args []string) error {
+			if platform.LinuxKit() {
+				return platform.ErrLinuxKit
+			}
 			if err := setupCheckRoot(); err != nil {
 				return err
 			}

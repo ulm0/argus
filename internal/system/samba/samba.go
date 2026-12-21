@@ -9,6 +9,7 @@ import (
 
 	"github.com/ulm0/argus/internal/config"
 	"github.com/ulm0/argus/internal/logger"
+	"github.com/ulm0/argus/internal/platform"
 )
 
 type Manager struct {
@@ -22,11 +23,11 @@ func NewManager(cfg *config.Config) *Manager {
 // CloseSambaShare forces Samba to close and reload a specific share for immediate file visibility.
 func (m *Manager) CloseSambaShare(shareName string) error {
 	cmds := [][]string{
-		{"sudo", "-n", "smbcontrol", "all", "close-share", shareName},
-		{"sudo", "-n", "smbcontrol", "all", "reload-config"},
+		{"smbcontrol", "all", "close-share", shareName},
+		{"smbcontrol", "all", "reload-config"},
 	}
 	for _, args := range cmds {
-		if err := exec.Command(args[0], args[1:]...).Run(); err != nil {
+		if err := asRoot(args...).Run(); err != nil {
 			logger.L.WithError(err).WithField("cmd", strings.Join(args, " ")).Warn("smbcontrol failed")
 		}
 	}
@@ -35,6 +36,12 @@ func (m *Manager) CloseSambaShare(shareName string) error {
 
 // RestartSambaServices restarts smbd and nmbd.
 func (m *Manager) RestartSambaServices() error {
+	if platform.LinuxKit() {
+		if err := StopServices(); err != nil {
+			return err
+		}
+		return startServices()
+	}
 	for _, svc := range []string{"smbd", "nmbd"} {
 		if err := exec.Command("sudo", "-n", "systemctl", "restart", svc).Run(); err != nil {
 			return fmt.Errorf("restart %s: %w", svc, err)
@@ -45,6 +52,9 @@ func (m *Manager) RestartSambaServices() error {
 
 // EnableServices enables and starts smbd/nmbd via systemd.
 func (m *Manager) EnableServices() error {
+	if platform.LinuxKit() {
+		return startServices()
+	}
 	for _, svc := range []string{"smbd", "nmbd"} {
 		if err := exec.Command("sudo", "-n", "systemctl", "enable", "--now", svc).Run(); err != nil {
 			return fmt.Errorf("enable %s: %w", svc, err)
@@ -57,6 +67,9 @@ func (m *Manager) EnableServices() error {
 // Best-effort across both units; the first encountered error is returned
 // after attempting both so a missing unit doesn't block the other.
 func (m *Manager) DisableServices() error {
+	if platform.LinuxKit() {
+		return StopServices()
+	}
 	var firstErr error
 	for _, svc := range []string{"smbd", "nmbd"} {
 		if err := exec.Command("sudo", "-n", "systemctl", "disable", "--now", svc).Run(); err != nil && firstErr == nil {
@@ -153,7 +166,7 @@ func (m *Manager) GenerateConfig() error {
 
 // SetPassword sets the Samba password for the target user.
 func (m *Manager) SetPassword(password string) error {
-	cmd := exec.Command("sudo", "-n", "smbpasswd", "-s", "-a", m.cfg.Installation.TargetUser)
+	cmd := asRoot("smbpasswd", "-s", "-a", m.cfg.Installation.TargetUser)
 	cmd.Stdin = strings.NewReader(password + "\n" + password + "\n")
 	return cmd.Run()
 }
@@ -161,4 +174,36 @@ func (m *Manager) SetPassword(password string) error {
 // ShareNameForPartition returns the Samba share name for a partition key.
 func ShareNameForPartition(partition string) string {
 	return "gadget_" + partition
+}
+
+// asRoot runs a Samba tool through sudo on Raspberry Pi OS. The LinuxKit image
+// has no sudo, and Argus runs as root there.
+func asRoot(args ...string) *exec.Cmd {
+	if platform.LinuxKit() {
+		return exec.Command(args[0], args[1:]...)
+	}
+	return exec.Command("sudo", append([]string{"-n"}, args...)...)
+}
+
+// On the LinuxKit image smbd and nmbd are services in the image's YAML, sharing
+// smb.conf and Samba's state directories with Argus.
+func startServices() error {
+	for _, svc := range []string{"smbd", "nmbd"} {
+		if err := platform.Service("start", svc); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// StopServices stops the smbd and nmbd services on the LinuxKit image. Both are
+// attempted; the first error is returned.
+func StopServices() error {
+	var firstErr error
+	for _, svc := range []string{"smbd", "nmbd"} {
+		if err := platform.Service("stop", svc); err != nil && firstErr == nil {
+			firstErr = err
+		}
+	}
+	return firstErr
 }

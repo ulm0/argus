@@ -161,6 +161,13 @@ const (
 	DefaultAuthPassword = "argus"
 )
 
+// DefaultSambaPassword / DefaultAPPassphrase are the sample values in the
+// config template. New configs get random ones; Argus warns when they remain.
+const (
+	DefaultSambaPassword = "tesla"
+	DefaultAPPassphrase  = "argus1234"
+)
+
 // ArchiveConfig copies event directories off the car onto a mounted target
 // (a CIFS mount, an external drive) whenever the Pi joins a known network.
 type ArchiveConfig struct {

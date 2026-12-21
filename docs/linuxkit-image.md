@@ -1,0 +1,65 @@
+# The LinuxKit image (plan)
+
+Argus ships in two forms, both from this repository:
+
+| Form | For | How it is installed and updated |
+|---|---|---|
+| The package (today's release archive) | Raspberry Pi OS on any supported Pi | `argus setup`; `argus upgrade` or the in-app update swaps the binary |
+| The image (this plan) | Raspberry Pi Zero 2 W first, Raspberry Pi 5 later | flash the `.img`; A/B updates of the whole system |
+
+The image follows [umbral](https://github.com/oldage-engineering/umbral)'s Zero 2 W image
+(`deploy/zero2w`): LinuxKit, a read-only squashfs root, one writable data partition, the
+kernel built here from [lk-kernel](https://github.com/ulm0/lk-kernel).
+
+## Decisions
+
+| Question | Decision |
+|---|---|
+| Kernel | Built in this repository (`deploy/zero2w/kernel`), from lk-kernel's stable channel (7.x) plus a Zero 2 W flavor with what Argus needs |
+| Argus without systemd or NetworkManager | One binary. `ARGUS_PLATFORM=linuxkit` (set by the image) switches the parts that differ: `internal/platform` |
+| Updates | A/B from the start: two root slots, a trial boot and automatic return |
+| Boards | Zero 2 W first; the Pi 5 is a second step (another SoC, and it needs 5 V/5 A, which a car's USB port does not give) |
+| CI | No workflow without a purpose. The image builds in `release.yml`. The kernel has `kernel.yml`, which runs only when `deploy/zero2w/kernel` changes, because a build takes an hour |
+
+## Phases
+
+Each phase is its own pull request.
+
+1. **Platform layer** (this PR). No shims: on the image Argus uses LinuxKit's own tools, or calls the kernel and daemons from Go.
+   - Wi-Fi: talks to wpa_supplicant over its control socket (`internal/system/wpa`) instead of `nmcli`; dhcpcd gives the address.
+   - Samba: `smbd` and `nmbd` are services in the image's YAML; Argus starts and stops them with LinuxKit's `service` tool.
+   - Watchdog: Argus opens `/dev/watchdog` and pets it itself, instead of `watchdog.service`. It is not a LinuxKit service, because `service stop` sends SIGKILL, which skips the magic close and resets the board. Disabling it writes the magic close first. If Argus dies, the board resets, which is the point.
+   - Logs: read from memlogd's query socket (what `logread` does) instead of `journalctl`; a service's log is named after it, and "kernel" is `kmsg`.
+   - Reboot and power off: Argus signals init (busybox init: SIGTERM reboots, SIGUSR2 powers off), which stops the services and unmounts first.
+   - USB gadget: skips `modprobe`, because the kernel has the gadget built in and has no modules.
+   - `setup`, `remove`, `upgrade`, `refresh-service` and the binary self-update answer "not available on the image".
+2. **Kernel** (`deploy/zero2w/kernel`, see its README). lk-kernel vendored, stable channel, with a `zero2w` flavor that adds, beyond umbral's board options (MMC, brcmfmac, Bluetooth over UART, bcm2835 watchdog):
+   - USB gadget: `USB_DWC2` (peripheral), `USB_GADGET`, `USB_CONFIGFS`, `USB_CONFIGFS_MASS_STORAGE`, `CONFIGFS_FS`.
+   - Disk images: `VFAT_FS`, `EXFAT_FS`, `NLS_CODEPAGE_437`, `NLS_ISO8859_1` (`BLK_DEV_LOOP` is in the base).
+   - Access point: `CFG80211` (AP mode) and `CFG80211_WEXT`. NAT is in the base (iptables and nftables); IP forwarding is a sysctl.
+   - Bluetooth tethering: `BT_BREDR`, `BT_BNEP`.
+   - `kernel.yml` publishes `ghcr.io/ulm0/argus/kernel:<version>-zero2w-<hash>` from main.
+3. **Image, single slot.**
+   - `deploy/zero2w` with the LinuxKit YAML and these services:
+     - firmware;
+     - wpa_supplicant and dhcpcd;
+     - dbus and bluez;
+     - smbd and nmbd, sharing `smb.conf` and Samba's state directories with Argus;
+     - Argus in a privileged container, with hostapd, dnsmasq, iptables, Samba's tools (`smbcontrol`, `smbpasswd`) and ffmpeg.
+   - Partitions: boot, squashfs root, and `ARGUSDATA` (ext4, grown to the card on first boot). `ARGUSDATA` holds `config.yaml`, the disk images and the Wi-Fi config.
+   - A QEMU boot check, and the `.img` attached to each release by `release.yml`.
+4. **A/B updates.**
+   - Two root slots, with a trial boot and automatic return, as umbral's `docs/updates.md` describes.
+   - Argus's update check downloads the release's slot image, verifies it and installs it into the other slot.
+5. **Raspberry Pi 5.** A second kernel flavor (BCM2712), its firmware, and a power note.
+
+## What Argus needs from the image (checked in phase 3)
+
+- `ARGUS_PLATFORM=linuxkit` in Argus's environment, and `ARGUS_CONFIG` pointing at the data partition.
+- Argus's container:
+  - shares the host's network and PID namespaces;
+  - has `/dev` (including `/dev/watchdog`), `/sys` and configfs;
+  - can reach wpa_supplicant's control socket (`/var/run/wpa_supplicant`), memlogd's query socket (`/var/run/memlogdq.sock`) and dbus;
+  - has LinuxKit's `service` tool, containerd's socket and `/containers/services`, to start and stop smbd and nmbd.
+- wpa_supplicant runs with `ctrl_interface=/var/run/wpa_supplicant` and `update_config=1`, its config on the data partition.
+- The access point still runs hostapd and dnsmasq from Argus, as on Raspberry Pi OS; whether they become LinuxKit services is decided in phase 3.
