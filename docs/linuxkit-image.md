@@ -39,27 +39,23 @@ Each phase is its own pull request.
    - Access point: `CFG80211` (AP mode) and `CFG80211_WEXT`. NAT through nftables (Alpine's iptables uses it); IP forwarding is a sysctl.
    - Bluetooth tethering: `BT_BREDR`, `BT_BNEP`.
    - `kernel.yml` publishes `ghcr.io/ulm0/argus/kernel:<version>-zero2w-<hash>` from main.
-3. **Image, single slot.**
-   - `deploy/zero2w` with the LinuxKit YAML and these services:
-     - firmware;
-     - wpa_supplicant and dhcpcd;
-     - dbus and bluez;
-     - smbd and nmbd, sharing `smb.conf` and Samba's state directories with Argus;
-     - Argus in a privileged container, with hostapd, dnsmasq, iptables, Samba's tools (`smbcontrol`, `smbpasswd`) and ffmpeg.
-   - Partitions: boot, squashfs root, and `ARGUSDATA` (ext4, grown to the card on first boot). `ARGUSDATA` holds `config.yaml`, the disk images and the Wi-Fi config.
-   - A QEMU boot check, and the `.img` attached to each release by `release.yml`.
+3. **Image, single slot** (`deploy/zero2w`, see its README).
+   - `os/zero2w.yml`: LinuxKit's init, containerd and memlogd; the firmware as an init layer; onboot `data` (mounts the partitions, grows `ARGUSDATA`, swap) and `argus firstboot`; services dbus, bluetoothd, wpa_supplicant, dhcpcd, smbd, nmbd, sshd and Argus (privileged, with hostapd, dnsmasq, iptables, Samba's tools and ffmpeg).
+   - Partitions: `ARGUSBOOT` (FAT, the firmware and kernel), the squashfs root, and `ARGUSDATA` (ext4, grown to the card on first boot). `ARGUSDATA` holds `config.yaml`, the disk images, Samba's and Bluetooth's state, the Wi-Fi config, the SSH keys and the swap file.
+   - First boot (`argus firstboot`): a `config.yaml` with this device's own credentials, `smb.conf` and the Samba user, and Raspberry Pi Imager's customisation (`user-data`, `network-config` on `ARGUSBOOT`): SSH key, Wi-Fi, hostname. sshd runs only with a key, key-only.
+   - `scripts/qemu-check.sh` boots the image in QEMU's raspi3b; `release.yml` runs it, then attaches `argus-zero2w.img.xz` and `argus-imager.json`.
 4. **A/B updates.**
    - Two root slots, with a trial boot and automatic return, as umbral's `docs/updates.md` describes.
    - Argus's update check downloads the release's slot image, verifies it and installs it into the other slot.
 5. **Raspberry Pi 5.** A second kernel flavor (BCM2712), its firmware, and a power note.
 
-## What Argus needs from the image (checked in phase 3)
+## What Argus needs from the image (phase 3)
 
-- `ARGUS_PLATFORM=linuxkit` in Argus's environment, and `ARGUS_CONFIG` pointing at the data partition.
+- `ARGUS_PLATFORM=linuxkit` in Argus's environment, and `ARGUS_CONFIG=/var/argus/config.yaml` on the data partition. Its `mount_dir` is `/run/argus/mnt`, shared with smbd (rshared to rslave).
 - Argus's container:
   - shares the host's network and PID namespaces;
   - has `/dev` (including `/dev/watchdog`), `/sys` and configfs;
-  - can reach wpa_supplicant's control socket (`/var/run/wpa_supplicant`), memlogd's query socket (`/var/run/memlogdq.sock`) and dbus;
-  - has LinuxKit's `service` tool, containerd's socket and `/containers/services`, to start and stop smbd and nmbd.
+  - reaches wpa_supplicant's control socket (`/run/wpa_supplicant`), memlogd's query socket (`/run/memlogdq.sock`) and dbus;
+  - has LinuxKit's `service` tool, containerd's socket and `/containers`, to start and stop smbd and nmbd.
 - wpa_supplicant runs with `ctrl_interface=/var/run/wpa_supplicant` and `update_config=1`, its config on the data partition.
-- The access point still runs hostapd and dnsmasq from Argus, as on Raspberry Pi OS; whether they become LinuxKit services is decided in phase 3.
+- The access point stays in Argus (hostapd and dnsmasq started from Go), as on Raspberry Pi OS: it comes and goes with Argus's offline mode.

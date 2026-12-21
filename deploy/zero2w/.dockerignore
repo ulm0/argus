@@ -1,0 +1,4 @@
+# images/fw and images/argus build with deploy/zero2w as the context: they need dl/fw and out/argus only
+*
+!dl/fw
+!out/argus

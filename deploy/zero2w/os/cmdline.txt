@@ -1,0 +1,1 @@
+console=ttyS1,115200 panic=10 loglevel=4 root=/dev/mmcblk0p2 rootfstype=squashfs ro rootwait

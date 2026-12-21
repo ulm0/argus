@@ -47,3 +47,41 @@ jobs:
           args: release --clean
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  # The Raspberry Pi Zero 2 W card image (deploy/zero2w): built from the release's own arm64 binary, booted in QEMU
+  # (scripts/qemu-check.sh) before it is attached, with the OS list Raspberry Pi Imager opens (argus-imager.json).
+  zero2w:
+    name: Zero 2 W image
+    needs: release
+    runs-on: ubuntu-26.04-arm
+    timeout-minutes: 90
+    defaults:
+      run:
+        working-directory: deploy/zero2w
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      TAG: ${{ github.ref_name }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      # the pinned firmware (inputs.sha256) and linuxkit (the kernel's LINUXKIT_REF) change rarely: fetched once
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: deploy/zero2w/dl
+          key: zero2w-dl-${{ hashFiles('deploy/zero2w/inputs.sha256', 'deploy/zero2w/scripts/fetch.sh') }}
+      - uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: deploy/zero2w/kernel/bin
+          key: linuxkit-${{ runner.arch }}-${{ hashFiles('deploy/zero2w/kernel/Makefile', 'deploy/zero2w/kernel/build.sh') }}
+          restore-keys: linuxkit-${{ runner.arch }}-
+      - run: sha256sum -c --quiet inputs.sha256 2>/dev/null || scripts/fetch.sh
+      - run: sudo apt-get update -q && sudo apt-get install -yq --no-install-recommends qemu-system-arm
+      - run: gh release download "$TAG" -p "argus_${TAG#v}_linux_arm64" -O argus-arm64 && chmod +x argus-arm64
+      - run: ARGUS_BIN=argus-arm64 VERSION="$TAG" ./build.sh
+      - run: scripts/qemu-check.sh
+      - name: Attach
+        run: |
+          xz -T0 -9 -k out/argus-zero2w.img
+          scripts/imager-json.sh out/argus-zero2w.img out/argus-zero2w.img.xz \
+            "https://github.com/${{ github.repository }}/releases/download/$TAG/argus-zero2w.img.xz" "$TAG" >out/argus-imager.json
+          (cd out && sha256sum argus-zero2w.img.xz >argus-zero2w.img.xz.sha256)
+          gh release upload "$TAG" out/argus-zero2w.img.xz out/argus-zero2w.img.xz.sha256 out/argus-imager.json --clobber

@@ -1,0 +1,5 @@
+# wpa_supplicant on wlan0 (service wifi). Argus talks to it through its control socket (internal/system/wpa).
+ARG ALPINE=alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
+FROM $ALPINE
+RUN apk add --no-cache wpa_supplicant && rm -f /usr/sbin/wpa_cli /sbin/wpa_cli
+COPY wifi.sh /usr/local/bin/

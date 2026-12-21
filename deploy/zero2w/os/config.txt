@@ -1,0 +1,15 @@
+# Argus - Raspberry Pi Zero 2 W - LinuxKit, mainline kernel (no U-Boot: the firmware loads the kernel and the DT)
+arm_64bit=1
+kernel=kernel8.img
+# only the Wi-Fi/Bluetooth firmware, no /init: the drivers built into the kernel ask for their firmware when they
+# probe, which can be before the squashfs root is mounted; request_firmware waits for this initramfs (umbral's fix)
+initramfs fw.cpio.gz followkernel
+# the mainline device tree: Bluetooth on uart0 (PL011), the console on uart1 (mini UART, GPIO14/15)
+device_tree=bcm2837-rpi-zero-2-w.dtb
+# fixes the core clock so the mini UART keeps its baud rate
+enable_uart=1
+# no display: the smallest GPU split (start_cd.elf / fixup_cd.dat)
+gpu_mem=16
+disable_splash=1
+camera_auto_detect=0
+display_auto_detect=0

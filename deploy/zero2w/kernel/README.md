@@ -13,9 +13,9 @@ The LinuxKit kernel for the Argus image on the Raspberry Pi Zero 2 W. It is buil
   brought `IPV6` in by its default). The flavor support is umbral's.
 - **The image name.** `make` builds `ghcr.io/ulm0/argus/kernel:<version>-zero2w`.
 
-The flavor holds what LinuxKit needs (containerd and runc: cgroup v2, namespaces, seccomp, overlay; squashfs root,
+The flavor holds what LinuxKit needs (containerd and runc: cgroup v2, namespaces including the user namespace runc sets groups through, seccomp, overlay; squashfs root,
 initrd, ext4 data), the board (BCM2835 platform, SD and SDIO, mini UART console, watchdog, errata, LED) and what Argus
-needs: IPv4 only, with the AP's NAT (nftables `ip` tables, which Alpine's iptables uses), the USB mass storage gadget (dwc2 in peripheral mode, configfs), FAT32 and exFAT for the drive images,
+needs: IPv4 only with BBR, the AP's NAT (nftables `ip` tables, which Alpine's iptables uses), the USB mass storage gadget (dwc2 in peripheral mode, configfs), FAT32 and exFAT for the drive images,
 brcmfmac Wi-Fi in station and AP mode, and Bluetooth with BNEP for tethering and the AF_ALG crypto bluetoothd pairs with. Everything is built in, and the image
 loads no modules. The device tree is mainline's `broadcom/bcm2837-rpi-zero-2-w.dtb`, from `kernel.tar`.
 

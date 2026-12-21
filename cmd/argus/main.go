@@ -34,6 +34,7 @@ func main() {
 		cmd.NewUpgradeCmd(),
 		cmd.NewRefreshServiceCmd(&templates),
 		cmd.NewVersionCmd(),
+		cmd.NewFirstbootCmd(),
 	)
 
 	if err := root.Execute(); err != nil {
