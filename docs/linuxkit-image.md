@@ -15,7 +15,7 @@ kernel built here from [lk-kernel](https://github.com/ulm0/lk-kernel).
 
 | Question | Decision |
 |---|---|
-| Kernel | Built in this repository (`deploy/zero2w/kernel`), from lk-kernel's stable channel (7.x) plus a Zero 2 W flavor with what Argus needs |
+| Kernel | Built in this repository (`deploy/zero2w/kernel`), from lk-kernel's stable channel (7.x) plus a Zero 2 W flavor: a complete config with only what the board, LinuxKit and Argus need (lk-kernel's server base is not applied) |
 | Argus without systemd or NetworkManager | One binary. `ARGUS_PLATFORM=linuxkit` (set by the image) switches the parts that differ: `internal/platform` |
 | Updates | A/B from the start: two root slots, a trial boot and automatic return |
 | Boards | Zero 2 W first; the Pi 5 is a second step (another SoC, and it needs 5 V/5 A, which a car's USB port does not give) |
@@ -33,10 +33,10 @@ Each phase is its own pull request.
    - Reboot and power off: Argus signals init (busybox init: SIGTERM reboots, SIGUSR2 powers off), which stops the services and unmounts first.
    - USB gadget: skips `modprobe`, because the kernel has the gadget built in and has no modules.
    - `setup`, `remove`, `upgrade`, `refresh-service` and the binary self-update answer "not available on the image".
-2. **Kernel** (`deploy/zero2w/kernel`, see its README). lk-kernel vendored, stable channel, with a `zero2w` flavor that adds, beyond umbral's board options (MMC, brcmfmac, Bluetooth over UART, bcm2835 watchdog):
+2. **Kernel** (`deploy/zero2w/kernel`, see its README). lk-kernel vendored, stable channel, with a `zero2w` flavor that is a complete config (no server base): LinuxKit's needs, umbral's board options (MMC, brcmfmac, Bluetooth over UART, bcm2835 watchdog), and:
    - USB gadget: `USB_DWC2` (peripheral), `USB_GADGET`, `USB_CONFIGFS`, `USB_CONFIGFS_MASS_STORAGE`, `CONFIGFS_FS`.
-   - Disk images: `VFAT_FS`, `EXFAT_FS`, `NLS_CODEPAGE_437`, `NLS_ISO8859_1` (`BLK_DEV_LOOP` is in the base).
-   - Access point: `CFG80211` (AP mode) and `CFG80211_WEXT`. NAT is in the base (iptables and nftables); IP forwarding is a sysctl.
+   - Disk images: `VFAT_FS`, `EXFAT_FS`, `NLS_CODEPAGE_437`, `NLS_ISO8859_1`, `BLK_DEV_LOOP`.
+   - Access point: `CFG80211` (AP mode) and `CFG80211_WEXT`. NAT through nftables (Alpine's iptables uses it); IP forwarding is a sysctl.
    - Bluetooth tethering: `BT_BREDR`, `BT_BNEP`.
    - `kernel.yml` publishes `ghcr.io/ulm0/argus/kernel:<version>-zero2w-<hash>` from main.
 3. **Image, single slot.**

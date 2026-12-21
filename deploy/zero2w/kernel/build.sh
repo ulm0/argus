@@ -4,7 +4,8 @@
 # allnoconfig; LinuxKit's own config is not used. The resolved config is left in config/config-<uname -m>.
 #
 #   ./build.sh [KERNEL_VERSION]        the version defaults to the VERSION.stable file
-#   FLAVOR=zero2w ./build.sh           a board flavor: config/lk-<flavor>.config is applied last (a later line wins);
+#   FLAVOR=zero2w ./build.sh           a board flavor: config/lk-<flavor>.config alone, a complete list over allnoconfig
+#                                      in place of lk.config + lk-<arch>.config (a board kernel has only what it needs);
 #                                      the image is linuxkit/kernel:<version>-lk-<flavor>, the config
 #                                      config/config-<flavor>-<uname -m>
 #
@@ -28,10 +29,10 @@ amd64 | x86_64) PLATFORM=linux/amd64 KARCH=x86_64 UNAME=x86_64 ;;
 *) echo "unsupported docker server arch" >&2 && exit 1 ;;
 esac
 FLAVOR=${FLAVOR:-}
-HASH=lk CONF=$UNAME FLAVOR_FILE=
+HASH=lk CONF=$UNAME WANT="/f/lk.config /f/lk-$UNAME.config"
 if [ -n "$FLAVOR" ]; then
 	[ -f "$F/lk-$FLAVOR.config" ] || { echo "no config/lk-$FLAVOR.config" >&2 && exit 1; }
-	HASH=lk-$FLAVOR CONF=$FLAVOR-$UNAME FLAVOR_FILE=/f/lk-$FLAVOR.config
+	HASH=lk-$FLAVOR CONF=$FLAVOR-$UNAME WANT=/f/lk-$FLAVOR.config
 fi
 
 # 1. LinuxKit's kernel packaging at a pinned commit
@@ -70,8 +71,8 @@ docker run --rm --platform "$PLATFORM" -v "$F:/f" "$BUILD_IMAGE" sh -euc "
 	$PAHOLE >/dev/null
 	cd /tmp && curl -fsSL https://cdn.kernel.org/pub/linux/kernel/v${KERNEL_VERSION%%.*}.x/linux-$KERNEL_VERSION.tar.xz | tar xJ
 	cd linux-$KERNEL_VERSION && make ARCH=$KARCH allnoconfig >/dev/null
-	# one line per option; the last one given wins (a flavor overrides the base)
-	cat /f/lk.config /f/lk-$UNAME.config $FLAVOR_FILE | grep '^CONFIG_' |
+	# one line per option; the last one given wins
+	cat $WANT | grep '^CONFIG_' |
 		awk -F= '!(\$1 in v) {k[++n] = \$1} {v[\$1] = \$0} END {for (i = 1; i <= n; i++) print v[k[i]]}' >/tmp/want
 	while IFS== read -r o v; do scripts/config --set-val \"\${o#CONFIG_}\" \"\$v\"; done </tmp/want
 	# plain make (the native ARCH: x86, not x86_64): LinuxKit's build diffs the config's header line too
