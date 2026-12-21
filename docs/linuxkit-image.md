@@ -40,7 +40,8 @@ Each phase is its own pull request.
    - Bluetooth tethering: `BT_BREDR`, `BT_BNEP`.
    - `kernel.yml` publishes `ghcr.io/ulm0/argus/kernel:<version>-zero2w-<hash>` from main.
 3. **Image, single slot** (`deploy/zero2w`, see its README).
-   - `os/zero2w.yml`: LinuxKit's init, containerd and memlogd; the firmware as an init layer; onboot `data` (mounts the partitions, grows `ARGUSDATA`, swap) and `argus firstboot`; services dbus, bluetoothd, wpa_supplicant, dhcpcd, smbd, nmbd, sshd and Argus (privileged, with hostapd, dnsmasq, iptables, Samba's tools and ffmpeg).
+   - `os/zero2w.yml`: LinuxKit's init, containerd and memlogd; the firmware as an init layer; onboot `argus data` (mounts the partitions, grows `ARGUSDATA`, swap) and `argus firstboot`; services dhcpcd, smbd, nmbd, sshd and Argus (privileged, with hostapd, dnsmasq, iptables, Samba's tools and ffmpeg).
+   - Everything that can be is Go in Argus: no shell scripts in the image. LinuxKit starts services once and never restarts them, so dbus-daemon, bluetoothd and wpa_supplicant (which depend on dbus or on `wlan0`) are Argus's supervised children (`internal/platform`).
    - Partitions: `ARGUSBOOT` (FAT, the firmware and kernel), the squashfs root, and `ARGUSDATA` (ext4, grown to the card on first boot). `ARGUSDATA` holds `config.yaml`, the disk images, Samba's and Bluetooth's state, the Wi-Fi config, the SSH keys and the swap file.
    - First boot (`argus firstboot`): a `config.yaml` with this device's own credentials, `smb.conf` and the Samba user, and Raspberry Pi Imager's customisation (`user-data`, `network-config` on `ARGUSBOOT`): SSH key, Wi-Fi, hostname. sshd runs only with a key, key-only.
    - `scripts/qemu-check.sh` boots the image in QEMU's raspi3b; `release.yml` runs it, then attaches `argus-zero2w.img.xz` and `argus-imager.json`.
@@ -55,7 +56,7 @@ Each phase is its own pull request.
 - Argus's container:
   - shares the host's network and PID namespaces;
   - has `/dev` (including `/dev/watchdog`), `/sys` and configfs;
-  - reaches wpa_supplicant's control socket (`/run/wpa_supplicant`), memlogd's query socket (`/run/memlogdq.sock`) and dbus;
+  - runs wpa_supplicant (its control socket at `/var/run/wpa_supplicant`) and dbus itself, and reaches memlogd's query socket (`/run/memlogdq.sock`);
   - has LinuxKit's `service` tool, containerd's socket and `/containers`, to start and stop smbd and nmbd.
 - wpa_supplicant runs with `ctrl_interface=/var/run/wpa_supplicant` and `update_config=1`, its config on the data partition.
 - The access point stays in Argus (hostapd and dnsmasq started from Go), as on Raspberry Pi OS: it comes and goes with Argus's offline mode.

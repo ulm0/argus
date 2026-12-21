@@ -1,6 +1,11 @@
 package cmd
 
 import (
+	"crypto/ecdsa"
+	"crypto/elliptic"
+	"crypto/rand"
+	"crypto/x509"
+	"encoding/pem"
 	"errors"
 	"fmt"
 	"os"
@@ -73,6 +78,9 @@ func firstboot(bootDir, dataDir string) error {
 	if err := importSSHKeys(bootDir, dataDir, settings.AuthorizedKeys); err != nil {
 		return err
 	}
+	if err := sshHostKey(dataDir); err != nil {
+		return fmt.Errorf("SSH host key: %w", err)
+	}
 	if err := importWifi(dataDir, settings); err != nil {
 		fmt.Fprintf(os.Stderr, "firstboot: Wi-Fi from Raspberry Pi Imager not imported: %v\n", err)
 	}
@@ -88,7 +96,7 @@ func imageConfig(content string) string {
 }
 
 // importSSHKeys writes ssh/authorized_keys once: Imager's keys, or else an authorized_keys file on the boot
-// partition (a card flashed without Imager). With none, sshd does not start.
+// partition (a card flashed without Imager). With none, sshd accepts no login (it takes no passwords).
 func importSSHKeys(bootDir, dataDir string, keys []string) error {
 	path := filepath.Join(dataDir, "ssh", "authorized_keys")
 	if exists(path) {
@@ -109,6 +117,24 @@ func importSSHKeys(bootDir, dataDir string, keys []string) error {
 	}
 	fmt.Println("firstboot: SSH keys imported from the boot partition")
 	return writeFile(path, content+"\n", 0600)
+}
+
+// sshHostKey writes sshd's host key once, on the data partition so it survives updates: ECDSA P-256 in PEM, which
+// OpenSSH reads and Go writes with its standard library.
+func sshHostKey(dataDir string) error {
+	path := filepath.Join(dataDir, "ssh", "ssh_host_ecdsa_key")
+	if exists(path) {
+		return nil
+	}
+	k, err := ecdsa.GenerateKey(elliptic.P256(), rand.Reader)
+	if err != nil {
+		return err
+	}
+	der, err := x509.MarshalECPrivateKey(k)
+	if err != nil {
+		return err
+	}
+	return writeFile(path, string(pem.EncodeToMemory(&pem.Block{Type: "EC PRIVATE KEY", Bytes: der})), 0600)
 }
 
 // importWifi writes wpa/wpa_supplicant.conf once, with Imager's networks if there are any: wpa_supplicant needs the

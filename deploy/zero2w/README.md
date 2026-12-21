@@ -8,7 +8,7 @@ the daemons it drives as services (`os/zero2w.yml`). The plan and its phases are
 Each release attaches `argus-zero2w.img.xz` and `argus-imager.json`. In Raspberry Pi Imager 2.x, add
 `argus-imager.json`'s URL as a custom repository (App options), pick "Argus", and in the customisation set:
 
-- an SSH public key: sshd starts only with a key, and takes no passwords;
+- an SSH public key: sshd takes no passwords, so without a key there is no login;
 - the Wi-Fi network and its country;
 - the hostname (default `argus`).
 

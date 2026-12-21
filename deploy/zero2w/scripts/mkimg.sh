@@ -3,7 +3,7 @@
 #   p1 FAT32 "ARGUSBOOT"  256 MiB at 4 MiB   BOOTDIR's files (firmware, config.txt, cmdline.txt, kernel8.img, the dtb,
 #                                            fw.cpio.gz); Raspberry Pi Imager writes user-data and network-config here
 #   p2 the root           at 260 MiB         ROOT.squashfs written raw: 1.5 x its size, on 4 MiB, at least 256 MiB
-#   p3 ext4 "ARGUSDATA"   256 MiB            empty; the first boot grows it to the end of the card (images/data)
+#   p3 ext4 "ARGUSDATA"   256 MiB            empty; the first boot grows it to the end of the card (argus data)
 # Every partition starts on a 4 MiB boundary (the card's erase blocks). Runs in Alpine (build.sh).
 set -eu
 B=$1 ROOT=$2 OUT=$3

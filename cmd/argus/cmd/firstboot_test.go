@@ -24,7 +24,7 @@ func TestImportSSHKeys(t *testing.T) {
 	os.MkdirAll(filepath.Join(data, "ssh"), 0700)
 	keys := filepath.Join(data, "ssh", "authorized_keys")
 
-	// nothing to import: no file, so sshd stays off
+	// nothing to import: no file, so sshd accepts no login
 	if err := importSSHKeys(boot, data, nil); err != nil || exists(keys) {
 		t.Fatalf("no keys: err %v, file %v", err, exists(keys))
 	}
@@ -89,5 +89,25 @@ func TestValidHostname(t *testing.T) {
 		if validHostname(s) != want {
 			t.Errorf("validHostname(%q) != %v", s, want)
 		}
+	}
+}
+
+func TestSSHHostKey(t *testing.T) {
+	data := t.TempDir()
+	os.MkdirAll(filepath.Join(data, "ssh"), 0700)
+	if err := sshHostKey(data); err != nil {
+		t.Fatal(err)
+	}
+	path := filepath.Join(data, "ssh", "ssh_host_ecdsa_key")
+	b, _ := os.ReadFile(path)
+	if !strings.HasPrefix(string(b), "-----BEGIN EC PRIVATE KEY-----") {
+		t.Fatalf("not a PEM EC key: %.40q", b)
+	}
+	// kept on later boots: clients would see a new host key otherwise
+	if err := sshHostKey(data); err != nil {
+		t.Fatal(err)
+	}
+	if b2, _ := os.ReadFile(path); string(b2) != string(b) {
+		t.Error("host key rewritten")
 	}
 }

@@ -20,6 +20,7 @@ import (
 	"github.com/ulm0/argus/internal/boot"
 	"github.com/ulm0/argus/internal/config"
 	"github.com/ulm0/argus/internal/logger"
+	"github.com/ulm0/argus/internal/platform"
 	"github.com/ulm0/argus/internal/services/archive"
 	"github.com/ulm0/argus/internal/services/chime"
 	"github.com/ulm0/argus/internal/services/mode"
@@ -86,6 +87,13 @@ func NewRunCmd(webContent *embed.FS) *cobra.Command {
 
 			runCtx, runCancel := context.WithCancel(context.Background())
 			defer runCancel()
+
+			if platform.LinuxKit() {
+				_ = os.MkdirAll("/run/dbus", 0755) // dbus-daemon's socket directory; it does not create it
+				for _, d := range platform.Daemons {
+					go platform.Supervise(runCtx, d, 5*time.Second)
+				}
+			}
 
 			tgSvc := telegram.NewService(cfg)
 			tgSvc.Start(runCtx)
