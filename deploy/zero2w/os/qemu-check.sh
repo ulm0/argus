@@ -27,6 +27,8 @@ until p=$(pidof smbd | awk '{print $NF}') && [ -n "$p" ]; do i=$((i + 1)) && [ $
 mkdir -p /run/argus/mnt/qemu-check && mount -t tmpfs qemu-check /run/argus/mnt/qemu-check && touch /run/argus/mnt/qemu-check/x
 [ -n "$p" ] && [ -e "/proc/$p/root/run/argus/mnt/qemu-check/x" ] || fail "smbd ($p) does not see /run/argus/mnt mounts"
 p=$(pidof sshd) && [ -n "$p" ] || fail "sshd not running"
+[ "$(cat /proc/sys/vm/swappiness)" = 10 ] || fail "vm.swappiness is $(cat /proc/sys/vm/swappiness), not 10"
+pidof bluetoothd >/dev/null || fail "bluetoothd not running"
 echo "== memlogd"
 logread -socket /run/memlogdq.sock | grep -v 'qemucheck' | tail -n 300
 if [ -z "$f" ]; then echo "QEMU-CHECK PASS"; else echo "QEMU-CHECK FAIL$f"; fi

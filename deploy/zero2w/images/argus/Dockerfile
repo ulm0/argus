@@ -6,9 +6,11 @@ ARG LINUXKIT_INIT=linuxkit/init:f5f0c42b30c1b022fa4aa18cb4b980a8db43380d@sha256:
 ARG ALPINE=alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf
 FROM $LINUXKIT_INIT AS lk
 FROM $ALPINE
+# 99-argus.conf: what argus setup writes on Raspberry Pi OS; argus run applies it at start (reapply_sysctl_on_start)
 RUN apk add --no-cache hostapd dnsmasq iptables iproute2 iw wireless-tools bluez samba-common-tools ffmpeg \
       dosfstools exfatprogs blkid losetup util-linux-misc psmisc && \
-    adduser -D -H -u 1000 -s /sbin/nologin argus
+    adduser -D -H -u 1000 -s /sbin/nologin argus && \
+    printf 'kernel.panic=10\nvm.swappiness=10\nvm.dirty_ratio=10\nvm.dirty_background_ratio=5\n' >/etc/sysctl.d/99-argus.conf
 COPY --from=lk /usr/bin/service /usr/bin/service
 COPY out/argus /usr/local/bin/argus
 ENTRYPOINT []
