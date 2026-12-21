@@ -12,7 +12,8 @@ VERSION := $(shell cat VERSION.stable)
 .PHONY: zero2w clean
 zero2w: | $(LK)
 	FLAVOR=zero2w LINUXKIT=$(LK) ./build.sh $(VERSION)
-	docker tag linuxkit/kernel:$(VERSION)-lk-zero2w $(IMAGE):$(VERSION)-zero2w
+	echo FROM linuxkit/kernel:$(VERSION)-lk-zero2w | docker build -q -t $(IMAGE):$(VERSION)-zero2w \
+		--label org.opencontainers.image.source="https://github.com/ulm0/argus" -
 
 $(LK):
 	mkdir -p bin

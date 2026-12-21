@@ -63,7 +63,6 @@ jobs:
           [ "$GITHUB_REF" = refs/heads/main ] || exit 0
           echo "FROM $IMAGE:$(cat VERSION.stable)-zero2w" | docker build -q -t "${{ steps.key.outputs.image }}" \
             --label org.opencontainers.image.revision=${{ github.sha }} \
-            --label org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }} \
             --label "org.opencontainers.image.description=Argus LinuxKit kernel for the Raspberry Pi Zero 2 W" -
           docker push "${{ steps.key.outputs.image }}"
           echo "### \`$(docker image inspect -f '{{index .RepoDigests 0}}' "${{ steps.key.outputs.image }}")\`" >>"$GITHUB_STEP_SUMMARY"
