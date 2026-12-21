@@ -99,8 +99,8 @@ or the offline AP. The UI is protected by a session login:
 
 - **Credentials: `admin` and a random password.** `argus setup` (and
   `argus generate`) give each new `config.yaml` its own web password, Samba
-  password and offline-AP passphrase, and print them. They stay in
-  `config.yaml`.
+  password and offline-AP passphrase. They are not printed; read them from
+  `config.yaml` (mode 0600), as setup's last lines show.
 - Change them from **Settings** in the UI, or under `web:` in `config.yaml`.
   A config from before this change keeps `admin` / `argus`: the login screen
   nags, and Argus logs a warning for the old Samba and AP defaults too.

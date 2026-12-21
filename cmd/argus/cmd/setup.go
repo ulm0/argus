@@ -175,7 +175,7 @@ Must be run as root (sudo).`,
 			if err := os.MkdirAll(installDir, 0755); err != nil {
 				return fmt.Errorf("create install dir: %w", err)
 			}
-			creds, err := setupWriteConfig(cfgPath)
+			created, err := setupWriteConfig(cfgPath)
 			if err != nil {
 				return err
 			}
@@ -221,8 +221,8 @@ Must be run as root (sudo).`,
 			fmt.Printf("  Data:    %s\n", installDir)
 			fmt.Printf("  Binary:  /usr/local/bin/argus\n")
 			fmt.Printf("  Service: argus.service\n\n")
-			if creds != nil {
-				creds.print()
+			if created {
+				printCredentialsHint(cfgPath)
 				fmt.Println()
 			}
 			fmt.Println("  Edit config.yaml (or the Settings page) to change any of these.")
@@ -341,21 +341,20 @@ func loadSetupConfig(cfgPath string) (*config.Config, error) {
 }
 
 // setupWriteConfig writes a new config.yaml with its own credentials and
-// returns them, or nil when a config already exists.
-func setupWriteConfig(cfgPath string) (*initialCredentials, error) {
+// reports whether it did; an existing config is kept.
+func setupWriteConfig(cfgPath string) (bool, error) {
 	if _, err := os.Stat(cfgPath); err == nil {
 		setupLog("Config already exists at %s", cfgPath)
-		return nil, nil
+		return false, nil
 	}
 	setupLog("Creating default config.yaml...")
-	creds := newCredentials()
-	content := buildGenerateContent(currentUser(), creds)
+	content := buildGenerateContent(currentUser(), newCredentials())
 	// Config holds secrets — restrict to the owner.
 	if err := os.WriteFile(cfgPath, []byte(content), 0600); err != nil {
-		return nil, fmt.Errorf("write config: %w", err)
+		return false, fmt.Errorf("write config: %w", err)
 	}
 	setupLog("Config created at %s", cfgPath)
-	return &creds, nil
+	return true, nil
 }
 
 func setupDiskImages(installDir, showSize, musicSize string, cfg *config.Config) error {

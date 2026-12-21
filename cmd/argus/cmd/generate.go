@@ -26,8 +26,7 @@ func NewGenerateCmd() *cobra.Command {
 This command does not install anything; it only writes the template configuration.
 After editing the file, run "sudo argus setup" to install the system.`,
 		RunE: func(cmd *cobra.Command, args []string) error {
-			creds := newCredentials()
-			content := buildGenerateContent(currentUser(), creds)
+			content := buildGenerateContent(currentUser(), newCredentials())
 
 			resolvedOut, err := resolveGenerateOutputPath(output)
 			if err != nil {
@@ -41,7 +40,7 @@ After editing the file, run "sudo argus setup" to install the system.`,
 
 			if wrote {
 				fmt.Printf("[+] Config generated at %s\n", resolvedOut)
-				creds.print()
+				printCredentialsHint(resolvedOut)
 				printGenerateNotice(resolvedOut)
 				return nil
 			}
@@ -115,12 +114,13 @@ func randomPassword(n int) string {
 	return string(b)
 }
 
-func (c initialCredentials) print() {
-	fmt.Printf("\n  Generated credentials (also in config.yaml):\n"+
-		"    Web UI login:      %s / %s\n"+
-		"    Wi-Fi AP password: %s\n"+
-		"    Samba password:    %s\n",
-		config.DefaultAuthUsername, c.WebPassword, c.APPassphrase, c.Samba)
+// printCredentialsHint says where the generated credentials are. They are not
+// printed: setup's output can end up in logs, and config.yaml is mode 0600.
+func printCredentialsHint(cfgPath string) {
+	fmt.Printf("\n  Generated a random web password (user %s), Samba password and AP passphrase.\n"+
+		"  Read them with:\n"+
+		"    sudo grep -E 'auth_password|samba_password|passphrase' %s\n",
+		config.DefaultAuthUsername, cfgPath)
 }
 
 // buildGenerateContent renders the initial config.yaml template for the given
