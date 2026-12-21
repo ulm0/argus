@@ -14,22 +14,27 @@ USB mass storage gadget, the disk images, Samba, Wi-Fi/AP and Bluetooth, and emb
 | `internal/system/` | The OS: USB gadget (configfs), loop/mount, samba, wifi, ap (hostapd/dnsmasq), bluetooth, watchdog |
 | `internal/config/` | `config.yaml` schema and defaults (`config.yaml` at the root is the annotated reference) |
 | `web/` | Next.js static export, embedded in the binary (read `web/AGENTS.md` first: this Next.js differs from training data) |
+| `internal/platform/` | Raspberry Pi OS (systemd, NetworkManager) vs the LinuxKit image (`ARGUS_PLATFORM=linuxkit`) |
+| `deploy/zero2w/` | The LinuxKit image for the Zero 2 W; `kernel/` builds its kernel (`.github/workflows/kernel.yml`) |
 
 Commands:
 
 ```sh
-go vet ./... && go test -race ./...   # what CI runs on every PR (.github/workflows/ci.yml, once merged)
+go vet ./... && go test -race ./...   # what CI runs on every PR (.github/workflows/ci.yml)
 cd web && pnpm install --frozen-lockfile && pnpm build
 make all                              # web export + arm64 binary in bin/
 ```
 
 Where decisions live: `PRODUCT.md` (who it is for, tone), `DESIGN.md` (the UI's design system; UI work goes through
-the Impeccable skill), `README.md` (user-facing behavior and config).
+the Impeccable skill), `README.md` (user-facing behavior and config), `docs/linuxkit-image.md` (the image's plan and
+phases).
 
 Standing rules:
 
 - No GitHub Actions workflow without a clear purpose; prefer a job in an existing workflow.
 - Hardware paths cannot be tested here: say what was not run on a Pi.
+- On the LinuxKit image, no shims: use LinuxKit's own tools (`service`, memlogd) or call the kernel and daemons from Go,
+  not wrappers that imitate systemd or NetworkManager.
 - The sample credentials in the config template (web, Samba, AP) must never be what a new install uses.
 
 ## Working guidelines
