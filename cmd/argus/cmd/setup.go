@@ -175,7 +175,8 @@ Must be run as root (sudo).`,
 			if err := os.MkdirAll(installDir, 0755); err != nil {
 				return fmt.Errorf("create install dir: %w", err)
 			}
-			if err := setupWriteConfig(cfgPath); err != nil {
+			creds, err := setupWriteConfig(cfgPath)
+			if err != nil {
 				return err
 			}
 			cfg, err := loadSetupConfig(cfgPath)
@@ -220,7 +221,11 @@ Must be run as root (sudo).`,
 			fmt.Printf("  Data:    %s\n", installDir)
 			fmt.Printf("  Binary:  /usr/local/bin/argus\n")
 			fmt.Printf("  Service: argus.service\n\n")
-			fmt.Println("  Edit config.yaml to set your Samba password, WiFi AP credentials, etc.")
+			if creds != nil {
+				creds.print()
+				fmt.Println()
+			}
+			fmt.Println("  Edit config.yaml (or the Settings page) to change any of these.")
 			fmt.Println()
 			setupReboot()
 			return nil
@@ -335,19 +340,22 @@ func loadSetupConfig(cfgPath string) (*config.Config, error) {
 	return cfg, nil
 }
 
-func setupWriteConfig(cfgPath string) error {
+// setupWriteConfig writes a new config.yaml with its own credentials and
+// returns them, or nil when a config already exists.
+func setupWriteConfig(cfgPath string) (*initialCredentials, error) {
 	if _, err := os.Stat(cfgPath); err == nil {
 		setupLog("Config already exists at %s", cfgPath)
-		return nil
+		return nil, nil
 	}
 	setupLog("Creating default config.yaml...")
-	content := strings.Replace(defaultConfigYAML, "target_user: pi", "target_user: "+currentUser(), 1)
+	creds := newCredentials()
+	content := buildGenerateContent(currentUser(), creds)
 	// Config holds secrets — restrict to the owner.
 	if err := os.WriteFile(cfgPath, []byte(content), 0600); err != nil {
-		return fmt.Errorf("write config: %w", err)
+		return nil, fmt.Errorf("write config: %w", err)
 	}
 	setupLog("Config created at %s", cfgPath)
-	return nil
+	return &creds, nil
 }
 
 func setupDiskImages(installDir, showSize, musicSize string, cfg *config.Config) error {
