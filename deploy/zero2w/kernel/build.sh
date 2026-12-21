@@ -29,10 +29,10 @@ amd64 | x86_64) PLATFORM=linux/amd64 KARCH=x86_64 UNAME=x86_64 ;;
 *) echo "unsupported docker server arch" >&2 && exit 1 ;;
 esac
 FLAVOR=${FLAVOR:-}
-HASH=lk CONF=$UNAME WANT="/f/lk.config /f/lk-$UNAME.config"
+HASH=lk CONF=$UNAME WANT="/f/lk.config /f/lk-$UNAME.config" STRICT=
 if [ -n "$FLAVOR" ]; then
 	[ -f "$F/lk-$FLAVOR.config" ] || { echo "no config/lk-$FLAVOR.config" >&2 && exit 1; }
-	HASH=lk-$FLAVOR CONF=$FLAVOR-$UNAME WANT=/f/lk-$FLAVOR.config
+	HASH=lk-$FLAVOR CONF=$FLAVOR-$UNAME WANT=/f/lk-$FLAVOR.config STRICT=KCONFIG_ALLCONFIG=/tmp/want
 fi
 
 # 1. LinuxKit's kernel packaging at a pinned commit
@@ -70,10 +70,12 @@ docker run --rm --platform "$PLATFORM" -v "$F:/f" "$BUILD_IMAGE" sh -euc "
 	apk add -q bash build-base bc bison flex perl linux-headers openssl-dev elfutils-dev curl xz >/dev/null
 	$PAHOLE >/dev/null
 	cd /tmp && curl -fsSL https://cdn.kernel.org/pub/linux/kernel/v${KERNEL_VERSION%%.*}.x/linux-$KERNEL_VERSION.tar.xz | tar xJ
-	cd linux-$KERNEL_VERSION && make ARCH=$KARCH allnoconfig >/dev/null
 	# one line per option; the last one given wins
 	cat $WANT | grep '^CONFIG_' |
 		awk -F= '!(\$1 in v) {k[++n] = \$1} {v[\$1] = \$0} END {for (i = 1; i <= n; i++) print v[k[i]]}' >/tmp/want
+	# a flavor is strict (KCONFIG_ALLCONFIG): an option it doesn't list is off even inside a menu allnoconfig left
+	# closed (NET, ...), where olddefconfig would otherwise give it its default (IPV6 and the like)
+	cd linux-$KERNEL_VERSION && make ARCH=$KARCH allnoconfig $STRICT >/dev/null
 	while IFS== read -r o v; do scripts/config --set-val \"\${o#CONFIG_}\" \"\$v\"; done </tmp/want
 	# plain make (the native ARCH: x86, not x86_64): LinuxKit's build diffs the config's header line too
 	make olddefconfig >/dev/null

@@ -8,12 +8,14 @@ The LinuxKit kernel for the Argus image on the Raspberry Pi Zero 2 W. It is buil
 - **A board flavor.** `config/lk-zero2w.config` (`FLAVOR=zero2w ./build.sh`) is a complete option list over
   allnoconfig, used in place of `config/lk.config` and `config/lk-aarch64.config`: those are a server's (KVM, PCI,
   EFI/ACPI, NFS, BTF for Cilium, IPVS, VXLAN, WireGuard), and the Zero's kernel has only what it needs. The base
-  files stay so the unflavored build still matches lk-kernel. The flavor support is umbral's.
+  files stay so the unflavored build still matches lk-kernel. A flavor is strict: `allnoconfig` runs with
+  `KCONFIG_ALLCONFIG`, so an option it doesn't list stays off even inside a menu it opens (without that, `NET`
+  brought `IPV6` in by its default). The flavor support is umbral's.
 - **The image name.** `make` builds `ghcr.io/ulm0/argus/kernel:<version>-zero2w`.
 
 The flavor holds what LinuxKit needs (containerd and runc: cgroup v2, namespaces, seccomp, overlay; squashfs root,
 initrd, ext4 data), the board (BCM2835 platform, SD and SDIO, mini UART console, watchdog, errata, LED) and what Argus
-needs: IPv4 with the AP's NAT (nftables, which Alpine's iptables uses), the USB mass storage gadget (dwc2 in peripheral mode, configfs), FAT32 and exFAT for the drive images,
+needs: IPv4 only, with the AP's NAT (nftables `ip` tables, which Alpine's iptables uses), the USB mass storage gadget (dwc2 in peripheral mode, configfs), FAT32 and exFAT for the drive images,
 brcmfmac Wi-Fi in station and AP mode, and Bluetooth with BNEP for tethering and the AF_ALG crypto bluetoothd pairs with. Everything is built in, and the image
 loads no modules. The device tree is mainline's `broadcom/bcm2837-rpi-zero-2-w.dtb`, from `kernel.tar`.
 
@@ -32,5 +34,5 @@ CI (`.github/workflows/kernel.yml`) builds when this directory changes. A pull r
 ## Updating from lk-kernel
 
 Renovate bumps `VERSION.stable`, `LINUXKIT_REF` in `build.sh` and the Go image in the `Makefile` (`renovate.json`). For anything else, copy the new `build.sh`, `Makefile`, `config/lk.config` and `config/lk-aarch64.config`. Keep this
-copy's changes: the `FLAVOR` and `WANT` lines and the last-line-wins `awk` in `build.sh`, and the `zero2w` target and `IMAGE`
+copy's changes: the `FLAVOR`, `WANT` and `STRICT` lines and the last-line-wins `awk` in `build.sh`, and the `zero2w` target and `IMAGE`
 in the `Makefile`. Then update the commit above.
