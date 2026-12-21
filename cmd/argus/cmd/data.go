@@ -4,6 +4,7 @@ import (
 	"encoding/binary"
 	"errors"
 	"fmt"
+	"math"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -92,7 +93,11 @@ func growData() error {
 	if err != nil {
 		return err
 	}
-	if disk-start-size < growMinSectors {
+	if start > math.MaxUint32 {
+		return fmt.Errorf("%s starts past what an MBR can address", cardDataPart)
+	}
+	grown := min(disk-start, math.MaxUint32) // an MBR entry holds 32-bit sector counts
+	if grown-size < growMinSectors {
 		return nil
 	}
 	fmt.Printf("data: growing %s to the end of %s\n", cardDataPart, cardDisk)
@@ -105,7 +110,7 @@ func growData() error {
 	if _, err := f.ReadAt(mbr, 0); err != nil {
 		return err
 	}
-	if err := growMBREntry(mbr, cardDataNum, uint32(start), uint32(disk-start)); err != nil {
+	if err := growMBREntry(mbr, cardDataNum, uint32(start), uint32(grown)); err != nil {
 		return err
 	}
 	if _, err := f.WriteAt(mbr, 0); err != nil {
@@ -114,7 +119,7 @@ func growData() error {
 	if err := f.Sync(); err != nil {
 		return err
 	}
-	if err := blkpgResize(f, cardDataNum, start*512, (disk-start)*512); err != nil {
+	if err := blkpgResize(f, cardDataNum, start*512, grown*512); err != nil {
 		return err
 	}
 	data := "/dev/" + cardDataPart
