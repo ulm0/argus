@@ -4,6 +4,19 @@
 
 Argus is an edge-optimized Tesla Dashcam and Sentry Mode manager implemented as a **single Go binary** with an embedded web UI. It is designed for unattended, in-car operation with low CPU and RAM footprint.
 
+<p align="center">
+  <img src="docs/screenshots/home.png" width="22%" alt="Home: USB mode, connectivity and power">
+  <img src="docs/screenshots/videos.png" width="22%" alt="Videos: Sentry and saved clips by day">
+  <img src="docs/screenshots/chimes.png" width="22%" alt="Lock chimes">
+  <img src="docs/screenshots/analytics.png" width="22%" alt="Analytics: storage health and recording time">
+</p>
+
+<p align="center">
+  <img src="docs/screenshots/desktop.png" width="90%" alt="The web UI on a wide screen: navigation, videos and the device panel">
+</p>
+
+<sub>The web UI with sample data.</sub>
+
 ## What Argus does
 
 Argus turns a Raspberry Pi into a Tesla-compatible multi-LUN USB storage device while also exposing a local web UI for management:
