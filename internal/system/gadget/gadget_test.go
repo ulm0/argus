@@ -63,6 +63,28 @@ func TestSetGetRestoreLUN(t *testing.T) {
 	}
 }
 
+// configfs fails a zero-length write with EFAULT: clearing must write something.
+func TestClearingWritesANewline(t *testing.T) {
+	m := fakeGadget(t, map[string][2]string{"lun.0": {"/data/usb_cam.img", "0"}})
+	udc := filepath.Join(m.gadgetDir, "UDC")
+	_ = os.WriteFile(udc, []byte("3f980000.usb\n"), 0644)
+
+	if err := m.Unbind(); err != nil {
+		t.Fatal(err)
+	}
+	if err := m.ClearLUN(0); err != nil {
+		t.Fatal(err)
+	}
+	for _, p := range []string{udc, filepath.Join(m.gadgetDir, "functions", "mass_storage.usb0", "lun.0", "file")} {
+		if b, _ := os.ReadFile(p); string(b) != "\n" {
+			t.Errorf("%s = %q, want a newline", p, b)
+		}
+	}
+	if m.IsPresent() {
+		t.Error("still bound after Unbind")
+	}
+}
+
 func TestLoadOrCreateSerial(t *testing.T) {
 	dir := t.TempDir()
 	s1, err := LoadOrCreateSerial(dir)

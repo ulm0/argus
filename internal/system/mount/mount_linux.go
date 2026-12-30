@@ -12,8 +12,11 @@ import (
 	"golang.org/x/sys/unix"
 )
 
-func (m *Manager) mountLoopReadOnlyUserImpl(source, target, fsType string, uid, gid int) error {
-	flags := uintptr(syscall.MS_RDONLY | syscall.MS_NOATIME)
+func (m *Manager) mountLoopUserImpl(source, target, fsType string, uid, gid int, readOnly bool) error {
+	flags := uintptr(syscall.MS_NOATIME)
+	if readOnly {
+		flags |= syscall.MS_RDONLY
+	}
 	opts := fmt.Sprintf("uid=%d,gid=%d,umask=022", uid, gid)
 	switch fsType {
 	case "exfat":

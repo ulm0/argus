@@ -166,6 +166,10 @@ func (s *Service) SwitchToEdit() error {
 		_ = loopMgr.DetachAllForFile(imgPath)
 	}
 
+	uid, gid, err := targetUserUIDGID(s.cfg)
+	if err != nil {
+		logger.L.WithError(err).Warn("target user UID/GID; Samba cannot write to the drives")
+	}
 	pairs := s.enabledPartitionImagePairs()
 	for _, pi := range pairs {
 		mntPoint := s.cfg.MountPath(pi.part, false)
@@ -185,7 +189,12 @@ func (s *Service) SwitchToEdit() error {
 		if err != nil || fsType == "" {
 			fsType = "auto"
 		}
-		if err := mntMgr.Mount(loopDev, mntPoint, fsType, false); err != nil {
+		// owned by the Samba user: smbd writes as it
+		mount := func() error { return mntMgr.Mount(loopDev, mntPoint, fsType, false) }
+		if fsType == "vfat" || fsType == "exfat" {
+			mount = func() error { return mntMgr.MountLoopUser(loopDev, mntPoint, fsType, uid, gid, false) }
+		}
+		if err := mount(); err != nil {
 			_ = loopMgr.Detach(loopDev)
 			return fmt.Errorf("mount %s -> %s: %w", loopDev, mntPoint, err)
 		}
@@ -255,7 +264,7 @@ func (s *Service) mountPresentReadOnlyLocal(mntMgr *mount.Manager, loopMgr *loop
 		}
 		switch fsType {
 		case "vfat", "exfat":
-			if err := mntMgr.MountLoopReadOnlyUser(loopDev, roPath, fsType, uid, gid); err != nil {
+			if err := mntMgr.MountLoopUser(loopDev, roPath, fsType, uid, gid, true); err != nil {
 				_ = loopMgr.Detach(loopDev)
 				return fmt.Errorf("mount RO %s: %w", pi.part, err)
 			}

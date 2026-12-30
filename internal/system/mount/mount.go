@@ -33,8 +33,9 @@ func (m *Manager) Mount(source, target, fsType string, readOnly bool) error {
 	return m.mountImpl(source, target, fsType, readOnly)
 }
 
-// MountLoopReadOnlyUser mounts a loop device read-only with uid/gid for vfat/exfat (TeslaUSB-style local browsing).
-func (m *Manager) MountLoopReadOnlyUser(source, target, fsType string, uid, gid int) error {
+// MountLoopUser mounts a loop device with uid/gid for vfat/exfat: read-only for local browsing (TeslaUSB-style),
+// read-write for Samba, which writes as that user.
+func (m *Manager) MountLoopUser(source, target, fsType string, uid, gid int, readOnly bool) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
@@ -42,7 +43,7 @@ func (m *Manager) MountLoopReadOnlyUser(source, target, fsType string, uid, gid 
 		return fmt.Errorf("mkdir %s: %w", target, err)
 	}
 
-	return m.mountLoopReadOnlyUserImpl(source, target, fsType, uid, gid)
+	return m.mountLoopUserImpl(source, target, fsType, uid, gid, readOnly)
 }
 
 // Unmount unmounts a path in the PID 1 mount namespace with retries.

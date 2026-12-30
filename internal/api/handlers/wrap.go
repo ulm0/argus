@@ -212,9 +212,5 @@ func (h *WrapHandler) resolveWrapMount(partition string) string {
 }
 
 func (h *WrapHandler) editWrapMount(partition string) string {
-	path := h.cfg.MountPath(partition, false)
-	if info, err := os.Stat(path); err == nil && info.IsDir() {
-		return path
-	}
-	return ""
+	return editMountPath(h.cfg, partition)
 }
