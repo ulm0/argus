@@ -268,7 +268,7 @@ func checkForUpdates(ctx context.Context, cfg *config.Config) {
 	var checked time.Time
 	for {
 		if cfg.CheckUpdateOnStartup() && (checked.IsZero() || time.Since(checked) > 24*time.Hour) && updater.IsOnline() {
-			// a new release has no signed update for some minutes, while its image builds: ask again soon
+			// a new release has no update file for some minutes, while its image builds: ask again soon
 			checked = time.Now()
 			if !checkForUpdate(cfg) {
 				checked = checked.Add(-23 * time.Hour)

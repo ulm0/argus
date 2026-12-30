@@ -9,6 +9,7 @@ import (
 	"io"
 	"net"
 	"net/http"
+	"net/url"
 	"os"
 	"os/exec"
 	"runtime"
@@ -77,7 +78,28 @@ type githubRelease struct {
 // CheckLatest fetches the latest GitHub release and compares it to currentVersion.
 // Returns nil, nil if already up to date.
 func CheckLatest(currentVersion string) (*Release, error) {
-	url := fmt.Sprintf("%s/repos/%s/releases/latest", apiBase, repo)
+	r, err := fetchRelease("latest", currentVersion)
+	if err != nil {
+		return nil, err
+	}
+	current := strings.TrimPrefix(currentVersion, "v")
+	if current == "dev" || compareSemver(strings.TrimPrefix(r.TagName, "v"), current) <= 0 {
+		return nil, nil
+	}
+	return r.release()
+}
+
+// ByTag fetches a given release, newer or not: a test image is a pre-release, which CheckLatest never sees.
+func ByTag(tag, currentVersion string) (*Release, error) {
+	r, err := fetchRelease("tags/"+url.PathEscape(tag), currentVersion)
+	if err != nil {
+		return nil, err
+	}
+	return r.release()
+}
+
+func fetchRelease(which, currentVersion string) (*githubRelease, error) {
+	url := fmt.Sprintf("%s/repos/%s/releases/%s", apiBase, repo, which)
 	req, err := http.NewRequest(http.MethodGet, url, nil)
 	if err != nil {
 		return nil, fmt.Errorf("build request: %w", err)
@@ -101,16 +123,11 @@ func CheckLatest(currentVersion string) (*Release, error) {
 		return nil, fmt.Errorf("decode response: %w", err)
 	}
 
-	latest := strings.TrimPrefix(gr.TagName, "v")
-	current := strings.TrimPrefix(currentVersion, "v")
+	return &gr, nil
+}
 
-	if current == "dev" {
-		return nil, nil
-	}
-	if compareSemver(latest, current) <= 0 {
-		return nil, nil
-	}
-
+// release finds this device's asset in it.
+func (gr *githubRelease) release() (*Release, error) {
 	assetName := assetNameForArch(gr.TagName)
 	if platform.LinuxKit() {
 		assetName = slots.ManifestName // the image is updated as a whole (internal/slots)

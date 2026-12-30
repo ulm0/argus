@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"compress/gzip"
 	"context"
-	"crypto/ed25519"
 	"crypto/sha256"
 	"encoding/binary"
 	"encoding/hex"
@@ -95,7 +94,6 @@ type box struct {
 	t       *testing.T
 	card    *memCard
 	dir     string
-	root    ed25519.PublicKey
 	srv     *httptest.Server
 	files   map[string][]byte
 	healthy error
@@ -104,30 +102,10 @@ type box struct {
 	boots   int
 }
 
-type keys struct {
-	root, release ed25519.PrivateKey
-	cert          Envelope
-}
-
-func key(seed byte) ed25519.PrivateKey {
-	return ed25519.NewKeyFromSeed(bytes.Repeat([]byte{seed}, ed25519.SeedSize))
-}
-
-func newKeys(t *testing.T, release byte, epoch int64, life time.Duration) keys {
-	t.Helper()
-	k := keys{root: key(1), release: key(release)}
-	var err error
-	k.cert, err = SignCert(Cert{Key: k.release.Public().(ed25519.PublicKey), Epoch: epoch, NotAfter: time.Now().Add(life)}, k.root)
-	if err != nil {
-		t.Fatal(err)
-	}
-	return k
-}
-
 func sum(b []byte) string { h := sha256.Sum256(b); return hex.EncodeToString(h[:]) }
 
 func newBox(t *testing.T) *box {
-	b := &box{t: t, card: newCard(), dir: t.TempDir(), root: key(1).Public().(ed25519.PublicKey), files: map[string][]byte{}, online: true}
+	b := &box{t: t, card: newCard(), dir: t.TempDir(), files: map[string][]byte{}, online: true}
 	b.srv = httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		f, ok := b.files[strings.TrimPrefix(r.URL.Path, "/")]
 		if !ok {
@@ -141,7 +119,7 @@ func newBox(t *testing.T) *box {
 }
 
 // publish puts a release on the server and returns its raw image.
-func (b *box) publish(version string, k keys, edit func(*Manifest)) []byte {
+func (b *box) publish(version string, edit func(*Manifest)) []byte {
 	b.t.Helper()
 	raw := make([]byte, slotSize)
 	rand.New(rand.NewSource(int64(len(version)))).Read(raw)
@@ -154,11 +132,7 @@ func (b *box) publish(version string, k keys, edit func(*Manifest)) []byte {
 	if edit != nil {
 		edit(&m)
 	}
-	e, err := SignManifest(m, k.release, k.cert)
-	if err != nil {
-		b.t.Fatal(err)
-	}
-	b.files["update.json"], _ = json.Marshal(e)
+	b.files["update.json"], _ = json.Marshal(m)
 	b.files["update.img.gz"] = gz.Bytes()
 	return raw
 }
@@ -167,7 +141,7 @@ func (b *box) publish(version string, k keys, edit func(*Manifest)) []byte {
 func (b *box) start(version string, slot Span) *Updater {
 	b.boots++
 	return &Updater{
-		Disk: b.card, Dir: b.dir, Version: strings.TrimPrefix(version, "v"), Release: version, Root: b.root, Running: slot,
+		Disk: b.card, Dir: b.dir, Version: strings.TrimPrefix(version, "v"), Release: version, Running: slot,
 		BootID:  strings.Repeat("b", b.boots),
 		Healthy: func(context.Context) error { return b.healthy },
 		Online:  func() bool { return b.online },
@@ -193,7 +167,7 @@ func (b *box) last() Last {
 
 func TestUpdateIsKept(t *testing.T) {
 	b := newBox(t)
-	raw := b.publish("v1.1.0", newKeys(t, 2, 1, time.Hour), nil)
+	raw := b.publish("v1.1.0", nil)
 	if err := b.install("v1.1.0"); err != nil {
 		t.Fatal(err)
 	}
@@ -217,7 +191,7 @@ func TestUpdateIsKept(t *testing.T) {
 	}
 
 	// the next update goes to the slot the first one left
-	b.publish("v1.2.0", newKeys(t, 2, 1, time.Hour), nil)
+	b.publish("v1.2.0", nil)
 	if err := b.start("v1.1.0", slotB).install(context.Background(), "v1.2.0", b.srv.URL+"/update.json"); err != nil {
 		t.Fatal(err)
 	}
@@ -247,7 +221,7 @@ func TestBadUpdateGoesBack(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			b := newBox(t)
-			b.publish("v1.1.0", newKeys(t, 2, 1, time.Hour), nil)
+			b.publish("v1.1.0", nil)
 			if err := b.install("v1.1.0"); err != nil {
 				t.Fatal(err)
 			}
@@ -269,7 +243,7 @@ func TestBadUpdateGoesBack(t *testing.T) {
 func TestPowerCutWhileWriting(t *testing.T) {
 	for cut := 0; cut < slotSize; cut += 4999 {
 		b := newBox(t)
-		b.publish("v1.1.0", newKeys(t, 2, 1, time.Hour), nil)
+		b.publish("v1.1.0", nil)
 		before := bytes.Clone(b.card.b[:slotA.Start+slotSize])
 		b.card.cutAfter = cut
 		if err := b.install("v1.1.0"); !errors.Is(err, errCut) {
@@ -288,7 +262,7 @@ func TestPowerCutWhileWriting(t *testing.T) {
 // The power goes right after the table was written, before the state says so.
 func TestPowerCutAfterCommit(t *testing.T) {
 	b := newBox(t)
-	b.publish("v1.1.0", newKeys(t, 2, 1, time.Hour), nil)
+	b.publish("v1.1.0", nil)
 	if err := b.install("v1.1.0"); err != nil {
 		t.Fatal(err)
 	}
@@ -305,31 +279,22 @@ func TestPowerCutAfterCommit(t *testing.T) {
 }
 
 func TestRefusedUpdates(t *testing.T) {
-	good := newKeys(t, 2, 1, time.Hour)
-	stranger := good
-	stranger.release = key(9)
-	otherRoot := newKeys(t, 2, 1, time.Hour)
-	otherRoot.cert, _ = SignCert(Cert{Key: key(2).Public().(ed25519.PublicKey), Epoch: 1, NotAfter: time.Now().Add(time.Hour)}, key(7))
 	for name, tc := range map[string]struct {
-		keys keys
 		edit func(*Manifest)
 		card func(*memCard)
 		want string
 	}{
-		"signed by another key":        {keys: stranger, want: "bad signature"},
-		"certified by another root":    {keys: otherRoot, want: "bad signature"},
-		"an expired certificate":       {keys: newKeys(t, 2, 1, -time.Hour), want: "expired"},
-		"for another board":            {keys: good, edit: func(m *Manifest) { m.Hardware = "rpi5" }, want: "not this board"},
-		"an older release in disguise": {keys: good, edit: func(m *Manifest) { m.Version = "v0.9.0" }, want: "not v1.1.0"},
-		"a damaged download":           {keys: good, edit: func(m *Manifest) { m.Image.Sha256 = strings.Repeat("0", 64) }, want: "damaged"},
-		"another image inside":         {keys: good, edit: func(m *Manifest) { m.Image.RawSha256 = strings.Repeat("0", 64) }, want: "not the manifest's"},
-		"too big for the slot":         {keys: good, edit: func(m *Manifest) { m.Image.RawSize = slotSize + 1 }, want: "does not fit"},
-		"a failing card":               {keys: good, card: func(c *memCard) { c.corrupt = true }, want: "did not keep"},
-		"a card with one slot":         {keys: good, card: func(c *memCard) { c.b[446+16+4] = 0x83 }, want: "one system slot"},
+		"for another board":          {edit: func(m *Manifest) { m.Hardware = "rpi5" }, want: "not this board"},
+		"another release's manifest": {edit: func(m *Manifest) { m.Version = "v0.9.0" }, want: "not v1.1.0"},
+		"a damaged download":         {edit: func(m *Manifest) { m.Image.Sha256 = strings.Repeat("0", 64) }, want: "damaged"},
+		"another image inside":       {edit: func(m *Manifest) { m.Image.RawSha256 = strings.Repeat("0", 64) }, want: "not the manifest's"},
+		"too big for the slot":       {edit: func(m *Manifest) { m.Image.RawSize = slotSize + 1 }, want: "does not fit"},
+		"a failing card":             {card: func(c *memCard) { c.corrupt = true }, want: "did not keep"},
+		"a card with one slot":       {card: func(c *memCard) { c.b[446+16+4] = 0x83 }, want: "one system slot"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			b := newBox(t)
-			b.publish("v1.1.0", tc.keys, tc.edit)
+			b.publish("v1.1.0", tc.edit)
 			boot := b.card.boot()
 			if tc.card != nil {
 				tc.card(b.card)
@@ -345,26 +310,9 @@ func TestRefusedUpdates(t *testing.T) {
 	}
 }
 
-// Once a release signed with the replacement key is kept, the leaked key signs nothing this device takes.
-func TestReplacedKey(t *testing.T) {
-	b := newBox(t)
-	b.publish("v1.1.0", newKeys(t, 3, 2, time.Hour), nil)
-	if err := b.install("v1.1.0"); err != nil {
-		t.Fatal(err)
-	}
-	if err := b.start("v1.1.0", slotB).Resume(context.Background()); err != nil {
-		t.Fatal(err)
-	}
-	b.publish("v1.2.0", newKeys(t, 2, 1, time.Hour), nil)
-	err := b.start("v1.1.0", slotB).install(context.Background(), "v1.2.0", b.srv.URL+"/update.json")
-	if err == nil || !strings.Contains(err.Error(), "was replaced") {
-		t.Fatalf("err = %v", err)
-	}
-}
-
 func TestDownloadResumes(t *testing.T) {
 	b := newBox(t)
-	b.publish("v1.1.0", newKeys(t, 2, 1, time.Hour), nil)
+	b.publish("v1.1.0", nil)
 	gz := b.files["update.img.gz"]
 	half := len(gz) / 2
 	_ = os.WriteFile(filepath.Join(b.dir, "image.gz"), gz[:half], 0644)

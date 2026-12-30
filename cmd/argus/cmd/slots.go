@@ -2,7 +2,6 @@ package cmd
 
 import (
 	"context"
-	"crypto/ed25519"
 	"errors"
 	"fmt"
 	"net/http"
@@ -18,10 +17,6 @@ import (
 
 // newSlotUpdater makes the updater of the LinuxKit image. An error says why this device cannot update in place.
 func newSlotUpdater(cfg *config.Config) (*slots.Updater, error) {
-	root, err := slots.RootKey()
-	if err != nil {
-		return nil, err
-	}
 	running, release, bootID, err := slots.ThisBoot()
 	if err != nil {
 		return nil, err
@@ -36,7 +31,6 @@ func newSlotUpdater(cfg *config.Config) (*slots.Updater, error) {
 		Disk:    disk,
 		Dir:     filepath.Join(imageDataDir, "update"),
 		Version: Version,
-		Root:    ed25519.PublicKey(root),
 		Running: running,
 		Release: release,
 		BootID:  bootID,

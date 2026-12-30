@@ -2,7 +2,6 @@ package slots
 
 import (
 	"context"
-	"crypto/ed25519"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -35,7 +34,6 @@ type Updater struct {
 	Disk    Disk
 	Dir     string // its state and the download, on ARGUSDATA
 	Version string // the running Argus
-	Root    ed25519.PublicKey
 	Running Span   // the slot this boot runs
 	Release string // argus.release on the kernel's command line: the slot whose kernel runs
 	BootID  string
@@ -70,7 +68,6 @@ type Last struct {
 }
 
 type state struct {
-	Epoch int64  `json:"epoch,omitempty"` // the highest release key epoch accepted
 	Trial *trial `json:"trial,omitempty"`
 	Last  *Last  `json:"last,omitempty"`
 	Stray int    `json:"stray,omitempty"` // reboots out of the try slot with no trial armed
@@ -79,8 +76,7 @@ type state struct {
 type trial struct {
 	Version string `json:"version"`
 	Slot    Span   `json:"slot"`
-	Online  bool   `json:"online"` // it reached the internet before: the update must too
-	Epoch   int64  `json:"epoch"`
+	Online  bool   `json:"online"`            // it reached the internet before: the update must too
 	BootID  string `json:"boot_id,omitempty"` // the trial boot
 	Boots   int    `json:"boots,omitempty"`
 	Failure string `json:"failure,omitempty"`
@@ -123,7 +119,7 @@ func (u *Updater) end(err error) {
 // ErrBusy is an install asked for while another one, or a trial, runs.
 var ErrBusy = errors.New("an update is already running")
 
-// Install downloads the release whose signed manifest is at manifestURL, writes it to the other slot and reboots into
+// Install downloads the release whose manifest is at manifestURL, writes it to the other slot and reboots into
 // it once. It returns when that has started; Status follows it. The image is next to the manifest.
 func (u *Updater) Install(ctx context.Context, version, manifestURL string) error {
 	if !u.begin() {
@@ -153,11 +149,10 @@ func (u *Updater) install(ctx context.Context, version, manifestURL string) erro
 	if err != nil {
 		return fmt.Errorf("download the manifest: %w", err)
 	}
-	m, epoch, err := Open(raw, u.Root, st.Epoch, time.Now())
+	m, err := parseManifest(raw)
 	if err != nil {
 		return err
 	}
-	// the caller chose version as newer than this one: an older release's manifest served in its place is refused
 	if !sameVersion(m.Version, version) {
 		return fmt.Errorf("the manifest is for %s, not %s", m.Version, version)
 	}
@@ -183,7 +178,7 @@ func (u *Updater) install(ctx context.Context, version, manifestURL string) erro
 	_ = os.Remove(file)
 
 	u.set(func(s *Status) { s.Phase, s.Done, s.Total = "restart", 0, 0 })
-	st.Trial = &trial{Version: m.Version, Slot: try, Online: u.Online(), Epoch: epoch}
+	st.Trial = &trial{Version: m.Version, Slot: try, Online: u.Online()}
 	if err := u.save(st); err != nil {
 		return err
 	}
@@ -306,7 +301,6 @@ func (u *Updater) waitHealthy(ctx context.Context, online bool) error {
 }
 
 func (u *Updater) keep(st state) error {
-	st.Epoch = max(st.Epoch, st.Trial.Epoch)
 	logger.L.WithField("version", st.Trial.Version).Info("update kept")
 	return u.finish(st, true, "")
 }

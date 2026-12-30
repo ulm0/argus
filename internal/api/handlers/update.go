@@ -54,7 +54,7 @@ func (h *UpdateHandler) Status(w http.ResponseWriter, r *http.Request) {
 	writeJSON(w, http.StatusOK, resp)
 }
 
-// Install starts installing the latest release on the image. The device restarts when it is written; Status follows it.
+// Install starts installing the latest release on the image, or the one named by ?tag= (a test image). The device restarts when it is written; Status follows it.
 func (h *UpdateHandler) Install(w http.ResponseWriter, r *http.Request) {
 	if h.slots == nil {
 		msg := "updates from the web UI are only available on the Argus card image"
@@ -64,7 +64,13 @@ func (h *UpdateHandler) Install(w http.ResponseWriter, r *http.Request) {
 		writeJSONError(w, http.StatusConflict, msg)
 		return
 	}
-	release, err := updater.CheckLatest(currentVersion())
+	var release *updater.Release
+	var err error
+	if tag := r.URL.Query().Get("tag"); tag != "" {
+		release, err = updater.ByTag(tag, currentVersion())
+	} else {
+		release, err = updater.CheckLatest(currentVersion())
+	}
 	if err != nil {
 		writeJSONError(w, http.StatusBadGateway, err.Error())
 		return
