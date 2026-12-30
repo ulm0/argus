@@ -27,16 +27,22 @@ type ModeInfo struct {
 
 type Service struct {
 	cfg *config.Config
-	mu  sync.RWMutex
 }
+
+// Shared by every Service (argus run and the API handlers each make one): there is one gadget and one set of mounts.
+var (
+	mu sync.RWMutex
+	// camView is the cam image's mtime when present mode's read-only view of it was mounted; nil outside present mode.
+	camView *time.Time
+)
 
 func NewService(cfg *config.Config) *Service {
 	return &Service{cfg: cfg}
 }
 
 func (s *Service) CurrentMode() ModeInfo {
-	s.mu.RLock()
-	defer s.mu.RUnlock()
+	mu.RLock()
+	defer mu.RUnlock()
 
 	token := s.readStateFile()
 	if token == "" {
@@ -62,9 +68,10 @@ func (s *Service) CurrentMode() ModeInfo {
 // unmounts all edit-mode partitions, assigns disk images to LUNs, binds the gadget to UDC,
 // and mounts local read-only views (TeslaUSB parity).
 func (s *Service) SwitchToPresent() error {
-	s.mu.Lock()
-	defer s.mu.Unlock()
+	mu.Lock()
+	defer mu.Unlock()
 
+	camView = nil
 	if err := s.prepareSystemForPresent(); err != nil {
 		return fmt.Errorf("prepare present: %w", err)
 	}
@@ -121,22 +128,64 @@ func (s *Service) SwitchToPresent() error {
 		return fmt.Errorf("write present state: %w", err)
 	}
 
-	if err := s.mountPresentReadOnlyLocal(mntMgr, loopMgr); err != nil {
+	mtime := s.camImageMtime()
+	if err := s.mountPresentReadOnlyLocal(mntMgr, loopMgr, s.enabledPartitionImagePairs()); err != nil {
 		logger.L.WithError(err).Warn("mount present read-only local views")
+		mtime = time.Time{} // RefreshCamView tries again
 	}
+	camView = &mtime
 
 	return nil
+}
+
+// RefreshCamView remounts present mode's read-only view of the cam image if the car wrote to it since it was mounted.
+// The filesystem driver does not expect another writer: it keeps the folder listings and the allocation bitmap it read
+// first, so new clips stay hidden, and dropping the caches turns clips that grew into I/O errors. Only a new mount on a
+// new loop device sees them. The old view is detached lazily: a clip that is being played keeps it until it is closed.
+func (s *Service) RefreshCamView() error {
+	mu.Lock()
+	defer mu.Unlock()
+
+	mtime := s.camImageMtime()
+	if camView == nil || mtime.Equal(*camView) {
+		return nil
+	}
+	mntMgr, loopMgr := mount.NewManager(), loop.NewManager()
+	roPath := s.cfg.MountPath("part1", true)
+	if mntMgr.IsMounted(roPath) {
+		if err := mntMgr.UnmountLazy(roPath); err != nil {
+			return fmt.Errorf("unmount %s: %w", roPath, err)
+		}
+	}
+	// a loop device still in use goes away when its last user closes it
+	_ = loopMgr.DetachAllForFile(s.cfg.ImgCamPath)
+
+	*camView = time.Time{}
+	if err := s.mountPresentReadOnlyLocal(mntMgr, loopMgr, s.enabledPartitionImagePairs()[:1]); err != nil { // part1
+		return err
+	}
+	*camView = mtime
+	return nil
+}
+
+func (s *Service) camImageMtime() time.Time {
+	fi, err := os.Stat(s.cfg.ImgCamPath)
+	if err != nil {
+		return time.Time{}
+	}
+	return fi.ModTime()
 }
 
 // SwitchToEdit puts the system into "edit" mode:
 // unbinds the gadget, clears LUN files, unmounts present-mode RO mounts, and mounts RW for Samba.
 func (s *Service) SwitchToEdit() error {
-	s.mu.Lock()
-	defer s.mu.Unlock()
+	mu.Lock()
+	defer mu.Unlock()
 
 	if err := s.waitQuickEditLocks(quickEditLockTimeout); err != nil {
 		return fmt.Errorf("prepare edit: %w", err)
 	}
+	camView = nil
 
 	gadgetMgr := gadget.NewManager()
 	loopMgr := loop.NewManager()
@@ -243,13 +292,13 @@ func targetUserUIDGID(cfg *config.Config) (uid, gid int, err error) {
 	return uid, gid, nil
 }
 
-func (s *Service) mountPresentReadOnlyLocal(mntMgr *mount.Manager, loopMgr *loop.Manager) error {
+func (s *Service) mountPresentReadOnlyLocal(mntMgr *mount.Manager, loopMgr *loop.Manager, pairs []struct{ part, imgPath string }) error {
 	uid, gid, err := targetUserUIDGID(s.cfg)
 	if err != nil {
 		logger.L.WithError(err).Warn("target user UID/GID; using 0 for RO mounts")
 	}
 
-	for _, pi := range s.enabledPartitionImagePairs() {
+	for _, pi := range pairs {
 		roPath := s.cfg.MountPath(pi.part, true)
 		if mntMgr.IsMounted(roPath) {
 			continue

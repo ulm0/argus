@@ -136,6 +136,21 @@ func NewRunCmd(webContent *embed.FS) *cobra.Command {
 				}
 			}()
 
+			go func() {
+				t := time.NewTicker(30 * time.Second)
+				defer t.Stop()
+				for {
+					select {
+					case <-runCtx.Done():
+						return
+					case <-t.C:
+						if err := modeSvc.RefreshCamView(); err != nil {
+							logger.L.WithError(err).Warn("refresh the read-only TeslaCam view")
+						}
+					}
+				}
+			}()
+
 			archiveSvc := archive.NewService(cfg)
 			archiveSvc.Start(runCtx)
 
