@@ -8,7 +8,9 @@ until wget -q -O /dev/null http://127.0.0.1/api/auth/status; do
 	i=$((i + 1)) && [ $i -lt 120 ] || { fail "argus serves no HTTP on :80"; break; }
 	sleep 5
 done
-grep -q ' /var/argus ext4 ' /proc/mounts || fail "ARGUSDATA not at /var/argus"
+[ -e /sys/block/dm-0/slaves/mmcblk0p2 ] || fail "the root is not slot p2's"
+grep -q ' argus.release=' /proc/cmdline || fail "no argus.release on the command line"
+grep -q '^/dev/mmcblk0p4 /var/argus ext4 ' /proc/mounts || fail "ARGUSDATA not at /var/argus"
 grep -q ' /var/argus-boot vfat ' /proc/mounts || fail "ARGUSBOOT not at /var/argus-boot"
 [ "$(cat /proc/sys/kernel/hostname)" = argus-test ] || fail "hostname is $(cat /proc/sys/kernel/hostname), not user-data's"
 grep -q qemu /var/argus/ssh/authorized_keys || fail "user-data's SSH key not imported"

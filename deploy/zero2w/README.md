@@ -92,9 +92,14 @@ What differs from Argus on Raspberry Pi OS:
 
 | Partition | What | Mounted at |
 |---|---|---|
-| p1 `ARGUSBOOT` | FAT32, 256 MiB: the Pi firmware, `kernel8.img`, the device tree, `config.txt`, `cmdline.txt`, `fw.cpio.gz`, Imager's files | `/var/argus-boot`, read-only |
-| p2 | the squashfs root, `root=/dev/mmcblk0p2` | `/` |
-| p3 `ARGUSDATA` | ext4, grown to the end of the card on the first boot | `/var/argus` |
+| p1 `ARGUSBOOT` | FAT32, 64 MiB: `bootcode.bin`, `autoboot.txt` (always boot p2), an empty `start.elf` and `config.txt`, Imager's files | `/var/argus-boot`, read-only |
+| p2 | the slot every boot runs, 384 MiB: a 64 MiB FAT32 with the Pi firmware, `kernel8.img`, the device tree, `config.txt`, the command lines and `fw.cpio.gz`, then the squashfs root | `/` (the root) |
+| p3 | the other slot, the same size: an update is written here and tried once | |
+| p4 `ARGUSDATA` | ext4, grown to the end of the card on the first boot | `/var/argus` |
+
+The root is inside its slot, so a kernel always runs with its own root: the slot's `config.txt` picks `cmdline-p2.txt` or
+`cmdline-p3.txt` by the partition that was booted, and that line maps the root with the kernel's dm-init. The updater that
+uses the second slot is not built yet.
 
 `/var/argus` holds everything that survives a reboot: `config.yaml`, the drive images, `samba/`, `bluetooth/`,
 `wpa/wpa_supplicant.conf`, `ssh/` (the authorized keys and the host key), `hostname` and a 1 GiB `swapfile`.

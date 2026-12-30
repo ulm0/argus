@@ -42,21 +42,33 @@ cp os/dhcpcd.conf os/qemu-check.sh $O/
 rm -f $O/zero2w-kernel $O/zero2w-squashfs.img
 (cd $O && "../$LK" build --docker --arch arm64 -f kernel+squashfs --name zero2w zero2w.yml)
 
-step "boot partition"
-rm -rf "${O:?}/boot" && mkdir -p $O/boot
-gzip -dc $O/zero2w-kernel >$O/boot/kernel8.img
+step "boot partition and slot"
+# $O/boot: p1, what the firmware reads before it picks a slot. bootcode.bin follows autoboot.txt on this board only with a
+# start.elf next to it, and an empty one is enough (umbral saw it on a Zero 2 W)
+rm -rf "${O:?}/boot" "${O:?}/slot" && mkdir -p $O/boot $O/slot
+cp dl/rpifw/bootcode.bin dl/rpifw/LICENCE.broadcom os/autoboot.txt $O/boot/
+: >$O/boot/start.elf
+: >$O/boot/config.txt
+# $O/slot: a slot's boot files
+gzip -dc $O/zero2w-kernel >$O/slot/kernel8.img
 c=$(docker create --platform linux/arm64 "$KERNEL" x)
-docker cp "$c:/kernel.tar" - | tar -xO kernel.tar | tar -xO ./boot/dtb/broadcom/bcm2837-rpi-zero-2-w.dtb >$O/boot/bcm2837-rpi-zero-2-w.dtb
+docker cp "$c:/kernel.tar" - | tar -xO kernel.tar | tar -xO ./boot/dtb/broadcom/bcm2837-rpi-zero-2-w.dtb >$O/slot/bcm2837-rpi-zero-2-w.dtb
 docker rm "$c" >/dev/null
-cp dl/rpifw/* os/config.txt os/cmdline.txt $O/boot/
+cp dl/rpifw/* os/config.txt $O/slot/
+rm $O/slot/bootcode.bin
+# one command line per slot: dm-init maps the root, 320 MiB after the slot's 64 MiB of boot files (mkimg.sh's sizes, in
+# sectors). argus.release is what this slot is: an update is kept only if the root that runs says the same
+for n in 2 3; do
+	echo "$(cat os/cmdline.txt) dm-mod.waitfor=/dev/mmcblk0p$n dm-mod.create=\"argusroot,,,ro,0 655360 linear /dev/mmcblk0p$n 131072\" root=/dev/dm-0 rootfstype=squashfs ro rootwait argus.release=$VERSION" >$O/slot/cmdline-p$n.txt
+done
 # fw.cpio.gz: the Wi-Fi/Bluetooth firmware and regulatory.db as an initramfs with no /init (config.txt says why)
 c=$(docker create --platform linux/arm64 "argus-zero2w/fw:$VERSION" x)
 docker cp "$c:/lib" - | docker run --rm -i "$ALPINE" sh -c 'apk add -q cpio >/dev/null && mkdir /r && tar -xC /r &&
-	cd /r && find . -mindepth 1 | sort | cpio -o -H newc -R 0:0 --reproducible --quiet | gzip -9n' >$O/boot/fw.cpio.gz
+	cd /r && find . -mindepth 1 | sort | cpio -o -H newc -R 0:0 --reproducible --quiet | gzip -9n' >$O/slot/fw.cpio.gz
 docker rm "$c" >/dev/null
 
 step "card image"
 # the container writes as root: the card image goes back to this user
 docker run --rm -e OWNER="$(id -u):$(id -g)" -v "$PWD/scripts:/s:ro" -v "$PWD/$O:/o" "$ALPINE" \
-	sh -c 'sh /s/mkimg.sh /o/boot /o/zero2w-squashfs.img /o/argus-zero2w.img && chown "$OWNER" /o/argus-zero2w.img'
+	sh -c 'sh /s/mkimg.sh /o/boot /o/slot /o/zero2w-squashfs.img /o/argus-zero2w.img && chown "$OWNER" /o/argus-zero2w.img /o/slot.img'
 (cd $O && sha256sum argus-zero2w.img >argus-zero2w.img.sha256 && cat argus-zero2w.img.sha256)
