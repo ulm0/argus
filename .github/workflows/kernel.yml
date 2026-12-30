@@ -50,7 +50,7 @@ jobs:
         run: |
           version=$(cat VERSION.stable)
           # deploy/zero2w/build.sh computes the same hash
-          hash=$(cat build.sh config/*.config | sha256sum | cut -c1-12)
+          hash=$(cat build.sh config/*.config patches/*.patch | sha256sum | cut -c1-12)
           echo "image=$IMAGE:$version-zero2w-$hash" >>"$GITHUB_OUTPUT"
       - id: cached
         run: docker manifest inspect "${{ steps.key.outputs.image }}" >/dev/null 2>&1 && echo hit=true >>"$GITHUB_OUTPUT" || true
@@ -58,7 +58,8 @@ jobs:
         run: |
           make zero2w
           c=$(docker create "$IMAGE:$(cat VERSION.stable)-zero2w" x)
-          docker cp "$c:/kernel.tar" kernel.tar && docker rm "$c" >/dev/null
+          docker cp "$c:/kernel.tar" kernel.tar && docker cp "$c:/kernel" kernel.gz && docker rm "$c" >/dev/null
+          gzip -dc kernel.gz | grep -aq 'restarting into partition' || { echo "::error::the reboot-partition patch is not in the kernel"; exit 1; }
           tar tf kernel.tar | grep -q 'broadcom/bcm2837-rpi-zero-2-w.dtb$' || { echo "::error::no Zero 2 W device tree in kernel.tar"; exit 1; }
           # only main publishes: a pull request's kernel never reaches an image
           [ "$GITHUB_REF" = refs/heads/main ] || exit 0

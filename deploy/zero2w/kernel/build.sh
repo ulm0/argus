@@ -50,6 +50,9 @@ if [ ! -d "$K/$SERIES" ]; then
 	cp -R "$K/$BASE" "$K/$SERIES"
 	rm -rf "$K/$SERIES/patches" # patches are series-specific
 fi
+# this directory's own patches: LinuxKit's Dockerfile applies the series' patches/ in name order
+mkdir -p "$K/$SERIES/patches"
+cp "$DIR"/patches/*.patch "$K/$SERIES/patches/"
 sed -i.bak -e "s/^KERNEL_VERSION=.*/KERNEL_VERSION=$KERNEL_VERSION/" -e "s/^KERNEL_SERIES=.*/KERNEL_SERIES=$SERIES/" "$K/$SERIES/build-args"
 rm -f "$K/$SERIES/build-args.bak"
 

@@ -6,7 +6,7 @@
 set -eu
 cd "$(dirname "$0")"
 # the kernel kernel.yml publishes from this commit's kernel/ (the same tag: its version and a hash of its recipe)
-KERNEL=${KERNEL:-ghcr.io/ulm0/argus/kernel:$(cat kernel/VERSION.stable)-zero2w-$(cat kernel/build.sh kernel/config/*.config | sha256sum | cut -c1-12)}
+KERNEL=${KERNEL:-ghcr.io/ulm0/argus/kernel:$(cat kernel/VERSION.stable)-zero2w-$(cat kernel/build.sh kernel/config/*.config kernel/patches/*.patch | sha256sum | cut -c1-12)}
 ALPINE=${ALPINE:-alpine:3.24.4@sha256:f59abe656b692d901e184be3445e084786602108599d2a51d229c0f5a48c71bf}
 VERSION=${VERSION:-$(git describe --tags --always --dirty 2>/dev/null || echo dev)}
 # linuxkit at the kernel's ref (kernel/Makefile builds it the same way)
