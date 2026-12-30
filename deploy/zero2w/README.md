@@ -97,7 +97,7 @@ What differs from Argus on Raspberry Pi OS:
 | p3 `ARGUSDATA` | ext4, grown to the end of the card on the first boot | `/var/argus` |
 
 `/var/argus` holds everything that survives a reboot: `config.yaml`, the drive images, `samba/`, `bluetooth/`,
-`wpa/wpa_supplicant.conf`, `ssh/` (the authorized keys and the host key), `hostname` and a 1 GiB `swapfile`.
+`wpa/wpa_supplicant.conf`, `ssh/` (the authorized keys and the host key), `hostname`, `clock` (the last known time, for a boot with no network) and a 1 GiB `swapfile`.
 `fw.cpio.gz` is an initramfs with only the Wi-Fi and Bluetooth firmware: the drivers built into the kernel load it
 before the root is mounted.
 
