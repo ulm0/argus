@@ -22,7 +22,7 @@ const maxConcurrentEvents = 3
 type SentryWatcher struct {
 	cfg        *config.Config
 	callback   func(SentryEvent)
-	seenSentry map[string]bool
+	seenSentry map[string]bool // nil until SentryClips is first read
 	seenSaved  map[string]bool
 	stopCh     chan struct{}
 	stopOnce   sync.Once
@@ -31,19 +31,15 @@ type SentryWatcher struct {
 
 func NewSentryWatcher(cfg *config.Config, callback func(SentryEvent)) *SentryWatcher {
 	return &SentryWatcher{
-		cfg:        cfg,
-		callback:   callback,
-		seenSentry: make(map[string]bool),
-		seenSaved:  make(map[string]bool),
-		stopCh:     make(chan struct{}),
-		sem:        make(chan struct{}, maxConcurrentEvents),
+		cfg:      cfg,
+		callback: callback,
+		stopCh:   make(chan struct{}),
+		sem:      make(chan struct{}, maxConcurrentEvents),
 	}
 }
 
 // Start begins polling for new Sentry and Saved Clip events.
 func (w *SentryWatcher) Start(ctx context.Context) {
-	w.seedExistingEvents()
-
 	ticker := time.NewTicker(10 * time.Second)
 	defer ticker.Stop()
 
@@ -54,8 +50,8 @@ func (w *SentryWatcher) Start(ctx context.Context) {
 		case <-w.stopCh:
 			return
 		case <-ticker.C:
-			w.checkDir(ctx, w.sentryPath(), w.seenSentry, "sentry")
-			w.checkDir(ctx, w.savedPath(), w.seenSaved, "saved")
+			w.seenSentry = w.checkDir(ctx, w.sentryPath(), w.seenSentry, "sentry")
+			w.seenSaved = w.checkDir(ctx, w.savedPath(), w.seenSaved, "saved")
 		}
 	}
 }
@@ -79,39 +75,21 @@ func (w *SentryWatcher) clipPath(folder string) string {
 func (w *SentryWatcher) sentryPath() string { return w.clipPath("SentryClips") }
 func (w *SentryWatcher) savedPath() string  { return w.clipPath("SavedClips") }
 
-func (w *SentryWatcher) seedExistingEvents() {
-	for _, dir := range []struct {
-		path  string
-		seen  map[string]bool
-		label string
-	}{
-		{w.sentryPath(), w.seenSentry, "sentry"},
-		{w.savedPath(), w.seenSaved, "saved"},
-	} {
-		if dir.path == "" {
-			continue
-		}
-		entries, err := os.ReadDir(dir.path)
-		if err != nil {
-			continue
-		}
-		for _, e := range entries {
-			if e.IsDir() {
-				dir.seen[e.Name()] = true
-			}
-		}
-		logger.L.WithField("count", len(dir.seen)).WithField("type", dir.label).Debug("Telegram watcher: seeded existing events")
-	}
-}
-
-func (w *SentryWatcher) checkDir(ctx context.Context, dir string, seen map[string]bool, eventType string) {
+// checkDir calls back for each event in dir that is not in seen, and returns the updated seen. The first time dir can be
+// read (seen is nil) its events are old: they are only recorded. That is not at start: the drive is mounted later in
+// the boot, and recording none then would alert for every old event on each boot.
+func (w *SentryWatcher) checkDir(ctx context.Context, dir string, seen map[string]bool, eventType string) map[string]bool {
 	if dir == "" {
-		return
+		return seen
 	}
 
 	entries, err := os.ReadDir(dir)
 	if err != nil {
-		return
+		return seen
+	}
+	first := seen == nil
+	if first {
+		seen = make(map[string]bool)
 	}
 
 	for _, e := range entries {
@@ -125,6 +103,9 @@ func (w *SentryWatcher) checkDir(ctx context.Context, dir string, seen map[strin
 		}
 
 		seen[name] = true
+		if first {
+			continue
+		}
 
 		// Process each new event concurrently but bounded by the semaphore so we
 		// never flood the single-core Pi Zero with unbounded goroutines.
@@ -181,6 +162,7 @@ func (w *SentryWatcher) checkDir(ctx context.Context, dir string, seen map[strin
 			}
 		}(name)
 	}
+	return seen
 }
 
 func (w *SentryWatcher) findVideos(eventDir string) []string {
