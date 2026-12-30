@@ -59,6 +59,13 @@ func (m *Manager) Unmount(target string, maxRetries int) error {
 	return m.unmountImpl(target, true)
 }
 
+// UnmountLazy detaches target now; the filesystem goes away when its last user closes it.
+func (m *Manager) UnmountLazy(target string) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	return m.unmountImpl(target, true)
+}
+
 // unmountRetry attempts a non-lazy unmount up to maxRetries times, killing
 // foreign mount holders between attempts. It returns the last error if every
 // attempt fails and does NOT fall back to a lazy detach. Caller must hold m.mu.
