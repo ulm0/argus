@@ -5,7 +5,7 @@
 #   p2 slot               384 MiB at  68 MiB  the slot image: a 64 MiB FAT32 "ARGUSSLOT" with SLOTDIR's files (firmware,
 #                                             config.txt, command lines, kernel8.img, the dtb, fw.cpio.gz), then
 #                                             ROOT.squashfs, which the command line maps with dm-init. Every boot runs p2
-#   p3 slot               384 MiB at 452 MiB  the same image: the slot an update is written to, booted once by `reboot 3`
+#   p3 slot               384 MiB at 452 MiB  empty: the slot an update is written to, booted once by `reboot 3`
 #   p4 ext4 "ARGUSDATA"   256 MiB at 836 MiB  empty; the first boot grows it to the end of the card (argus data)
 # Also writes slot.img next to OUT.img: a slot exactly as an update writes it.
 # Every partition starts on a 4 MiB boundary (the card's erase blocks). Runs in Alpine (build.sh). The layout is
@@ -41,12 +41,12 @@ mcopy -i "$T/fat.img" -m "$S"/* ::/
 truncate -s $((SLOT_MB * MiB)) "$SLOT"
 dd if="$T/fat.img" of="$SLOT" bs=1M conv=notrunc status=none
 dd if="$ROOT" of="$SLOT" bs=1M seek=$FAT_MB conv=notrunc status=none
-for at in $A0 $B0; do dd if="$SLOT" of="$OUT" bs=1M seek=$at conv=notrunc status=none; done
+dd if="$SLOT" of="$OUT" bs=1M seek=$A0 conv=notrunc status=none
 
 truncate -s $((DATA_MB * MiB)) "$T/data.img"
 # -e remount-ro: an ext4 error makes it read-only instead of writing over damage
 E2FSPROGS_FAKE_TIME=${SOURCE_DATE_EPOCH:-0} mkfs.ext4 -q -e remount-ro -L ARGUSDATA -E root_owner=0:0 -m 1 "$T/data.img"
 dd if="$T/data.img" of="$OUT" bs=1M seek=$D0 conv=notrunc status=none
 rm -rf "$T"
-echo "slots: p2 at $A0 MiB and p3 at $B0 MiB, squashfs $((rb / MiB)) MiB of $ROOT_MB MiB; data: p4 at $D0 MiB"
+echo "slots: p2 at $A0 MiB and p3 (empty) at $B0 MiB, squashfs $((rb / MiB)) MiB of $ROOT_MB MiB; data: p4 at $D0 MiB"
 sfdisk -l "$OUT"

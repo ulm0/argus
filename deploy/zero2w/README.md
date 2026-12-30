@@ -96,7 +96,7 @@ What differs from Argus on Raspberry Pi OS:
 |---|---|---|
 | p1 `ARGUSBOOT` | FAT32, 64 MiB: `bootcode.bin`, `autoboot.txt` (always boot p2), an empty `start.elf` and `config.txt`, Imager's files | `/var/argus-boot`, read-only |
 | p2 | the slot every boot runs, 384 MiB: a 64 MiB FAT32 with the Pi firmware, `kernel8.img`, the device tree, `config.txt`, the command lines and `fw.cpio.gz`, then the squashfs root | `/` (the root) |
-| p3 | the other slot, the same size: an update is written here and tried once | |
+| p3 | the other slot, the same size and empty at first: an update is written here and tried once | |
 | p4 `ARGUSDATA` | ext4, grown to the end of the card on the first boot | `/var/argus` |
 
 The root is inside its slot, so a kernel always runs with its own root: the slot's `config.txt` picks `cmdline-p2.txt` or
