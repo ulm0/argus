@@ -83,9 +83,11 @@ Change settings from the web UI, or edit `/var/argus/config.yaml` over SSH and r
 
 What differs from Argus on Raspberry Pi OS:
 
-- `argus setup`, `remove`, `upgrade`, `refresh-service` and the web UI's update button are not available.
-- Updating means writing a new release to the card, which erases `ARGUSDATA` (recordings, settings, keys). Copy what you
-  want to keep first. Updates in place come with two root slots (`docs/linuxkit-image.md`, phase 4).
+- `argus setup`, `remove`, `upgrade` and `refresh-service` are not available.
+- Updates install from the web UI (Settings, Updates), and only when you ask: the restart interrupts the recording. The new
+  version is written next to the running one and tried once; if it does not work, Argus goes back by itself. A card
+  flashed with v0.9.0 has room for one version only: flash it once more, which erases `ARGUSDATA` (recordings, settings,
+  keys), so copy what you want to keep first.
 - The root is read-only: everything that survives a reboot is on `ARGUSDATA` (below).
 
 ## The card
@@ -98,8 +100,8 @@ What differs from Argus on Raspberry Pi OS:
 | p4 `ARGUSDATA` | ext4, grown to the end of the card on the first boot | `/var/argus` |
 
 The root is inside its slot, so a kernel always runs with its own root: the slot's `config.txt` picks `cmdline-p2.txt` or
-`cmdline-p3.txt` by the partition that was booted, and that line maps the root with the kernel's dm-init. The updater that
-uses the second slot is not built yet.
+`cmdline-p3.txt` by the partition that was booted, and that line maps the root with the kernel's dm-init. `internal/slots`
+is the updater.
 
 `/var/argus` holds everything that survives a reboot: `config.yaml`, the drive images, `samba/`, `bluetooth/`,
 `wpa/wpa_supplicant.conf`, `ssh/` (the authorized keys and the host key), `hostname`, `clock` (the last known time, for a boot with no network) and a 1 GiB `swapfile`.

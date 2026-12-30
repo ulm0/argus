@@ -429,6 +429,17 @@ export interface UpdateStatus {
   latest?: string;
   update_available: boolean;
   published_at?: string;
+  /** Only on the Argus card image, which installs updates from here. */
+  image?: {
+    /** Why this card cannot install updates. */
+    unavailable?: string;
+    /** download, write, verify, restart or trial; absent when nothing runs. */
+    phase?: string;
+    done?: number;
+    total?: number;
+    error?: string;
+    last?: { version: string; ok: boolean; cause?: string; at: string };
+  };
 }
 
 // Camera types
