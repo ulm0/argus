@@ -11,6 +11,8 @@ The LinuxKit kernel for the Argus image on the Raspberry Pi Zero 2 W. It is buil
   files stay so the unflavored build still matches lk-kernel. A flavor is strict: `allnoconfig` runs with
   `KCONFIG_ALLCONFIG`, so an option it doesn't list stays off even inside a menu it opens (without that, `NET`
   brought `IPV6` in by its default). The flavor support is umbral's.
+- **Patches.** `patches/*.patch` are applied on top of the kernel. `0001` makes `reboot N` boot partition N once, which
+  A/B updates try a new slot with; mainline ignores the number.
 - **The image name.** `make` builds `ghcr.io/ulm0/argus/kernel:<version>-zero2w`.
 
 The flavor holds what LinuxKit needs (containerd and runc: cgroup v2, namespaces including the user namespace runc sets groups through, seccomp, overlay; squashfs root,
@@ -29,7 +31,7 @@ make    # ghcr.io/ulm0/argus/kernel:$(cat VERSION.stable)-zero2w; needs an arm64
 otherwise drop it silently. The resolved config is left in `config/config-zero2w-aarch64`.
 
 CI (`.github/workflows/kernel.yml`) builds when this directory changes. A pull request only checks; main publishes
-`ghcr.io/ulm0/argus/kernel:<version>-zero2w-<hash>`, where `<hash>` covers `build.sh` and `config/`.
+`ghcr.io/ulm0/argus/kernel:<version>-zero2w-<hash>`, where `<hash>` covers `build.sh`, `config/` and `patches/`.
 
 ## Updating from lk-kernel
 

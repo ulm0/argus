@@ -1,0 +1,64 @@
+watchdog: bcm2835: "reboot N" boots partition N once
+
+The Raspberry Pi kernel's restart handler reads a number from the restart argument (`reboot 3`,
+LINUX_REBOOT_CMD_RESTART2 with "3") and writes it into PM_RSTS, bits 0, 2, 4, 6, 8, 10, where the
+firmware (bootcode.bin, 2022-10-18 or later) reads the partition to boot on the next boot only;
+mainline writes only the halt value (63). This adds it. Every restart writes the field: a plain
+reboot or a panic (no argument) writes 0, the default (autoboot.txt's boot_partition).
+A/B updates boot a new slot once with it (docs/linuxkit-image.md, phase 4).
+Source: raspberrypi/linux rpi-6.12.y drivers/watchdog/bcm2835_wdt.c (__bcm2835_restart, bcm2835_restart).
+
+--- a/drivers/watchdog/bcm2835_wdt.c
++++ b/drivers/watchdog/bcm2835_wdt.c
+@@ -39,6 +39,7 @@
+  * Partition 63 is a special partition used by the firmware to indicate halt.
+  */
+ #define PM_RSTS_RASPBERRYPI_HALT	0x555
++#define PM_RSTS_PARTITION_CLR		0xfffffaaa
+ 
+ #define SECS_TO_WDOG_TICKS(x) ((x) << 16)
+ #define WDOG_TICKS_TO_SECS(x) ((x) >> 16)
+@@ -98,6 +99,24 @@
+ 	return WDOG_TICKS_TO_SECS(ret & PM_WDOG_TIME_SET);
+ }
+ 
++/*
++ * Set the partition the firmware boots next (0: the default, autoboot.txt's boot_partition), as the Raspberry Pi
++ * kernel does: each bit i of the partition number goes to bit 2i of RSTS. Every restart writes it, so a restart
++ * with no number (a plain reboot, a panic) clears a number left there by an earlier one.
++ */
++static void bcm2835_set_partition(struct bcm2835_wdt *wdt, u8 partition)
++{
++	u32 val, rsts = 0;
++	int i;
++
++	for (i = 0; i < 6; i++)
++		rsts |= (partition & BIT(i)) << i;
++	val = readl_relaxed(wdt->base + PM_RSTS);
++	val &= PM_RSTS_PARTITION_CLR;
++	val |= PM_PASSWORD | rsts;
++	writel_relaxed(val, wdt->base + PM_RSTS);
++}
++
+ static void __bcm2835_restart(struct bcm2835_wdt *wdt)
+ {
+ 	u32 val;
+@@ -117,6 +136,18 @@
+ 			   unsigned long action, void *data)
+ {
+ 	struct bcm2835_wdt *wdt = watchdog_get_drvdata(wdog);
++	unsigned long val;
++	u8 partition = 0;
++
++	/*
++	 * A/B updates: "reboot N" (LINUX_REBOOT_CMD_RESTART2 with "N", words after the
++	 * number ignored) boots partition N once. 63 is the firmware's halt: refused here, as in the Raspberry Pi kernel.
++	 */
++	if (data && sscanf(data, "%lu", &val) == 1 && val < 63)
++		partition = val;
++	bcm2835_set_partition(wdt, partition);
++	if (partition)
++		pr_emerg("bcm2835-wdt: restarting into partition %u (once)\n", partition);
+ 
+ 	__bcm2835_restart(wdt);
+ 
