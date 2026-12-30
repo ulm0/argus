@@ -268,8 +268,11 @@ func checkForUpdates(ctx context.Context, cfg *config.Config) {
 	var checked time.Time
 	for {
 		if cfg.CheckUpdateOnStartup() && (checked.IsZero() || time.Since(checked) > 24*time.Hour) && updater.IsOnline() {
-			checkForUpdate(cfg)
+			// a new release has no signed update for some minutes, while its image builds: ask again soon
 			checked = time.Now()
+			if !checkForUpdate(cfg) {
+				checked = checked.Add(-23 * time.Hour)
+			}
 		}
 		select {
 		case <-ctx.Done():
@@ -280,18 +283,18 @@ func checkForUpdates(ctx context.Context, cfg *config.Config) {
 }
 
 // checkForUpdate checks GitHub for a newer release, logs and optionally notifies via Telegram (once per release), then
-// auto-installs if opted in. The image never installs by itself: a restart interrupts the car's recording.
-func checkForUpdate(cfg *config.Config) {
+// auto-installs if opted in. It says whether it got an answer. The image never installs by itself: a restart interrupts the car's recording.
+func checkForUpdate(cfg *config.Config) (ok bool) {
 	release, err := updater.CheckLatest(Version)
 	if err != nil {
 		logger.L.WithError(err).Warn("update check failed")
-		return
+		return false
 	}
 	if release == nil {
-		return
+		return true
 	}
 	if p := updater.GetPendingRelease(); p != nil && p.Version == release.Version {
-		return
+		return true
 	}
 
 	how := "Run `sudo argus upgrade` to update."
@@ -315,6 +318,7 @@ func checkForUpdate(cfg *config.Config) {
 			logger.L.WithError(err).Error("auto-update failed")
 		}
 	}
+	return true
 }
 
 func applyStartupSysctl() {

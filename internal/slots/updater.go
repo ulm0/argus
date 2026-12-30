@@ -54,7 +54,7 @@ type Updater struct {
 
 // Status is what the web UI shows.
 type Status struct {
-	Phase string `json:"phase,omitempty"` // download, write, restart, trial; empty: nothing is running
+	Phase string `json:"phase,omitempty"` // download, write, verify, restart, trial; empty: nothing is running
 	Done  int64  `json:"done,omitempty"`
 	Total int64  `json:"total,omitempty"`
 	Error string `json:"error,omitempty"` // why the last install stopped
@@ -171,7 +171,13 @@ func (u *Updater) install(ctx context.Context, version, manifestURL string) erro
 	}
 	defer f.Close()
 	u.set(func(s *Status) { s.Phase, s.Done, s.Total = "write", 0, m.Image.RawSize })
-	if err := writeSlot(u.Disk, try, f, m.Image, func(n int64) { u.set(func(s *Status) { s.Done = n }) }); err != nil {
+	if err := writeSlot(u.Disk, try, f, m.Image, func(n int64) {
+		u.set(func(s *Status) {
+			if s.Done = n; n == m.Image.RawSize {
+				s.Phase = "verify" // the card catches up, then the slot is read back: minutes on a slow card
+			}
+		})
+	}); err != nil {
 		return err
 	}
 	_ = os.Remove(file)
