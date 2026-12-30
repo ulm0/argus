@@ -36,6 +36,7 @@ func main() {
 		cmd.NewVersionCmd(),
 		cmd.NewDataCmd(),
 		cmd.NewFirstbootCmd(),
+		cmd.NewSignCmd(),
 	)
 
 	if err := root.Execute(); err != nil {

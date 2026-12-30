@@ -1,7 +1,7 @@
 // Package slots updates the LinuxKit image in place (A/B). The card has two system slots, each with its own kernel and
 // root (deploy/zero2w/scripts/mkimg.sh). An update is written to the slot that is not running and booted once with
 // `reboot 3`; if it is healthy, its partition entry is swapped with the other's and every boot runs it. Until then any
-// reset (a hang, a panic, a power cut) boots the old slot. The design and much of the code are umbral's.
+// reset (a hang, a panic, a power cut) boots the old slot. The design is umbral's.
 package slots
 
 import (

@@ -112,6 +112,16 @@ jobs:
             -o deploy/zero2w/argus-arm64 ./cmd/argus
       - run: ARGUS_BIN=argus-arm64 VERSION="$TAG" ./build.sh
       - run: scripts/qemu-check.sh
+      # what a device already running the image downloads: one slot, and its signed manifest (docs/update-signing.md)
+      - name: Sign the update
+        env:
+          ARGUS_RELEASE_KEY: ${{ secrets.ARGUS_RELEASE_KEY }}
+        run: |
+          [ -n "$ARGUS_RELEASE_KEY" ] || { echo "::warning::no ARGUS_RELEASE_KEY: this release cannot be installed as an update"; exit 0; }
+          gzip -n -9 -c out/slot.img >out/argus-zero2w-update.img.gz
+          chmod +x argus-arm64
+          ./argus-arm64 sign release --cert release-cert.json --version "$TAG" --image out/argus-zero2w-update.img.gz --out out/argus-zero2w-update.json
+          ./argus-arm64 sign verify --image out/argus-zero2w-update.img.gz out/argus-zero2w-update.json
       - name: Attach
         run: |
           xz -T0 -9 -k out/argus-zero2w.img
@@ -119,6 +129,7 @@ jobs:
             "https://github.com/${{ github.repository }}/releases/download/$TAG/argus-zero2w.img.xz" "$TAG" >out/argus-imager.json
           (cd out && sha256sum argus-zero2w.img.xz >argus-zero2w.img.xz.sha256)
           files="out/argus-zero2w.img.xz out/argus-zero2w.img.xz.sha256 out/argus-imager.json"
+          [ ! -e out/argus-zero2w-update.json ] || files="$files out/argus-zero2w-update.img.gz out/argus-zero2w-update.json"
           if [ "${{ github.event_name }}" = push ]; then
             gh release upload "$TAG" $files --clobber
           else

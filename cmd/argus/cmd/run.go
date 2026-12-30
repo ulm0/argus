@@ -26,6 +26,7 @@ import (
 	"github.com/ulm0/argus/internal/services/mode"
 	"github.com/ulm0/argus/internal/services/telegram"
 	"github.com/ulm0/argus/internal/services/webhook"
+	"github.com/ulm0/argus/internal/slots"
 	"github.com/ulm0/argus/internal/system/ap"
 	"github.com/ulm0/argus/internal/system/clock"
 	"github.com/ulm0/argus/internal/system/network"
@@ -74,7 +75,6 @@ func NewRunCmd(webContent *embed.FS) *cobra.Command {
 			}
 
 			handlers.SetVersionProvider(func() string { return Version })
-			go checkForUpdate(cfg)
 
 			webFS, err := fs.Sub(*webContent, "web/out")
 			if err != nil {
@@ -156,7 +156,23 @@ func NewRunCmd(webContent *embed.FS) *cobra.Command {
 			archiveSvc := archive.NewService(cfg)
 			archiveSvc.Start(runCtx)
 
-			router := api.NewRouter(cfg, webFS, tgSvc, sentryEventsH, webhookSvc, apMgr, chSvc, archiveSvc)
+			var slotUpdater *slots.Updater
+			var noUpdates error
+			if platform.LinuxKit() {
+				if slotUpdater, noUpdates = newSlotUpdater(cfg); noUpdates != nil {
+					logger.L.WithError(noUpdates).Warn("updates in place are off")
+				} else {
+					go func() {
+						if err := slotUpdater.Resume(runCtx); err != nil && runCtx.Err() == nil {
+							logger.L.WithError(err).Error("the last update was not finished")
+						}
+					}()
+				}
+			}
+			go checkForUpdates(runCtx, cfg)
+
+			router := api.NewRouter(cfg, webFS, tgSvc, sentryEventsH, webhookSvc, apMgr, chSvc, archiveSvc,
+				handlers.NewUpdateHandler(slotUpdater, noUpdates))
 
 			addr := fmt.Sprintf(":%d", cfg.Network.WebPort)
 			server := &http.Server{
@@ -240,15 +256,32 @@ func resolveCfgPath(flagVal string, args []string) string {
 	return ""
 }
 
-// checkForUpdate runs at startup (non-blocking goroutine): checks GitHub for a newer release,
-// logs and optionally notifies via Telegram, then auto-installs if opted in.
+// checkForUpdates checks once at startup on Raspberry Pi OS. On the LinuxKit image Argus starts before the Wi-Fi is up
+// and stays up for days: there it waits for the network, and checks once a day.
+func checkForUpdates(ctx context.Context, cfg *config.Config) {
+	if !platform.LinuxKit() {
+		if cfg.CheckUpdateOnStartup() && updater.IsOnline() {
+			checkForUpdate(cfg)
+		}
+		return
+	}
+	var checked time.Time
+	for {
+		if cfg.CheckUpdateOnStartup() && (checked.IsZero() || time.Since(checked) > 24*time.Hour) && updater.IsOnline() {
+			checkForUpdate(cfg)
+			checked = time.Now()
+		}
+		select {
+		case <-ctx.Done():
+			return
+		case <-time.After(time.Minute):
+		}
+	}
+}
+
+// checkForUpdate checks GitHub for a newer release, logs and optionally notifies via Telegram (once per release), then
+// auto-installs if opted in. The image never installs by itself: a restart interrupts the car's recording.
 func checkForUpdate(cfg *config.Config) {
-	if !cfg.CheckUpdateOnStartup() {
-		return
-	}
-	if !updater.IsOnline() {
-		return
-	}
 	release, err := updater.CheckLatest(Version)
 	if err != nil {
 		logger.L.WithError(err).Warn("update check failed")
@@ -257,19 +290,26 @@ func checkForUpdate(cfg *config.Config) {
 	if release == nil {
 		return
 	}
+	if p := updater.GetPendingRelease(); p != nil && p.Version == release.Version {
+		return
+	}
 
-	logger.L.WithField("latest", release.Version).WithField("current", Version).Info("new Argus version available — run `sudo argus upgrade` to update")
+	how := "Run `sudo argus upgrade` to update."
+	if platform.LinuxKit() {
+		how = "Install it from Settings, Updates."
+	}
+	logger.L.WithField("latest", release.Version).WithField("current", Version).Info("new Argus version available. " + how)
 	updater.SetPendingRelease(release)
 
 	if cfg.Telegram.Enabled {
-		msg := fmt.Sprintf("New Argus version available: %s (current: %s). Run `sudo argus upgrade` to update.", release.Version, Version)
+		msg := fmt.Sprintf("New Argus version available: %s (current: %s). %s", release.Version, Version, how)
 		tg := telegram.NewService(cfg)
 		if err := tg.NotifyText(msg); err != nil {
 			logger.L.WithError(err).Warn("Telegram update notification failed")
 		}
 	}
 
-	if cfg.Update.AutoUpdate {
+	if cfg.Update.AutoUpdate && !platform.LinuxKit() {
 		logger.L.Info("auto-update enabled — installing")
 		if err := updater.Install(release); err != nil {
 			logger.L.WithError(err).Error("auto-update failed")

@@ -18,6 +18,7 @@ import (
 	"time"
 
 	"github.com/ulm0/argus/internal/platform"
+	"github.com/ulm0/argus/internal/slots"
 )
 
 const (
@@ -111,6 +112,9 @@ func CheckLatest(currentVersion string) (*Release, error) {
 	}
 
 	assetName := assetNameForArch(gr.TagName)
+	if platform.LinuxKit() {
+		assetName = slots.ManifestName // the image is updated as a whole (internal/slots)
+	}
 	downloadURL := ""
 	checksumURL := ""
 	for _, a := range gr.Assets {

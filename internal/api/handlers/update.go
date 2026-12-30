@@ -1,44 +1,88 @@
 package handlers
 
 import (
-	"encoding/json"
+	"context"
+	"errors"
 	"net/http"
 
-	"github.com/ulm0/argus/internal/config"
+	"github.com/ulm0/argus/internal/platform"
+	"github.com/ulm0/argus/internal/slots"
 	"github.com/ulm0/argus/internal/updater"
 )
 
 // UpdateHandler handles update-related API endpoints.
 type UpdateHandler struct {
-	cfg *config.Config
+	slots *slots.Updater // the LinuxKit image's; nil elsewhere, and when unavailable says why
+	// unavailable is why this image cannot update in place, or nil
+	unavailable error
 }
 
-func NewUpdateHandler(cfg *config.Config) *UpdateHandler {
-	return &UpdateHandler{cfg: cfg}
+// NewUpdateHandler takes the image's updater, or why there is none.
+func NewUpdateHandler(u *slots.Updater, unavailable error) *UpdateHandler {
+	return &UpdateHandler{slots: u, unavailable: unavailable}
 }
 
 type updateStatusResponse struct {
-	Current         string `json:"current"`
-	Latest          string `json:"latest,omitempty"`
-	UpdateAvailable bool   `json:"update_available"`
-	PublishedAt     string `json:"published_at,omitempty"`
+	Current         string       `json:"current"`
+	Latest          string       `json:"latest,omitempty"`
+	UpdateAvailable bool         `json:"update_available"`
+	PublishedAt     string       `json:"published_at,omitempty"`
+	Image           *imageUpdate `json:"image,omitempty"` // only on the LinuxKit image, which installs from the web UI
 }
 
-// Status returns the current and latest known version.
-// The latest version is only populated if the startup check has already run.
-func (h *UpdateHandler) Status(w http.ResponseWriter, r *http.Request) {
-	resp := updateStatusResponse{
-		Current: currentVersion(),
-	}
+type imageUpdate struct {
+	Unavailable string `json:"unavailable,omitempty"`
+	slots.Status
+}
 
+// Status returns the current and latest known version, and on the image how an install is going.
+func (h *UpdateHandler) Status(w http.ResponseWriter, r *http.Request) {
+	resp := updateStatusResponse{Current: currentVersion()}
 	if release := updater.GetPendingRelease(); release != nil {
 		resp.Latest = release.Version
 		resp.UpdateAvailable = true
 		resp.PublishedAt = release.PublishedAt.Format("2006-01-02")
 	}
+	if platform.LinuxKit() {
+		resp.Image = &imageUpdate{}
+		if h.slots != nil {
+			resp.Image.Status = h.slots.Status()
+		} else if h.unavailable != nil {
+			resp.Image.Unavailable = h.unavailable.Error()
+		}
+	}
+	writeJSON(w, http.StatusOK, resp)
+}
 
-	w.Header().Set("Content-Type", "application/json")
-	json.NewEncoder(w).Encode(resp)
+// Install starts installing the latest release on the image. The device restarts when it is written; Status follows it.
+func (h *UpdateHandler) Install(w http.ResponseWriter, r *http.Request) {
+	if h.slots == nil {
+		msg := "updates from the web UI are only available on the Argus card image"
+		if h.unavailable != nil {
+			msg = h.unavailable.Error()
+		}
+		writeJSONError(w, http.StatusConflict, msg)
+		return
+	}
+	release, err := updater.CheckLatest(currentVersion())
+	if err != nil {
+		writeJSONError(w, http.StatusBadGateway, err.Error())
+		return
+	}
+	if release == nil {
+		writeJSONError(w, http.StatusConflict, "Argus is already up to date")
+		return
+	}
+	// not the request's context: the install goes on after the answer
+	if err := h.slots.Install(context.WithoutCancel(r.Context()), release.Version, release.DownloadURL); err != nil {
+		code := http.StatusInternalServerError
+		if errors.Is(err, slots.ErrBusy) {
+			code = http.StatusConflict
+		}
+		writeJSONError(w, code, err.Error())
+		return
+	}
+	writeJSON(w, http.StatusAccepted, map[string]string{"status": "ok", "version": release.Version})
 }
 
 // currentVersion reads the version from the cmd package at runtime.
