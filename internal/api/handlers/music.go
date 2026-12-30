@@ -236,9 +236,5 @@ func (h *MusicHandler) editMusicMount() string {
 	if !h.cfg.DiskImages.MusicEnabled {
 		return ""
 	}
-	path := h.cfg.MountPath("part3", false)
-	if info, err := os.Stat(path); err == nil && info.IsDir() {
-		return path
-	}
-	return ""
+	return editMountPath(h.cfg, "part3")
 }

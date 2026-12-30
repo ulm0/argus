@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"syscall"
 	"testing"
 	"time"
 )
@@ -75,5 +76,21 @@ func TestManualDaemonStartStop(t *testing.T) {
 	}
 	if err := Service("start", "nope"); err == nil {
 		t.Error("an unknown daemon was accepted")
+	}
+}
+
+// smbd and nmbd signal their process group when they stop: it must not be Argus's.
+func TestDaemonHasItsOwnProcessGroup(t *testing.T) {
+	out := filepath.Join(t.TempDir(), "runs")
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	StartDaemons(ctx, []Daemon{{Name: "t-group", Args: []string{"sh", "-c", "echo x >>" + out + "; exec sleep 60"}}}, time.Hour)
+	waitFor(t, "started", func() bool { return runs(out) == 1 })
+
+	daemons["t-group"].mu.Lock()
+	pid := daemons["t-group"].cmd.Process.Pid
+	daemons["t-group"].mu.Unlock()
+	if pgid, err := syscall.Getpgid(pid); err != nil || pgid != pid {
+		t.Fatalf("process group = %d, %v, want its own (%d)", pgid, err, pid)
 	}
 }

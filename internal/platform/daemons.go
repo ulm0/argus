@@ -72,7 +72,8 @@ func (s *daemon) supervise(ctx context.Context, interval time.Duration) {
 		var done chan struct{}
 		if run {
 			cmd = exec.Command(s.Args[0], s.Args[1:]...)
-			cmd.SysProcAttr = &syscall.SysProcAttr{Pdeathsig: syscall.SIGKILL}
+			// its own process group: Samba signals its whole group when it stops, which would stop Argus too
+			cmd.SysProcAttr = &syscall.SysProcAttr{Pdeathsig: syscall.SIGKILL, Setpgid: true}
 			cmd.Stdout, cmd.Stderr = os.Stdout, os.Stderr
 			if err := cmd.Start(); err != nil {
 				log.WithError(err).Warn("daemon did not start")

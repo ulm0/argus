@@ -321,7 +321,12 @@ func (m *Manager) writeFile(name, value string) error {
 	return writeFilePath(filepath.Join(m.gadgetDir, name), value)
 }
 
+// writeFilePath writes a configfs attribute. An empty value is written as a newline, as `echo ""` does: configfs
+// fails a zero-length write with EFAULT and never runs the attribute's store, so UDC and lun.N/file would not clear.
 func writeFilePath(path, value string) error {
+	if value == "" {
+		value = "\n"
+	}
 	return os.WriteFile(path, []byte(value), 0644)
 }
 
