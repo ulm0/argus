@@ -77,6 +77,8 @@ services:
       - /sys:/sys
       - /var/argus:/var/argus
       - /var/argus-boot:/var/argus-boot:ro
+      # dhcpcd's name servers: without it Argus resolves no name
+      - /etc/resolv.conf:/etc/resolv.conf:ro
       - /var/argus/samba/etc:/etc/samba
       - /var/argus/samba/lib:/var/lib/samba
       - /var/argus/samba/cache:/var/cache/samba

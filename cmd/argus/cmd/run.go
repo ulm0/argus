@@ -27,6 +27,7 @@ import (
 	"github.com/ulm0/argus/internal/services/telegram"
 	"github.com/ulm0/argus/internal/services/webhook"
 	"github.com/ulm0/argus/internal/system/ap"
+	"github.com/ulm0/argus/internal/system/clock"
 	"github.com/ulm0/argus/internal/system/network"
 	"github.com/ulm0/argus/internal/system/watchdog"
 	"github.com/ulm0/argus/internal/system/wifi"
@@ -89,6 +90,7 @@ func NewRunCmd(webContent *embed.FS) *cobra.Command {
 			defer runCancel()
 
 			if platform.LinuxKit() {
+				clock.Start(runCtx, filepath.Join(imageDataDir, "clock"))
 				_ = os.MkdirAll("/run/dbus", 0755) // dbus-daemon's socket directory; it does not create it
 				platform.StartDaemons(runCtx, platform.Daemons, 5*time.Second)
 				if err := imageDriveImages(cfg); err != nil {
