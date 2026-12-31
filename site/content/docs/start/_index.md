@@ -1,11 +1,32 @@
 ---
 title: Get started
 weight: 10
+list: false
 aliases: ["/start/"]
 lead: "The two ways to install Argus, and what you need."
 ---
 
-Argus works the same on both systems. What differs is how you install it and how much of the Pi it takes over.
+## Don't know which one to choose?
+
+Argus itself is the same on both. What differs is how you install it and how much of the Pi it takes over.
+
+### Card image
+
+Choose it if you have a **Raspberry Pi Zero 2 W** that will only do this. You flash a card, put it in the Pi and open the web
+page. There is no terminal and no system to look after, and an update that does not work undoes itself.
+
+**[Install the card image](card-image.md)**
+
+### Raspberry Pi OS
+
+Choose it if your Pi **already runs Raspberry Pi OS**, if you use it for other things too, or if you want your clips
+[copied to a NAS](../guide/videos.md#archive). You need a terminal and a few commands, and you update the system yourself.
+
+**[Install on Raspberry Pi OS](raspberry-pi-os.md)**
+
+Still not sure, and you have a Zero 2 W? Take the card image.
+
+## Side by side
 
 | | Card image | Raspberry Pi OS |
 |---|---|---|
@@ -25,4 +46,6 @@ Argus works the same on both systems. What differs is how you install it and how
 - **A USB data cable.** A cable that only charges does not work.
 - **A computer** to write the card.
 
-Then: [card image](card-image.md) or [Raspberry Pi OS](raspberry-pi-os.md), and after that [in the car](in-the-car.md).
+## Next
+
+When Argus is installed, [put it in the car](in-the-car.md).

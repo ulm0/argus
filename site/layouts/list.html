@@ -1,0 +1,14 @@
+{{- /* The theme's list.html, and `list: false` in a page's front matter leaves out the list of its pages */ -}}
+{{ define "main" }}
+{{ partial "page-head.html" . }}
+{{ .Content }}
+{{- if and .Pages (ne .Params.list false) }}
+<h2 id="in-this-section">In this section</h2>
+<ul class="section-list">
+  {{- range .Pages }}
+  <li><a href="{{ .RelPermalink }}">{{ .LinkTitle }}</a>{{ with .Params.lead | default .Summary }} · {{ . | plainify | truncate 140 }}{{ end }}</li>
+  {{- end }}
+</ul>
+{{- end }}
+{{ if not .FirstSection.IsHome }}{{ partial "page-foot.html" . }}{{ end }}
+{{ end }}
