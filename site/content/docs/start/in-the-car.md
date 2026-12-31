@@ -1,6 +1,7 @@
 ---
 title: In the car
 weight: 30
+aliases: ["/start/in-the-car/"]
 lead: "Which ports to use, and the settings in the car."
 ---
 

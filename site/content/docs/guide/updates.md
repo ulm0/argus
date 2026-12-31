@@ -1,6 +1,7 @@
 ---
 title: Updates
 weight: 70
+aliases: ["/guide/updates/"]
 lead: "Install new versions yourself, or let Argus do it."
 ---
 

@@ -1,6 +1,7 @@
 ---
 title: Raspberry Pi OS
 weight: 20
+aliases: ["/start/raspberry-pi-os/"]
 lead: "Argus is one program. It installs what it needs and runs as a service."
 ---
 

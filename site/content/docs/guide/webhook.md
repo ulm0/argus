@@ -1,6 +1,7 @@
 ---
 title: Webhooks
 weight: 50
+aliases: ["/guide/webhook/"]
 lead: "Call your own web address at each event."
 ---
 

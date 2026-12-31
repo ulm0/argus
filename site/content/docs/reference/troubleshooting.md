@@ -1,6 +1,7 @@
 ---
 title: Troubleshooting
 weight: 30
+aliases: ["/reference/troubleshooting/"]
 lead: "The usual problems and how to solve them."
 ---
 

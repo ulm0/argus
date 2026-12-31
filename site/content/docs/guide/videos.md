@@ -1,6 +1,7 @@
 ---
 title: Videos
 weight: 20
+aliases: ["/guide/videos/"]
 lead: "Watch, share, keep and clean up your clips."
 ---
 

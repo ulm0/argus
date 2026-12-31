@@ -1,6 +1,7 @@
 ---
 title: Present and Edit mode
 weight: 10
+aliases: ["/guide/modes/"]
 lead: "Who has the drives: the car, or you."
 ---
 

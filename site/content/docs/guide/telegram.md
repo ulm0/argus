@@ -1,6 +1,7 @@
 ---
 title: Telegram alerts
 weight: 40
+aliases: ["/guide/telegram/"]
 lead: "Get a message for each Sentry event and saved clip, with the video of the moment from the camera that saw it."
 ---
 

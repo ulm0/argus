@@ -1,6 +1,7 @@
 ---
 title: Get started
 weight: 10
+aliases: ["/start/"]
 lead: "The two ways to install Argus, and what you need."
 ---
 

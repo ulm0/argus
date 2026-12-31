@@ -1,6 +1,7 @@
 ---
 title: Configuration
 weight: 10
+aliases: ["/reference/configuration/"]
 lead: "Every setting is in one file, `config.yaml`."
 ---
 
