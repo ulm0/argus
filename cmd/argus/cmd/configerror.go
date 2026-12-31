@@ -76,7 +76,7 @@ var (
 
 // safeError is the error without the file's own text: anyone on the network sees it, and the line may hold a password.
 func safeError(err error) string {
-	s := quoted.ReplaceAllString(strings.ReplaceAll(err.Error(), "yaml: ", ""), "this value")
+	s := quoted.ReplaceAllString(strings.TrimPrefix(strings.TrimPrefix(err.Error(), "config.yaml: "), "yaml: "), "this value")
 	s = strings.ReplaceAll(s, "unmarshal errors:\n  ", "")
 	return kind.ReplaceAllString(s, "this value is not a $1")
 }

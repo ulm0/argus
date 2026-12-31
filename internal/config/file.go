@@ -147,6 +147,9 @@ func applyChanges(file, before, now *yaml.Node) (changed bool) {
 		case cur == nil:
 			file.Content = append(file.Content, &yaml.Node{Kind: yaml.ScalarNode, Tag: "!!str", Value: key.Value}, val)
 		case val.Kind == yaml.MappingNode && cur.Kind == yaml.MappingNode:
+			if len(cur.Content) == 0 {
+				cur.Style = 0 // the template's {}: what goes in is one setting per line
+			}
 			applyChanges(cur, old, val)
 		default:
 			head, line, foot := cur.HeadComment, cur.LineComment, cur.FootComment

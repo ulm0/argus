@@ -106,6 +106,16 @@ func TestSaveListsAndRemovedSettings(t *testing.T) {
 	}
 }
 
+func TestSaveIntoAnEmptyMapping(t *testing.T) {
+	c, file := loadText(t, annotated+"cleanup: {} # rules\n")
+	if err := c.SetCleanupPolicies(map[string]CleanupPolicy{"SavedClips": {KeepLast: 9}}); err != nil {
+		t.Fatal(err)
+	}
+	if got := file(); !strings.Contains(got, "\n  SavedClips:\n    enabled: false\n") {
+		t.Fatalf("got:\n%s", got)
+	}
+}
+
 // Settings that older versions kept in files of their own.
 func TestLoadMovesTheOldFiles(t *testing.T) {
 	dir := t.TempDir()

@@ -3,6 +3,13 @@
   "extends": [
     "config:recommended"
   ],
+  "packageRules": [
+    {
+      "description": "linuxkit since 04831a0 packages the kernel another way (GCC_IMAGE) and build.sh does not follow yet: every kernel build fails with it",
+      "matchDepNames": ["linuxkit"],
+      "enabled": false
+    }
+  ],
   "customManagers": [
     {
       "customType": "regex",
