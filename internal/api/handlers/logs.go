@@ -86,9 +86,17 @@ func (h *LogsHandler) Stream(w http.ResponseWriter, r *http.Request) {
 		parse  func([]byte) (logLine, bool)
 	)
 	if platform.LinuxKit() {
-		rc, err := memlogdStream(unit, lines, follow)
+		var rc io.ReadCloser
+		var err error
+		if unit == "kernel" {
+			rc, err = kmsgStream(lines, follow)
+			parse = kmsgParser(bootTime())
+		} else {
+			rc, err = memlogdStream(unit, lines, follow)
+			parse = memlogdParser(unit)
+		}
 		if err != nil {
-			writeJSONError(w, http.StatusInternalServerError, "failed to read memlogd: "+err.Error())
+			writeJSONError(w, http.StatusInternalServerError, "failed to read the log: "+err.Error())
 			return
 		}
 		defer rc.Close()
@@ -97,7 +105,7 @@ func (h *LogsHandler) Stream(w http.ResponseWriter, r *http.Request) {
 			<-r.Context().Done()
 			_ = rc.Close()
 		}()
-		stream, parse = rc, memlogdParser(unit)
+		stream = rc
 	} else {
 		name, args, p := journalSource(unit, lines, follow)
 		cmd := exec.CommandContext(r.Context(), name, args...)
@@ -286,19 +294,16 @@ func memlogdStream(unit string, lines int, follow bool) (io.ReadCloser, error) {
 	}{io.MultiReader(&backlog, live), live}, nil
 }
 
-// memlogdParser keeps the entries of one service. memlogd names a service's
-// log after the service; kernel messages come from the kmsg service.
+// memlogdParser keeps the entries of one service. memlogd names what it writes to stderr after the service, and what it
+// writes to stdout (all of Argus's own log) with .out after that.
 func memlogdParser(unit string) func([]byte) (logLine, bool) {
-	if unit == "kernel" {
-		unit = "kmsg"
-	}
 	return func(b []byte) (logLine, bool) {
 		var e struct {
 			Time   time.Time `json:"time"`
 			Source string    `json:"source"`
 			Msg    string    `json:"msg"`
 		}
-		if err := json.Unmarshal(b, &e); err != nil || e.Source != unit {
+		if err := json.Unmarshal(b, &e); err != nil || strings.TrimSuffix(e.Source, ".out") != unit {
 			return logLine{}, false
 		}
 		return logLine{
