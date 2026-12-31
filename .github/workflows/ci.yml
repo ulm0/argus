@@ -51,3 +51,45 @@ jobs:
           key: next-${{ hashFiles('web/pnpm-lock.yaml') }}-${{ hashFiles('web/src/**') }}
           restore-keys: next-${{ hashFiles('web/pnpm-lock.yaml') }}-
       - run: pnpm build
+
+  # The documentation site (site/): every pull request must build it, main publishes it
+  docs:
+    name: Docs build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      # Hugo gets the theme as a Go module (site/go.sum pins it)
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+          cache: false
+      - name: Install Hugo
+        env:
+          HUGO: 0.174.0
+          SHA256: c3367adda12042c316a01adcb5da05ad2bc1780bc8d0edb75ee825123e66146d
+        run: |
+          curl -fsSLo hugo.tar.gz "https://github.com/gohugoio/hugo/releases/download/v$HUGO/hugo_${HUGO}_linux-amd64.tar.gz"
+          echo "$SHA256  hugo.tar.gz" | sha256sum -c
+          sudo tar -xzf hugo.tar.gz -C /usr/local/bin hugo
+      # a warning is an error: a link between pages that goes nowhere is one
+      - run: hugo --panicOnWarning --minify
+        working-directory: site
+      - if: github.event_name == 'push'
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: site/public
+
+  docs-publish:
+    name: Docs publish
+    if: github.event_name == 'push'
+    needs: docs
+    runs-on: ubuntu-latest
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v5

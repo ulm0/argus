@@ -4,6 +4,8 @@
 
 Argus is an edge-optimized Tesla Dashcam and Sentry Mode manager implemented as a **single Go binary** with an embedded web UI. It is designed for unattended, in-car operation with low CPU and RAM footprint.
 
+**Documentation: [argus.ulm0.com](https://argus.ulm0.com/)** (how to install it, use it in the car, and every setting)
+
 <p align="center">
   <img src="docs/screenshots/home.png" width="22%" alt="Home: USB mode, connectivity and power">
   <img src="docs/screenshots/videos.png" width="22%" alt="Videos: Sentry and saved clips by day">
@@ -74,6 +76,7 @@ For the Raspberry Pi Zero 2 W there is also a ready-made card image, with Argus 
 cmd/argus/        Go entrypoint + CLI commands
 internal/         API, services, system integrations
 web/              Next.js frontend source
+site/             The documentation site (Hugo)
 config.yaml       The annotated config every new install starts from
 scripts/          install-argus.sh (one-command install from GitHub)
 Makefile          Build/test orchestration
@@ -373,7 +376,6 @@ The device lives in a car, so the console is designed to be driven from a phone:
 
 - Look for new versions at startup and at a chosen interval, stable or beta
 - Install when asked, or automatically inside a time window; a version that did not work is not tried again
-- Update channels: stable, beta, dev
 
 ### Real-time features
 

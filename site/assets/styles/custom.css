@@ -1,0 +1,37 @@
+/* Argus's colours (DESIGN.md) */
+:root {
+  --border-radius: 0.6rem;
+  --body-background: #f7f7fb;
+  --body-font-color: #171a2b;
+  --color-link: #2c3c8f;
+  --color-visited-link: #2c3c8f;
+  --gray-100: #eceef5;
+  --gray-200: #dfe1ea;
+  --gray-500: #55596e;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --body-background: #14161f;
+    --body-font-color: #eceef6;
+    --color-link: #aab6f5;
+    --color-visited-link: #aab6f5;
+    --gray-100: #262a3a;
+    --gray-200: #2e3244;
+    --gray-500: #a6aabd;
+  }
+}
+.book-brand img {
+  height: 1.6em;
+  width: 1.6em;
+}
+.markdown img {
+  border-radius: var(--border-radius);
+}
+.markdown .phones {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
+  gap: 1rem;
+}
+.markdown td:not(:first-child) code {
+  white-space: nowrap;
+}
