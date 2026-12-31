@@ -142,7 +142,8 @@ func TestSSHUser(t *testing.T) {
 func TestBootConfig(t *testing.T) {
 	boot, data := t.TempDir(), t.TempDir()
 	t.Setenv(config.DataDirEnv, data)
-	path, err := bootConfig(boot, data)
+	v := &bootVolume{dataDir: data, remount: func(bool) error { return nil }}
+	path, err := v.bootConfig(boot)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -160,11 +161,11 @@ func TestBootConfig(t *testing.T) {
 	if !strings.Contains(string(b), "passphrase: "+cfg.OfflineAP.Passphrase+" # At least 8") || !strings.Contains(string(b), "# Drive sizes") {
 		t.Fatalf("the file lost its comments:\n%s", b)
 	}
-	if err := backupConfig(path, data); err != nil {
+	if err := v.backupConfig(path); err != nil {
 		t.Fatal(err)
 	}
 	os.Remove(path) // the volume lost it
-	if _, err := bootConfig(boot, data); err != nil {
+	if _, err := v.bootConfig(boot); err != nil {
 		t.Fatal(err)
 	}
 	if b2, _ := os.ReadFile(path); string(b2) != string(b) {
@@ -176,7 +177,8 @@ func TestBootConfig(t *testing.T) {
 	t.Setenv(config.DataDirEnv, data)
 	os.WriteFile(filepath.Join(data, "config.yaml"), []byte("web:\n  auth_username: admin\n  auth_password: mine\n  secret_key: k\ntelegram:\n  enabled: true\noffline_ap:\n  ssid: Garage\n"), 0600)
 	for range 2 { // the second start must not move it again
-		if path, err = bootConfig(boot, data); err != nil {
+		v := &bootVolume{dataDir: data, remount: func(bool) error { return nil }}
+		if path, err = v.bootConfig(boot); err != nil {
 			t.Fatal(err)
 		}
 		c, err := config.Load(path)
@@ -222,3 +224,50 @@ func TestPlanDrives(t *testing.T) {
 		t.Errorf("music off: %+v, %v", p, err)
 	}
 }
+
+// A power cut can leave the file on the boot volume gone, damaged, old or new.
+func TestInterruptedSave(t *testing.T) {
+	const old, next = "log_level: info # old\n", "log_level: warn # new\n"
+	for name, tc := range map[string]struct {
+		left *string // on the boot volume after the cut
+		want string
+	}{
+		"the file is gone":            {nil, next},
+		"it is empty":                 {ptr(""), next},
+		"it is damaged":               {ptr("log_level: [\x00\x00"), next},
+		"the old one is there":        {ptr(old), next},
+		"the new one is there":        {ptr(next), next},
+		"it was edited on a computer": {ptr("log_level: error # mine\n"), "log_level: error # mine\n"},
+	} {
+		boot, data := t.TempDir(), t.TempDir()
+		path := filepath.Join(boot, "config.yaml")
+		os.WriteFile(path, []byte(old), 0600)
+		v := &bootVolume{dataDir: data, remount: func(writable bool) error {
+			if writable {
+				return os.ErrPermission // the power goes before anything is written
+			}
+			return nil
+		}}
+		if err := v.replace(path, []byte(next)); err == nil {
+			t.Fatal("the save did not stop")
+		}
+		os.Remove(path)
+		if tc.left != nil {
+			os.WriteFile(path, []byte(*tc.left), 0600)
+		}
+		v.remount = func(bool) error { return nil }
+		for range 2 {
+			if _, err := v.bootConfig(boot); err != nil {
+				t.Fatalf("%s: %v", name, err)
+			}
+		}
+		if b, _ := os.ReadFile(path); string(b) != tc.want {
+			t.Errorf("%s: %q, want %q", name, b, tc.want)
+		}
+		if exists(filepath.Join(data, configSaving)) {
+			t.Errorf("%s: the save is still open", name)
+		}
+	}
+}
+
+func ptr(s string) *string { return &s }

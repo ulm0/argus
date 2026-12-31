@@ -17,9 +17,9 @@ import (
 // Save therefore writes only what changed since the file was read. Comments, order and unknown keys stay, and an edit
 // made by hand while Argus runs is not undone by a save of something else.
 
-// Writable runs write with the config file's volume writable. The LinuxKit image keeps the file on the boot partition,
-// which is mounted read-only between saves (cmd/argus/cmd/bootvolume.go).
-var Writable = func(write func() error) error { return write() }
+// Replace writes the config file. The LinuxKit image has it on the boot partition, which is mounted read-only between saves
+// and is FAT: it brings its own (cmd/argus/cmd/bootvolume.go).
+var Replace = ReplaceFile
 
 // Save writes the settings changed since the last Load or Save to the config file.
 func (c *Config) Save() error {
@@ -58,42 +58,40 @@ func (c *Config) save() error {
 	if err := enc.Encode(&doc); err != nil {
 		return fmt.Errorf("marshal config: %w", err)
 	}
-	if err := WriteFile(c.ConfigFilePath, out.Bytes()); err != nil {
+	if err := Replace(c.ConfigFilePath, out.Bytes()); err != nil {
 		return err
 	}
 	c.saved = now
 	return nil
 }
 
-// WriteFile replaces the config file so that a power cut leaves the old one or the new one. It holds secrets: only its
-// owner may read it.
-func WriteFile(path string, data []byte) error {
-	return Writable(func() error {
-		tmp := path + ".tmp"
-		f, err := os.OpenFile(tmp, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0600)
-		if err != nil {
-			return fmt.Errorf("write config: %w", err)
+// ReplaceFile writes path so that a power cut leaves the old file or the new one, on a file system that can (not FAT). It
+// holds secrets: only its owner may read it.
+func ReplaceFile(path string, data []byte) error {
+	tmp := path + ".tmp"
+	f, err := os.OpenFile(tmp, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0600)
+	if err != nil {
+		return fmt.Errorf("write config: %w", err)
+	}
+	// Argus runs as root; whoever owns the file must still be able to edit it
+	if fi, err := os.Stat(path); err == nil {
+		if st, ok := fi.Sys().(*syscall.Stat_t); ok {
+			_ = f.Chown(int(st.Uid), int(st.Gid))
 		}
-		// Argus runs as root; whoever owns the file must still be able to edit it
-		if fi, err := os.Stat(path); err == nil {
-			if st, ok := fi.Sys().(*syscall.Stat_t); ok {
-				_ = f.Chown(int(st.Uid), int(st.Gid))
-			}
-		}
-		_, err = f.Write(data)
-		if err = errors.Join(err, f.Sync(), f.Close()); err == nil {
-			err = os.Rename(tmp, path)
-		}
-		if err != nil {
-			_ = os.Remove(tmp)
-			return fmt.Errorf("write config: %w", err)
-		}
-		if d, err := os.Open(filepath.Dir(path)); err == nil {
-			_ = d.Sync()
-			_ = d.Close()
-		}
-		return nil
-	})
+	}
+	_, err = f.Write(data)
+	if err = errors.Join(err, f.Sync(), f.Close()); err == nil {
+		err = os.Rename(tmp, path)
+	}
+	if err != nil {
+		_ = os.Remove(tmp)
+		return fmt.Errorf("write config: %w", err)
+	}
+	if d, err := os.Open(filepath.Dir(path)); err == nil {
+		_ = d.Sync()
+		_ = d.Close()
+	}
+	return nil
 }
 
 // Parse reads a config file without using it: no defaults, nothing written.
