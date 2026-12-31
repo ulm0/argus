@@ -1,23 +1,22 @@
 ---
 title: Command line
 weight: 20
+lead: "Manage Argus from a terminal, over SSH."
 ---
-
-# Command line
 
 ## Connect
 
-{{< tabs >}}
-{{% tab "Card image" %}}
+{{< tabs group="system" >}}
+{{< tab "Card image" >}}
 `ssh <user>@argus.local`, with the user and the password or key you gave Raspberry Pi Imager. The user has full rights, so
 no command needs `sudo`.
 
 **Locked out?** Put a file `authorized_keys` with your public key on the volume ARGUSBOOT, and restart the Pi.
-{{% /tab %}}
-{{% tab "Raspberry Pi OS" %}}
+{{< /tab >}}
+{{< tab "Raspberry Pi OS" >}}
 `ssh <user>@<hostname>.local`, as always. Put `sudo` before the commands: they need to read `config.yaml` and control the
 system.
-{{% /tab %}}
+{{< /tab >}}
 {{< /tabs >}}
 
 ## Every day

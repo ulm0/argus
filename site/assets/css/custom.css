@@ -1,0 +1,47 @@
+/* Argus's colours (DESIGN.md) */
+:root {
+  --accent: #2c3c8f;
+  --accent-strong: #1f2b6b;
+  --accent-soft: #eceef5;
+  --note: #2c3c8f;
+}
+:root[data-theme="dark"] {
+  --bg: #14161f;
+  --bg-soft: #1c1f2b;
+  --line: #2e3244;
+  --accent: #aab6f5;
+  --accent-strong: #c9d1fa;
+  --accent-soft: #262a3a;
+  --note: #aab6f5;
+}
+.content img {
+  border: 1px solid var(--line);
+  border-radius: 0.6rem;
+}
+/* two or more things side by side, one below the other on a phone */
+.side {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(var(--least, 17rem), 100%), 1fr));
+  gap: 1rem;
+  margin-block: 1.5rem;
+}
+.side > a {
+  padding: 1rem 1.2rem;
+  border: 1px solid var(--line);
+  border-radius: 0.6rem;
+  color: var(--text);
+  text-decoration: none;
+}
+.side > a:hover {
+  border-color: var(--accent);
+}
+.side > a strong {
+  display: block;
+  margin-bottom: 0.3rem;
+  color: var(--accent);
+  font-family: var(--mono);
+}
+/* a long address in the text breaks instead of widening the page */
+:not(pre, td) > code {
+  overflow-wrap: anywhere;
+}

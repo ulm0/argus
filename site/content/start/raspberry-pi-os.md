@@ -1,11 +1,8 @@
 ---
 title: Raspberry Pi OS
 weight: 20
+lead: "Argus is one program. It installs what it needs and runs as a service."
 ---
-
-# Raspberry Pi OS
-
-Argus is one program. It installs what it needs and runs as a service.
 
 ## 1. Prepare the Pi
 
@@ -20,14 +17,14 @@ curl -fsSL https://raw.githubusercontent.com/ulm0/argus/main/scripts/install-arg
 
 This downloads the latest version for your Pi, checks it and puts it at `/usr/local/bin/argus`.
 
-{{% details "Without the script" %}}
+{{< details summary="Without the script" >}}
 Take the `argus_*_linux_*` file for your Pi from the [latest release](https://github.com/ulm0/argus/releases/latest):
 `arm64` for a 64-bit system, `armv7` or `armv6` for a 32-bit one. Check it against `checksums.txt`, then:
 
 ```bash
 sudo install -m 0755 argus_*_linux_arm64 /usr/local/bin/argus
 ```
-{{% /details %}}
+{{< /details >}}
 
 ## 3. Change settings, if you want to
 

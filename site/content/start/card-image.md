@@ -1,14 +1,12 @@
 ---
 title: Card image
 weight: 10
+lead: "For the Raspberry Pi Zero 2 W. Argus is already inside: there is no operating system to install."
 ---
 
-# Card image
-
-For the Raspberry Pi Zero 2 W. Argus is already inside: there is no operating system to install.
-
-> [!WARNING]
-> Flashing erases the whole card.
+{{< callout "warning" >}}
+Flashing erases the whole card.
+{{< /callout >}}
 
 ## 1. Flash the card
 

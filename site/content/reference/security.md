@@ -1,9 +1,8 @@
 ---
 title: Security
 weight: 40
+lead: "What protects your clips, and what does not."
 ---
-
-# Security
 
 - **The first visit chooses the web password.** Open the page soon after you install Argus.
 - **Every Pi has its own passwords** for the access point and the network folders. None are shared between installations.

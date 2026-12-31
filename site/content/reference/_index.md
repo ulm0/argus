@@ -1,12 +1,5 @@
 ---
 title: Reference
 weight: 30
-bookCollapseSection: false
+lead: "Every setting and command, and what to do when something does not work."
 ---
-
-# Reference
-
-- [Configuration](configuration.md): every setting in `config.yaml`
-- [Command line](command-line.md): `argus` over SSH
-- [Troubleshooting](troubleshooting.md)
-- [Security](security.md)
