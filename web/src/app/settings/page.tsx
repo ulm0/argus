@@ -6,6 +6,7 @@ import * as api from "@/lib/api";
 import type { ArchiveStatus, ConfigResponse, APStatus, UpdateStatus, WifiStatus, WifiNetwork, SavedWifiNetwork, BluetoothStatus, BluetoothDevice, TelegramStatus, SambaStatus } from "@/lib/types";
 import { useToast } from "@/components/Toast";
 import { useConfirm } from "@/components/ConfirmDialog";
+import { ImageUpdate } from "@/components/ImageUpdate";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardAction, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -1534,13 +1535,17 @@ export default function SettingsPage() {
             )}
           </p>
         )}
+        {updateStatus && <ImageUpdate status={updateStatus} onStatus={setUpdateStatus} />}
         <div className="space-y-4">
-          <Label className="flex items-center gap-3 font-normal leading-normal">
-            <Switch checked={updateAuto} onCheckedChange={setUpdateAuto} />
-            <span className="text-[15px] text-foreground">
-              Auto-update on new release
-            </span>
-          </Label>
+          {/* the card image never installs by itself: the restart interrupts the car's recording */}
+          {!updateStatus?.image && (
+            <Label className="flex items-center gap-3 font-normal leading-normal">
+              <Switch checked={updateAuto} onCheckedChange={setUpdateAuto} />
+              <span className="text-[15px] text-foreground">
+                Auto-update on new release
+              </span>
+            </Label>
+          )}
           <Label className="flex items-center gap-3 font-normal leading-normal">
             <Switch checked={updateCheckOnStartup} onCheckedChange={setUpdateCheckOnStartup} />
             <span className="text-[15px] text-foreground">

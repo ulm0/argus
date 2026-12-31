@@ -1,4 +1,4 @@
-# Argus on the Raspberry Pi Zero 2 W: LinuxKit with a read-only squashfs root on p2. What survives a reboot is ARGUSDATA
+# Argus on the Raspberry Pi Zero 2 W: LinuxKit with a read-only squashfs root in each of two slots (p2, p3). What survives a reboot is ARGUSDATA
 # at /var/argus (argus data); ARGUSBOOT is at /var/argus-boot, read-only. build.sh fills in KERNEL_IMAGE and the
 # component images (argus-zero2w/<name>:<tag>). No getty; sshd is key-only (argus firstboot imports the key).
 kernel:

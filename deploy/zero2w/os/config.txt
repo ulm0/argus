@@ -13,3 +13,11 @@ gpu_mem=16
 disable_splash=1
 camera_auto_detect=0
 display_auto_detect=0
+# each slot's root is inside its own partition: the command line of the slot that was booted (build.sh writes both). p2
+# last, so a firmware that ignored the filters would never take p3's on a normal boot
+cmdline=cmdline-p2.txt
+[boot_partition=3]
+cmdline=cmdline-p3.txt
+[boot_partition=2]
+cmdline=cmdline-p2.txt
+[all]

@@ -42,7 +42,7 @@ Each phase is its own pull request.
 3. **Image, single slot** (`deploy/zero2w`, see its README).
    - `os/zero2w.yml`: LinuxKit's init, containerd and memlogd; the firmware as an init layer; onboot `argus data` (mounts the partitions, grows `ARGUSDATA`, swap) and `argus firstboot`; services dhcpcd, sshd and Argus (privileged, with hostapd, dnsmasq, iptables, Samba and ffmpeg).
    - Everything that can be is Go in Argus: no shell scripts in the image. LinuxKit starts services once and never restarts them, so dbus-daemon, bluetoothd, wpa_supplicant (which depend on dbus or on `wlan0`), smbd and nmbd (on and off by mode) are Argus's supervised children (`internal/platform`).
-   - Partitions: `ARGUSBOOT` (FAT, the firmware and kernel), the squashfs root, and `ARGUSDATA` (ext4, grown to the card on first boot). `ARGUSDATA` holds `config.yaml`, the disk images, Samba's and Bluetooth's state, the Wi-Fi config, the SSH keys and the swap file.
+   - Partitions (v0.9.0; phase 4 changes them): `ARGUSBOOT` (FAT, the firmware and kernel), the squashfs root, and `ARGUSDATA` (ext4, grown to the card on first boot). `ARGUSDATA` holds `config.yaml`, the disk images, Samba's and Bluetooth's state, the Wi-Fi config, the SSH keys and the swap file.
    - First boot (`argus firstboot`): a `config.yaml` with this device's own credentials, `smb.conf` and the Samba user, and Raspberry Pi Imager's customisation (`user-data`, `network-config` on `ARGUSBOOT`): SSH key, Wi-Fi, hostname. sshd runs only with a key, key-only.
    - `config.yaml`: a `config.yaml` on `ARGUSBOOT` is the base if there is one, with the sample credentials replaced.
    - Drive images: there is no `argus setup`, so `argus run` creates and seeds them (Go loop and mount, `mkfs` exec)
@@ -50,7 +50,9 @@ Each phase is its own pull request.
    - `scripts/qemu-check.sh` boots the image in QEMU's raspi3b; `release.yml` runs it, then attaches `argus-zero2w.img.xz` and `argus-imager.json`.
 4. **A/B updates.**
    - Two root slots, with a trial boot and automatic return, as umbral's `docs/updates.md` describes.
-   - Argus's update check downloads the release's slot image, verifies it and installs it into the other slot.
+   - Argus's update check downloads the slot image from the latest GitHub release, verifies it and installs it into the other slot.
+   - The kernel: `reboot 3` boots the other slot once, and dm-init maps a slot's root (`kernel/patches`, `CONFIG_DM_INIT`).
+   - The card: two slots, each with its root inside (`deploy/zero2w/README.md`, "The card"). A v0.9.0 card has one slot, so it needs one more flash.
 5. **Raspberry Pi 5.** A second kernel flavor (BCM2712), its firmware, and a power note.
 
 ## What Argus needs from the image (phase 3)

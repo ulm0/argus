@@ -742,6 +742,10 @@ export function getUpdateStatus(): Promise<UpdateStatus> {
   return request<UpdateStatus>("/api/update/status");
 }
 
+export function installUpdate(): Promise<StatusResponse> {
+  return post<StatusResponse>("/api/update/install");
+}
+
 // ──────────────────────────────────────────────
 // System power
 // ──────────────────────────────────────────────

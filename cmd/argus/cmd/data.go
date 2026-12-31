@@ -19,12 +19,12 @@ import (
 	"github.com/ulm0/argus/internal/platform"
 )
 
-// The card's partitions (deploy/zero2w/scripts/mkimg.sh); cmdline.txt names p2 as the root the same way.
+// The card's partitions (deploy/zero2w/scripts/mkimg.sh). p2 and p3 are the system slots, each with its root inside.
 const (
 	cardDisk     = "mmcblk0"
 	cardBootPart = "mmcblk0p1" // ARGUSBOOT, FAT
-	cardDataPart = "mmcblk0p3" // ARGUSDATA, ext4, the last partition
-	cardDataNum  = 3
+	cardDataPart = "mmcblk0p4" // ARGUSDATA, ext4, the last partition
+	cardDataNum  = 4
 	swapSize     = 1 << 30
 	// growing gains nothing below this (sectors): a card the image was written to as is
 	growMinSectors = 8192

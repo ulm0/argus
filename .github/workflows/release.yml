@@ -118,7 +118,10 @@ jobs:
           scripts/imager-json.sh out/argus-zero2w.img out/argus-zero2w.img.xz \
             "https://github.com/${{ github.repository }}/releases/download/$TAG/argus-zero2w.img.xz" "$TAG" >out/argus-imager.json
           (cd out && sha256sum argus-zero2w.img.xz >argus-zero2w.img.xz.sha256)
-          files="out/argus-zero2w.img.xz out/argus-zero2w.img.xz.sha256 out/argus-imager.json"
+          # what a device that already runs the image downloads: one slot, and its manifest
+          gzip -n -9 -c out/slot.img >out/argus-zero2w-update.img.gz
+          scripts/update-json.sh out/slot.img out/argus-zero2w-update.img.gz "$TAG" >out/argus-zero2w-update.json
+          files="out/argus-zero2w.img.xz out/argus-zero2w.img.xz.sha256 out/argus-imager.json out/argus-zero2w-update.img.gz out/argus-zero2w-update.json"
           if [ "${{ github.event_name }}" = push ]; then
             gh release upload "$TAG" $files --clobber
           else
