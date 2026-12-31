@@ -27,7 +27,7 @@ Not sure? [Compare them](docs/start/_index.md). If you have a Zero 2 W that will
 - **Folders on your computer:** open the drives [over the network](docs/guide/samba.md) and copy what you want.
 - **Room on the card:** old clips are [cleaned up](docs/guide/videos.md#cleanup) by your rules, and the ones you pin always stay.
 
-<div class="side" style="--least: 9rem">
+<div class="phones">
 
 ![Home](/screenshots/home.png)
 ![Videos](/screenshots/videos.png)

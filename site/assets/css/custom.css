@@ -21,7 +21,7 @@
 /* two or more things side by side, one below the other on a phone */
 .side {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(var(--least, 17rem), 100%), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(17rem, 100%), 1fr));
   gap: 1rem;
   margin-block: 1.5rem;
 }
@@ -44,4 +44,16 @@
 /* a long address in the text breaks instead of widening the page */
 :not(pre, td) > code {
   overflow-wrap: anywhere;
+}
+/* the phone screenshots: four in a row, two on a phone */
+.phones > p {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1rem;
+  max-width: 44rem;
+}
+@media (max-width: 40rem) {
+  .phones > p {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
