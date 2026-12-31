@@ -5,8 +5,8 @@ aliases: ["/guide/media/"]
 lead: "What the car plays and shows, on its own drives."
 ---
 
-These live on two more drives next to the dashcam's. A page appears in the menu only when its drive is on. Turn the drives
-on and set their sizes in **Settings, Storage, Drives**.
+These live on two more drives next to the dashcam's. A page appears in the menu only when its drive is on. See [Drives](drives.md)
+to turn them on and choose their sizes.
 
 {{< callout "warning" >}}
 Changing the drives erases **all** of them, recordings included. Argus always asks first.

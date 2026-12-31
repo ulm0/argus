@@ -39,7 +39,7 @@ there is a useful amount of room for recordings.
 You can skip this: every setting has a good default, and most can be changed later in the web page.
 
 Take the card out and put it back in. Open the volume **ARGUSBOOT** and edit `config.yaml` with a plain text editor. This
-is the easiest moment to choose the [sizes of the drives](../reference/configuration.md#drive-sizes), because changing them
+is the easiest moment to choose the [sizes of the drives](../guide/drives.md), because changing them
 later erases the recordings.
 
 ## 3. Start it

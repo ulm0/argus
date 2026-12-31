@@ -35,7 +35,7 @@ The file holds your passwords and your Telegram token. Do not share it as it is.
 | Kept free for Argus | `setup.reserve_size` | 5 GB |
 
 Before the first start you can set them freely. After it, a change does nothing until you confirm it in **Settings, Storage,
-Drives**, because it erases every drive.
+Drives**, because it erases every drive. See [Drives](../guide/drives.md).
 
 ## All settings
 

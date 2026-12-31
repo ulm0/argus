@@ -23,6 +23,8 @@ Not sure? [Compare them](docs/start/_index.md). If you have a Zero 2 W that will
 - **Alerts:** a [Telegram message](docs/guide/telegram.md) with the video, from the camera that saw it.
 - **Its own Wi-Fi in the car:** away from home you [join the Pi](docs/guide/network.md) and open the same page.
 - **More than the dashcam:** [lock chimes, light shows, wraps and music](docs/guide/media.md) for the car.
+- **Drives that fit your card:** Argus [sizes them by itself](docs/guide/drives.md), or you choose.
+- **Folders on your computer:** open the drives [over the network](docs/guide/samba.md) and copy what you want.
 - **Room on the card:** old clips are [cleaned up](docs/guide/videos.md#cleanup) by your rules, and the ones you pin always stay.
 
 <div class="side" style="--least: 9rem">
