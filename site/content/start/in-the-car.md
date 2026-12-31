@@ -1,9 +1,8 @@
 ---
 title: In the car
 weight: 30
+lead: "Which ports to use, and the settings in the car."
 ---
-
-# In the car
 
 1. **Save the password of the Pi's own Wi-Fi** on your phone. It is in the web page, in **Settings, Network, Access
    Point**: tap **Copy**. In the car there is no home Wi-Fi.

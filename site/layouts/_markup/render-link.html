@@ -1,0 +1,19 @@
+{{- /* A link between pages is a path to the .md file, so it works on GitHub too. One that goes nowhere fails the build:
+the theme's own template lets it through. */ -}}
+{{- $dest := .Destination -}}
+{{- $url := urls.Parse .Destination -}}
+{{- $external := $url.IsAbs -}}
+{{- if and (not $external) (strings.HasSuffix $url.Path ".md") -}}
+  {{- $path := path.Join "/" .PageInner.File.Dir (strings.TrimSuffix "_index.md" $url.Path | strings.TrimSuffix ".md") -}}
+  {{- with site.GetPage $path -}}
+    {{- $dest = .RelPermalink -}}
+    {{- with $url.Fragment }}{{ $dest = printf "%s#%s" $dest . }}{{ end -}}
+  {{- else -}}
+    {{- errorf "%s: no such page: %s" .PageInner.File.Path .Destination -}}
+  {{- end -}}
+{{- end -}}
+<a href="{{ $dest | safeURL }}"{{ with .Title }} title="{{ . }}"{{ end }}{{ if $external }} target="_blank" rel="noopener"{{ end }}>
+  {{- .Text | safeHTML -}}
+  {{- if $external }}<span class="visually-hidden"> (opens in a new tab)</span>{{ end -}}
+</a>
+{{- /**/ -}}

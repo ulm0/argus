@@ -1,9 +1,8 @@
 ---
 title: Videos
 weight: 20
+lead: "Watch, share, keep and clean up your clips."
 ---
-
-# Videos
 
 **Saved** are the clips you kept, **Sentry** the events while parked, and **Recent** the last drives.
 
@@ -26,9 +25,10 @@ deleted before you confirm, and you can let it run at every start.
 
 Argus can copy clips to a folder on your network when it comes home. Turn it on in **Settings, Storage, Clip Archive**.
 
-> [!IMPORTANT]
-> The folder must already be mounted in Linux, so this works on **Raspberry Pi OS** only. On the card image there is no
-> way to mount one yet.
+{{< callout "warning" >}}
+The folder must already be mounted in Linux, so this works on **Raspberry Pi OS** only. On the card image there is no
+way to mount one yet.
+{{< /callout >}}
 
 Mount your share first (for example in `/etc/fstab`), then set its path:
 

@@ -1,9 +1,8 @@
 ---
 title: Troubleshooting
 weight: 30
+lead: "The usual problems and how to solve them."
 ---
-
-# Troubleshooting
 
 Start with **Logs** in the web page, or `argus logs`. On the card image the logs are in memory: tap **Download** before the
 Pi loses power.

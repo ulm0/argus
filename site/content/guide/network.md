@@ -1,9 +1,8 @@
 ---
 title: Wi-Fi, access point and Bluetooth
 weight: 60
+lead: "Reach Argus at home and in the car."
 ---
-
-# Wi-Fi, access point and Bluetooth
 
 All of this is in **Settings, Network**.
 

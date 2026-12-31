@@ -1,26 +1,25 @@
 ---
 title: Updates
 weight: 70
+lead: "Install new versions yourself, or let Argus do it."
 ---
-
-# Updates
 
 Argus looks for a new version by itself and tells you in **Settings, System, Updates**, and on Telegram if you use it. You
 install it there.
 
-{{< tabs >}}
-{{% tab "Card image" %}}
+{{< tabs group="system" >}}
+{{< tab "Card image" >}}
 An update replaces the whole system, in a second place on the card. The Pi then restarts into it once. If the new version works
 it stays; if not, the Pi goes back to the old one by itself, and the page says why. Your settings and recordings are not
 touched.
 
 The car stops recording for about a minute during the restart. **Keep the Pi powered.**
-{{% /tab %}}
-{{% tab "Raspberry Pi OS" %}}
+{{< /tab >}}
+{{< tab "Raspberry Pi OS" >}}
 An update replaces the Argus program and restarts it. The car stops recording for a moment.
 
 Raspberry Pi OS itself is yours to update, with `sudo apt update && sudo apt full-upgrade`.
-{{% /tab %}}
+{{< /tab >}}
 {{< /tabs >}}
 
 ## Options
@@ -35,6 +34,7 @@ Raspberry Pi OS itself is yours to update, with `sudo apt update && sudo apt ful
 
 From a terminal: `argus upgrade` on the card image, `sudo argus upgrade` on Raspberry Pi OS. `--force` installs the same version again.
 
-> [!NOTE]
-> A card flashed with **v0.9.0** has room for one version only and cannot update. Flash it once more. That erases the
-> recordings and the settings, so copy what you want to keep first.
+{{< callout >}}
+A card flashed with **v0.9.0** has room for one version only and cannot update. Flash it once more. That erases the
+recordings and the settings, so copy what you want to keep first.
+{{< /callout >}}

@@ -1,9 +1,8 @@
 ---
 title: Webhooks
 weight: 50
+lead: "Call your own web address at each event."
 ---
-
-# Webhooks
 
 Argus can call a web address of yours at each event, for example Home Assistant or your own script. Set it in **Settings,
 Alerts**, then restart Argus.

@@ -3,33 +3,49 @@ baseURL = "https://argus.ulm0.com/"
 title = "Argus"
 locale = "en"
 disableKinds = ["taxonomy", "term", "RSS"]
+enableRobotsTXT = true
 
 [params]
-  BookTheme = "auto"
-  BookSection = "*"
-  BookSearch = true
-  BookComments = false
-  BookPortableLinks = "error" # a broken link between pages fails the build
-  BookLogo = "logo.svg"
-  BookFavicon = "logo.svg"
-  BookEditLink = "https://github.com/ulm0/argus/edit/main/site/{{ .Path }}"
+  description = "Turn a Raspberry Pi into the USB drive your Tesla records to, and watch the clips on your phone."
+  repo = "https://github.com/ulm0/argus"
+  editPath = "https://github.com/ulm0/argus/edit/main/site/content/"
+  footer = "Argus is open source and not made or supported by Tesla"
+[params.favicon]
+  svg = "logo.svg"
+  ico = "" # the theme's own
+  appleTouch = ""
 
-[markup.goldmark.renderer]
-  unsafe = true # the theme's tabs
-
-[[menu.after]]
-  name = "GitHub"
-  url = "https://github.com/ulm0/argus"
+[[menus.main]]
+  name = "Get started"
+  pageRef = "/start"
   weight = 10
-[[menu.after]]
+[[menus.main]]
+  name = "Using Argus"
+  pageRef = "/guide"
+  weight = 20
+[[menus.main]]
+  name = "Reference"
+  pageRef = "/reference"
+  weight = 30
+[[menus.main]]
   name = "Download"
   url = "https://github.com/ulm0/argus/releases/latest"
-  weight = 20
+  weight = 40
+
+# what the theme needs and cannot set by itself
+[contentTypes]
+  [contentTypes.'text/markdown']
+[markup.highlight]
+  noClasses = false
+[markup.tableOfContents]
+  startLevel = 2
+  endLevel = 3
+[markup.goldmark.renderer]
+  unsafe = true
 
 [[module.imports]]
-  path = "github.com/alex-shpak/hugo-book"
+  path = "github.com/maxfettinger/vitrine"
 
-# these come from the repository itself, so they are never out of date
 [[module.mounts]]
   source = "content"
   target = "content"
@@ -42,9 +58,10 @@ disableKinds = ["taxonomy", "term", "RSS"]
 [[module.mounts]]
   source = "layouts"
   target = "layouts"
+# these come from the repository itself, so they are never out of date
 [[module.mounts]]
   source = "../docs/screenshots"
-  target = "assets/screenshots"
+  target = "static/screenshots"
 [[module.mounts]]
   source = "../config.yaml"
   target = "assets/config.yaml"

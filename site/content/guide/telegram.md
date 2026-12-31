@@ -1,11 +1,8 @@
 ---
 title: Telegram alerts
 weight: 40
+lead: "Get a message for each Sentry event and saved clip, with the video of the moment from the camera that saw it."
 ---
-
-# Telegram alerts
-
-Get a message for each Sentry event and saved clip, with the video of the moment from the camera that saw it.
 
 ## Set it up
 

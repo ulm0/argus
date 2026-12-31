@@ -1,9 +1,8 @@
 ---
 title: Present and Edit mode
 weight: 10
+lead: "Who has the drives: the car, or you."
 ---
-
-# Present and Edit mode
 
 The car and you cannot change the same drives at the same time. So Argus has two modes:
 

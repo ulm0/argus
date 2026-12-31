@@ -1,10 +1,8 @@
 ---
 title: Get started
 weight: 10
-bookCollapseSection: false
+lead: "The two ways to install Argus, and what you need."
 ---
-
-# Get started
 
 Argus works the same on both systems. What differs is how you install it and how much of the Pi it takes over.
 

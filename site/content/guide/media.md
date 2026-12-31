@@ -1,15 +1,15 @@
 ---
 title: Chimes, light shows, wraps and music
 weight: 30
+lead: "What the car plays and shows, on its own drives."
 ---
-
-# Chimes, light shows, wraps and music
 
 These live on two more drives next to the dashcam's. A page appears in the menu only when its drive is on. Turn the drives
 on and set their sizes in **Settings, Storage, Drives**.
 
-> [!CAUTION]
-> Changing the drives erases **all** of them, recordings included. Argus always asks first.
+{{< callout "warning" >}}
+Changing the drives erases **all** of them, recordings included. Argus always asks first.
+{{< /callout >}}
 
 ## Lock chimes
 
