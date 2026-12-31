@@ -202,7 +202,7 @@ export default function LogsPage() {
     <div className="w-full space-y-5 p-5 lg:p-8">
       <PageHeader
         title="Logs"
-        description="Live stream of systemd journal entries."
+        description="What Argus and the system write to their logs, live."
         actions={
           <Badge variant={connected ? "success" : "secondary"} className="bg-card/70">
             <span aria-hidden className="size-1.5 rounded-full bg-current" />
