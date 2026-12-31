@@ -32,6 +32,6 @@
   grid-template-columns: repeat(auto-fit, minmax(9rem, 1fr));
   gap: 1rem;
 }
-.markdown td code {
+.markdown td:not(:first-child) code {
   white-space: nowrap;
 }
