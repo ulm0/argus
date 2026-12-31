@@ -750,6 +750,11 @@ export function getUpdateStatus(): Promise<UpdateStatus> {
   return request<UpdateStatus>("/api/update/status");
 }
 
+/** Asks GitHub for a newer version now. */
+export function checkForUpdate(): Promise<UpdateStatus> {
+  return post<UpdateStatus>("/api/update/check");
+}
+
 export function installUpdate(): Promise<StatusResponse> {
   return post<StatusResponse>("/api/update/install");
 }

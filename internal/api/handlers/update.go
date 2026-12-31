@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"os/exec"
 	"sync"
+	"time"
 
 	"github.com/ulm0/argus/internal/logger"
 	"github.com/ulm0/argus/internal/platform"
@@ -34,6 +35,7 @@ type updateStatusResponse struct {
 	Latest          string       `json:"latest,omitempty"`
 	UpdateAvailable bool         `json:"update_available"`
 	PublishedAt     string       `json:"published_at,omitempty"`
+	CheckedAt       string       `json:"checked_at,omitempty"` // when GitHub was last asked
 	Install         installState `json:"install"`
 	// CardImage is the LinuxKit image, which installs only when asked: the restart interrupts the recording.
 	CardImage bool `json:"card_image"`
@@ -52,6 +54,9 @@ func (h *UpdateHandler) Status(w http.ResponseWriter, r *http.Request) {
 		resp.UpdateAvailable = true
 		resp.PublishedAt = release.PublishedAt.Format("2006-01-02")
 	}
+	if t := updater.CheckedAt(); !t.IsZero() {
+		resp.CheckedAt = t.UTC().Format(time.RFC3339)
+	}
 	resp.CardImage = platform.LinuxKit()
 	switch {
 	case h.slots != nil:
@@ -64,6 +69,15 @@ func (h *UpdateHandler) Status(w http.ResponseWriter, r *http.Request) {
 		h.mu.Unlock()
 	}
 	writeJSON(w, http.StatusOK, resp)
+}
+
+// Check asks GitHub for a newer release now, and answers as Status does.
+func (h *UpdateHandler) Check(w http.ResponseWriter, r *http.Request) {
+	if _, err := updater.Check(currentVersion()); err != nil {
+		writeJSONError(w, http.StatusBadGateway, "Argus could not check for updates: "+err.Error())
+		return
+	}
+	h.Status(w, r)
 }
 
 // Install starts installing the latest release, or the one named by ?tag= (a test version). Argus restarts when it is

@@ -23,6 +23,7 @@ export function InstallUpdate({ status, onStatus }: { status: UpdateStatus; onSt
   const [starting, setStarting] = useState(false);
   const [offline, setOffline] = useState(false);
   const [failed, setFailed] = useState("");
+  const [checking, setChecking] = useState(false);
 
   const { install, card_image: card } = status;
   const phase = install.phase;
@@ -62,6 +63,18 @@ export function InstallUpdate({ status, onStatus }: { status: UpdateStatus; onSt
     }
   };
 
+  const check = async () => {
+    setFailed("");
+    setChecking(true);
+    try {
+      onStatus(await api.checkForUpdate());
+    } catch (e) {
+      setFailed(e instanceof Error ? e.message : "GitHub did not answer");
+    } finally {
+      setChecking(false);
+    }
+  };
+
   const percent = install.total ? Math.floor((100 * (install.done ?? 0)) / install.total) : undefined;
   const error = failed || install.error;
   const undone = install.last && !install.last.ok ? install.last : undefined;
@@ -82,7 +95,7 @@ export function InstallUpdate({ status, onStatus }: { status: UpdateStatus; onSt
       )}
       {!busy && error && (
         <Alert variant="destructive">
-          <AlertDescription>The update was not installed: {error}</AlertDescription>
+          <AlertDescription>{failed || `The update was not installed: ${error}`}</AlertDescription>
         </Alert>
       )}
       {!busy && !error && undone && (
@@ -97,6 +110,18 @@ export function InstallUpdate({ status, onStatus }: { status: UpdateStatus; onSt
       )}
       {!busy && !install.unavailable && status.update_available && (
         <Button onClick={start}>Install {status.latest}</Button>
+      )}
+      {!busy && !status.update_available && (
+        <div className="space-y-2">
+          <Button variant="outline" onClick={check} disabled={checking}>
+            {checking ? "Checking…" : "Check now"}
+          </Button>
+          <p className="text-sm text-muted-foreground">
+            {status.checked_at
+              ? `Last checked ${new Date(status.checked_at).toLocaleString()}. When there is a new version, you install it here.`
+              : "Not checked yet. When there is a new version, you install it here."}
+          </p>
+        </div>
       )}
     </div>
   );

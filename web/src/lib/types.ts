@@ -429,6 +429,8 @@ export interface UpdateStatus {
   latest?: string;
   update_available: boolean;
   published_at?: string;
+  /** When Argus last asked GitHub. */
+  checked_at?: string;
   /** The Argus card image, which never installs an update by itself. */
   card_image: boolean;
   install: {

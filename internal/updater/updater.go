@@ -40,13 +40,26 @@ type Release struct {
 var (
 	pendingMu      sync.RWMutex
 	pendingRelease *Release
+	checkedAt      time.Time
 )
 
-// SetPendingRelease stores a detected pending release for the API handler to read.
-func SetPendingRelease(r *Release) {
+// Check asks GitHub for a newer release and remembers the answer.
+func Check(currentVersion string) (*Release, error) {
+	r, err := CheckLatest(currentVersion)
+	if err != nil {
+		return nil, err
+	}
 	pendingMu.Lock()
 	defer pendingMu.Unlock()
-	pendingRelease = r
+	pendingRelease, checkedAt = r, time.Now()
+	return r, nil
+}
+
+// CheckedAt is when Check last got an answer; zero if it never did.
+func CheckedAt() time.Time {
+	pendingMu.RLock()
+	defer pendingMu.RUnlock()
+	return checkedAt
 }
 
 // GetPendingRelease returns the currently stored pending release, or nil if none.

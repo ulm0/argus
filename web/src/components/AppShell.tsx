@@ -19,6 +19,9 @@ import type { AppStatus } from "@/lib/types";
 const MobileNavDrawer = dynamic(() => import("./MobileNavDrawer"), { ssr: false });
 const StatusSheet = dynamic(() => import("./StatusSheet"), { ssr: false });
 
+/** What was on the last time, for the menu before the first answer. */
+const FEATURES_KEY = "argus-features";
+
 function ArgusMark({ className }: { className?: string }) {
   return (
     <svg viewBox="0 0 24 24" aria-hidden className={className}>
@@ -74,6 +77,7 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
   const section = sectionFor(pathname);
   const { resolvedTheme, setTheme } = useTheme();
   const [status, setStatus] = useState<AppStatus | null>(null);
+  const [lastFeatures, setLastFeatures] = useState<AppStatus["features"] | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [menuWanted, setMenuWanted] = useState(false);
   const [statusOpen, setStatusOpen] = useState(false);
@@ -98,6 +102,12 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
     return () => mq.removeEventListener("change", close);
   }, []);
 
+  useEffect(() => {
+    try {
+      setLastFeatures(JSON.parse(localStorage.getItem(FEATURES_KEY) ?? "null"));
+    } catch {} // private browsing, or not JSON
+  }, []);
+
   // The pill reports the mode, so it refreshes on a slow cadence and whenever
   // the status sheet closes (the user may just have switched it).
   useEffect(() => {
@@ -106,7 +116,13 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
     const load = () => {
       if (document.hidden) return;
       getStatus()
-        .then((s) => { if (!cancelled) setStatus(s); })
+        .then((s) => {
+          if (cancelled) return;
+          setStatus(s);
+          try {
+            localStorage.setItem(FEATURES_KEY, JSON.stringify(s.features));
+          } catch {} // private browsing
+        })
         .catch(() => {});
     };
     load();
@@ -147,19 +163,17 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
     setTheme(resolvedTheme === "dark" ? "light" : "dark");
   }, [resolvedTheme, setTheme]);
 
-  // Gated links keep their slot whether status is still loading or the feature
-  // is genuinely off, so nothing shifts under a tap on a slow Pi. They only go
-  // dead once status actually says the feature is off.
-  const isDisabled = (item: NavItem) =>
-    item.featureKey ? status !== null && !status.features[item.featureKey] : false;
+  // Only what is on is in the menu. Until the status arrives it is as it was last time, so nothing shifts under a tap on
+  // a slow Pi.
+  const features = status?.features ?? lastFeatures;
+  const navItems = NAV_ITEMS.filter((item: NavItem) => !item.featureKey || !features || features[item.featureKey]);
 
   const hasUpdate = updateAvailable && latestVersion && latestVersion !== currentVersion;
 
   const navList = (
     <nav aria-label="Main" className="flex flex-col gap-1">
-      {NAV_ITEMS.map((item) => {
+      {navItems.map((item) => {
         const active = isActive(pathname, item.href);
-        const disabled = isDisabled(item);
         const Icon = item.icon;
         return (
           <Button
@@ -169,15 +183,12 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
             className={cn(
               "h-12 justify-start gap-3 rounded-xl px-2 text-base font-semibold text-foreground",
               active && "bg-section text-section-foreground hover:bg-section",
-              disabled && "pointer-events-none opacity-45",
             )}
           >
             <Link
               href={item.href}
               data-section={item.section}
               aria-current={active ? "page" : undefined}
-              aria-disabled={disabled || undefined}
-              tabIndex={disabled ? -1 : undefined}
               onClick={() => setMenuOpen(false)}
             >
               <span
@@ -268,9 +279,8 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
           aria-label="Sections"
           className="flex shrink-0 items-end gap-1 bg-section px-2 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] lg:hidden"
         >
-          {NAV_ITEMS.filter((n) => n.tab).map((item) => {
+          {navItems.filter((n) => n.tab).map((item) => {
             const active = isActive(pathname, item.href);
-            const disabled = isDisabled(item);
             const Icon = item.icon;
             return (
               <Button
@@ -280,15 +290,12 @@ export default function AppShell({ children }: { children: React.ReactNode }) {
                 className={cn(
                   "h-14 min-w-0 flex-1 flex-col gap-0.5 rounded-xl bg-card px-1 text-[13px] font-semibold text-primary hover:bg-card hover:text-primary",
                   !active && "h-12 bg-transparent text-section-muted hover:bg-card/60 hover:text-section-foreground",
-                  disabled && "pointer-events-none opacity-45",
                 )}
               >
                 <Link
                   href={item.href}
                   data-section={item.section}
                   aria-current={active ? "page" : undefined}
-                  aria-disabled={disabled || undefined}
-                  tabIndex={disabled ? -1 : undefined}
                 >
                   <Icon className="size-5" strokeWidth={active ? 2.4 : 2} />
                   <span className="truncate">{item.short ?? item.label}</span>

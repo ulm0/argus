@@ -307,7 +307,8 @@ func checkForUpdates(ctx context.Context, cfg *config.Config) {
 // checkForUpdate checks GitHub for a newer release, logs and optionally notifies via Telegram (once per release), then
 // auto-installs if opted in. It says whether it got an answer. The image never installs by itself: a restart interrupts the car's recording.
 func checkForUpdate(cfg *config.Config) (ok bool) {
-	release, err := updater.CheckLatest(Version)
+	known := updater.GetPendingRelease()
+	release, err := updater.Check(Version)
 	if err != nil {
 		logger.L.WithError(err).Warn("update check failed")
 		return false
@@ -315,7 +316,7 @@ func checkForUpdate(cfg *config.Config) (ok bool) {
 	if release == nil {
 		return true
 	}
-	if p := updater.GetPendingRelease(); p != nil && p.Version == release.Version {
+	if known != nil && known.Version == release.Version {
 		return true
 	}
 
@@ -324,7 +325,6 @@ func checkForUpdate(cfg *config.Config) (ok bool) {
 		how = "Install it from Settings, Updates."
 	}
 	logger.L.WithField("latest", release.Version).WithField("current", Version).Info("new Argus version available. " + how)
-	updater.SetPendingRelease(release)
 
 	if cfg.Telegram.Enabled {
 		msg := fmt.Sprintf("New Argus version available: %s (current: %s). %s", release.Version, Version, how)
