@@ -1,7 +1,8 @@
 #!/bin/sh
 # mkimg.sh BOOTDIR SLOTDIR ROOT.squashfs OUT.img : the SD card image with two system slots (A/B updates), an MBR with
 #   p1 FAT32 "ARGUSBOOT"   64 MiB at   4 MiB  BOOTDIR's files (bootcode.bin, autoboot.txt, an empty start.elf and
-#                                             config.txt); Raspberry Pi Imager writes user-data and network-config here
+#                                             config.txt; config.yaml); Raspberry Pi Imager writes user-data and
+#                                             network-config here
 #   p2 slot               384 MiB at  68 MiB  the slot image: a 64 MiB FAT32 "ARGUSSLOT" with SLOTDIR's files (firmware,
 #                                             config.txt, command lines, kernel8.img, the dtb, fw.cpio.gz), then
 #                                             ROOT.squashfs, which the command line maps with dm-init. Every boot runs p2

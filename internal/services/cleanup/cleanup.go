@@ -1,14 +1,12 @@
 package cleanup
 
 import (
-	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
 	"regexp"
 	"sort"
 	"strings"
-	"sync"
 	"time"
 
 	"github.com/ulm0/argus/internal/config"
@@ -40,11 +38,7 @@ const keepMarker = ".argus-keep"
 //
 // "Event" means a self-contained recording: a subdirectory for SavedClips /
 // SentryClips, or a session group (same timestamp prefix) for RecentClips.
-type FolderPolicy struct {
-	Enabled     bool `json:"enabled"`
-	BootCleanup bool `json:"boot_cleanup"`
-	KeepLast    int  `json:"keep_last"`
-}
+type FolderPolicy = config.CleanupPolicy
 
 // EventToDelete describes a single event the plan will remove. The slice of
 // files is informational so the UI can show what's about to disappear.
@@ -71,58 +65,11 @@ type CleanupReport struct {
 }
 
 type Service struct {
-	cfg        *config.Config
-	mu         sync.RWMutex
-	policies   map[string]FolderPolicy
-	configFile string
+	cfg *config.Config
 }
 
 func NewService(cfg *config.Config) *Service {
-	s := &Service{
-		cfg:        cfg,
-		policies:   make(map[string]FolderPolicy),
-		configFile: filepath.Join(cfg.GadgetDir, "cleanup_config.json"),
-	}
-	s.loadPolicies()
-	return s
-}
-
-// legacyPolicy mirrors the pre-simplification on-disk shape so we can migrate
-// existing installs without forcing the user to re-configure from scratch.
-type legacyPolicy struct {
-	Enabled     bool `json:"enabled"`
-	BootCleanup bool `json:"boot_cleanup"`
-	KeepLast    int  `json:"keep_last"`
-	CountBased  *struct {
-		Enabled  bool `json:"enabled"`
-		MaxCount int  `json:"max_count"`
-	} `json:"count_based,omitempty"`
-}
-
-func (s *Service) loadPolicies() {
-	data, err := os.ReadFile(s.configFile)
-	if err != nil {
-		return
-	}
-	var legacy map[string]legacyPolicy
-	if err := json.Unmarshal(data, &legacy); err != nil {
-		return
-	}
-	for folder, lp := range legacy {
-		p := FolderPolicy{
-			Enabled:     lp.Enabled,
-			BootCleanup: lp.BootCleanup,
-			KeepLast:    lp.KeepLast,
-		}
-		if p.KeepLast <= 0 {
-			if lp.CountBased != nil && lp.CountBased.MaxCount > 0 {
-				p.KeepLast = lp.CountBased.MaxCount
-			} else {
-				p.KeepLast = defaultKeepLast
-			}
-		}
-		s.policies[folder] = p
-	}
+	return &Service{cfg: cfg}
 }
 
 // isSafeFolderKey reports whether a cleanup policy key is a single, in-tree
@@ -135,8 +82,7 @@ func isSafeFolderKey(folder string) bool {
 		folder != "." && folder != ".." && !strings.ContainsAny(folder, `/\`)
 }
 
-// SavePolicies persists cleanup policies to disk atomically.
-// In-memory state is only updated after a successful disk write.
+// SavePolicies saves the cleanup rules to config.yaml.
 func (s *Service) SavePolicies(policies map[string]FolderPolicy) error {
 	for folder, p := range policies {
 		if !isSafeFolderKey(folder) {
@@ -147,34 +93,21 @@ func (s *Service) SavePolicies(policies map[string]FolderPolicy) error {
 			policies[folder] = p
 		}
 	}
-
-	data, err := json.MarshalIndent(policies, "", "  ")
-	if err != nil {
-		return err
-	}
-	tmp := s.configFile + ".tmp"
-	if err := os.WriteFile(tmp, data, 0644); err != nil {
-		return err
-	}
-	if err := os.Rename(tmp, s.configFile); err != nil {
-		os.Remove(tmp)
-		return err
-	}
-	s.mu.Lock()
-	s.policies = policies
-	s.mu.Unlock()
-	return nil
+	return s.cfg.SetCleanupPolicies(policies)
 }
 
 // GetPolicies returns a copy of the current cleanup policies.
 func (s *Service) GetPolicies() map[string]FolderPolicy {
-	s.mu.RLock()
-	defer s.mu.RUnlock()
-	out := make(map[string]FolderPolicy, len(s.policies))
-	for k, v := range s.policies {
-		out[k] = v
+	policies := s.cfg.CleanupPolicies()
+	for folder, p := range policies {
+		if !isSafeFolderKey(folder) { // the file can be edited by hand
+			delete(policies, folder)
+		} else if p.KeepLast <= 0 {
+			p.KeepLast = defaultKeepLast
+			policies[folder] = p
+		}
 	}
-	return out
+	return policies
 }
 
 // DetectFolders finds TeslaCam subfolders on the partition.

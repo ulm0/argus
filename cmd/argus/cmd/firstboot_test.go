@@ -6,54 +6,9 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/ulm0/argus/internal/config"
 	"github.com/ulm0/argus/internal/system/imager"
 )
-
-func TestImageConfig(t *testing.T) {
-	c := imageConfig(buildGenerateContent(imageUser, newCredentials()))
-	if !strings.Contains(c, "mount_dir: /run/argus/mnt") || strings.Contains(c, "/mnt/gadget #") {
-		t.Error("mount_dir not moved to tmpfs")
-	}
-	if !strings.Contains(c, "target_user: argus") {
-		t.Error("target_user is not argus")
-	}
-}
-
-func TestImportSSHKeys(t *testing.T) {
-	boot, data := t.TempDir(), t.TempDir()
-	os.MkdirAll(filepath.Join(data, "ssh"), 0700)
-	keys := filepath.Join(data, "ssh", "authorized_keys")
-
-	// nothing to import: no file, so sshd accepts no login
-	if err := importSSHKeys(boot, data, nil); err != nil || exists(keys) {
-		t.Fatalf("no keys: err %v, file %v", err, exists(keys))
-	}
-	// a plain authorized_keys on the boot partition
-	os.WriteFile(filepath.Join(boot, "authorized_keys"), []byte("ssh-ed25519 AAA boot\n"), 0644)
-	if err := importSSHKeys(boot, data, nil); err != nil {
-		t.Fatal(err)
-	}
-	if b, _ := os.ReadFile(keys); string(b) != "ssh-ed25519 AAA boot\n" {
-		t.Errorf("authorized_keys = %q", b)
-	}
-	if st, _ := os.Stat(keys); st.Mode().Perm() != 0600 {
-		t.Errorf("mode %v", st.Mode().Perm())
-	}
-	// imported once: Imager's keys on a later boot do not replace it
-	if err := importSSHKeys(boot, data, []string{"ssh-ed25519 BBB imager"}); err != nil {
-		t.Fatal(err)
-	}
-	if b, _ := os.ReadFile(keys); !strings.Contains(string(b), "boot") {
-		t.Errorf("overwritten: %q", b)
-	}
-	// Imager's keys win over the plain file on a fresh data partition
-	data2 := t.TempDir()
-	os.MkdirAll(filepath.Join(data2, "ssh"), 0700)
-	importSSHKeys(boot, data2, []string{"ssh-ed25519 BBB imager", "ssh-rsa CCC two"})
-	if b, _ := os.ReadFile(filepath.Join(data2, "ssh", "authorized_keys")); string(b) != "ssh-ed25519 BBB imager\nssh-rsa CCC two\n" {
-		t.Errorf("Imager keys = %q", b)
-	}
-}
 
 func TestImportWifi(t *testing.T) {
 	data := t.TempDir()
@@ -112,34 +67,207 @@ func TestSSHHostKey(t *testing.T) {
 	}
 }
 
-// A config.yaml copied from the annotated reference onto the boot partition keeps its settings but never the
-// sample credentials.
-func TestImageConfigFromReference(t *testing.T) {
-	ref, err := os.ReadFile("../../../config.yaml")
-	if err != nil {
-		t.Fatal(err)
-	}
-	creds := newCredentials()
-	c := imageConfig(withCredentials(string(ref), imageUser, creds))
-	for _, want := range []string{
-		"samba_password: " + creds.Samba, "passphrase: " + creds.APPassphrase, "auth_password: " + creds.WebPassword,
-		"mount_dir: /run/argus/mnt", "target_user: argus",
-	} {
-		if !strings.Contains(c, want) {
-			t.Errorf("missing %q", want)
-		}
-	}
-}
-
 func TestCreateSparseFile(t *testing.T) {
 	p := filepath.Join(t.TempDir(), "x.img")
-	if err := createSparseFile(p, "3M"); err != nil {
+	if err := createSparseFile(p, 3<<20); err != nil {
 		t.Fatal(err)
 	}
 	if fi, err := os.Stat(p); err != nil || fi.Size() != 3<<20 {
 		t.Fatalf("size %v, %v", fi, err)
 	}
-	if createSparseFile(p, "1M") == nil {
+	if createSparseFile(p, 1<<20) == nil {
 		t.Error("an existing image was overwritten")
 	}
 }
+
+func TestImportSSHKeys(t *testing.T) {
+	boot, data := t.TempDir(), t.TempDir()
+	os.MkdirAll(filepath.Join(data, "ssh"), 0700)
+	keys := filepath.Join(data, "ssh", "authorized_keys")
+	if err := importSSHKeys(boot, data, nil); err != nil || exists(keys) {
+		t.Fatalf("no keys: err %v, file %v", err, exists(keys))
+	}
+	card := filepath.Join(boot, "authorized_keys")
+	os.WriteFile(card, []byte("ssh-ed25519 WRONG me\r\n# mine\r\n"), 0644)
+	if err := importSSHKeys(boot, data, []string{"ssh-ed25519 IMAGER me"}); err != nil {
+		t.Fatal(err)
+	}
+	// a corrected key on the card is taken on the next start, and nothing is added twice
+	os.WriteFile(card, []byte("ssh-ed25519 RIGHT me\n"), 0644)
+	for range 2 {
+		if err := importSSHKeys(boot, data, []string{"ssh-ed25519 IMAGER me"}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if b, _ := os.ReadFile(keys); string(b) != "ssh-ed25519 IMAGER me\nssh-ed25519 WRONG me\nssh-ed25519 RIGHT me\n" {
+		t.Errorf("authorized_keys = %q", b)
+	}
+	if st, _ := os.Stat(keys); st.Mode().Perm() != 0600 {
+		t.Errorf("mode %v", st.Mode().Perm())
+	}
+}
+
+func TestSSHUser(t *testing.T) {
+	data := t.TempDir()
+	os.MkdirAll(filepath.Join(data, "ssh"), 0700)
+	for name, tc := range map[string]struct {
+		s        imager.Settings
+		account  bool
+		password bool
+	}{
+		"nothing chosen":           {imager.Settings{}, false, false},
+		"a user with a password":   {imager.Settings{Username: "ulm0", PasswordHash: "$5$salt$hash", PasswordLogin: true}, true, true},
+		"a user with a key":        {imager.Settings{Username: "ulm0", PasswordHash: "$5$salt$hash"}, true, false},
+		"a hash sshd cannot read":  {imager.Settings{Username: "ulm0", PasswordHash: "$y$j9T$x", PasswordLogin: true}, true, false},
+		"a name that breaks lines": {imager.Settings{Username: "a:b\nroot", PasswordHash: "$5$s$h", PasswordLogin: true}, false, false},
+		"root by another way":      {imager.Settings{Username: "root", PasswordHash: "$5$s$h", PasswordLogin: true}, false, false},
+	} {
+		if err := sshUser(data, tc.s); err != nil {
+			t.Fatal(err)
+		}
+		read := func(f string) string { b, _ := os.ReadFile(filepath.Join(data, "ssh", f)); return string(b) }
+		if got := strings.Contains(read("passwd"), "\nulm0:x:0:0:"); got != tc.account {
+			t.Errorf("%s: account %v", name, got)
+		}
+		if got := strings.Contains(read("sshd_config"), "PasswordAuthentication yes"); got != tc.password {
+			t.Errorf("%s: password login %v", name, got)
+		}
+		if !strings.HasPrefix(read("shadow"), "root:*:") || strings.Count(read("shadow"), "root:") != 1 {
+			t.Errorf("%s: shadow = %q", name, read("shadow"))
+		}
+	}
+}
+
+// What the first start leaves on the boot volume, and what a card of an older version turns into.
+func TestBootConfig(t *testing.T) {
+	boot, data := t.TempDir(), t.TempDir()
+	t.Setenv(config.DataDirEnv, data)
+	v := &bootVolume{dataDir: data, remount: func(bool) error { return nil }}
+	path, err := v.bootConfig(boot)
+	if err != nil {
+		t.Fatal(err)
+	}
+	cfg, err := config.Load(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !fillCredentials(cfg) || len(cfg.OfflineAP.Passphrase) != 12 || !cfg.NeedsPassword() || cfg.GadgetDir != data {
+		t.Fatalf("config = %+v", cfg)
+	}
+	if err := cfg.Save(); err != nil {
+		t.Fatal(err)
+	}
+	b, _ := os.ReadFile(path)
+	if !strings.Contains(string(b), "passphrase: "+cfg.OfflineAP.Passphrase+" # At least 8") || !strings.Contains(string(b), "# Drive sizes") {
+		t.Fatalf("the file lost its comments:\n%s", b)
+	}
+	if err := v.backupConfig(path); err != nil {
+		t.Fatal(err)
+	}
+	os.Remove(path) // the volume lost it
+	if _, err := v.bootConfig(boot); err != nil {
+		t.Fatal(err)
+	}
+	if b2, _ := os.ReadFile(path); string(b2) != string(b) {
+		t.Fatal("not restored from the copy")
+	}
+
+	// a card of version 0.10.0
+	boot, data = t.TempDir(), t.TempDir()
+	t.Setenv(config.DataDirEnv, data)
+	os.WriteFile(filepath.Join(data, "config.yaml"), []byte("web:\n  auth_username: admin\n  auth_password: mine\n  secret_key: k\ntelegram:\n  enabled: true\noffline_ap:\n  ssid: Garage\n"), 0600)
+	for range 2 { // the second start must not move it again
+		v := &bootVolume{dataDir: data, remount: func(bool) error { return nil }}
+		if path, err = v.bootConfig(boot); err != nil {
+			t.Fatal(err)
+		}
+		c, err := config.Load(path)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if c.Web.AuthPassword != "mine" && c.Web.AuthPassword != "changed" || !c.Telegram.Enabled || c.OfflineAP.SSID != "Garage" || c.SessionKey() != "k" {
+			t.Fatalf("moved config = %+v", c)
+		}
+		c.Web.AuthPassword = "changed"
+		if err := c.Save(); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if b, _ := os.ReadFile(path); !strings.Contains(string(b), "auth_password: changed") || !strings.Contains(string(b), "# Drive sizes") {
+		t.Fatalf("moved file:\n%s", b)
+	}
+}
+
+func TestPlanDrives(t *testing.T) {
+	const gib = 1 << 30
+	cfg := &config.Config{DiskImages: config.DiskImagesConfig{Part2Enabled: true, MusicEnabled: true}}
+	for card, want := range map[int64]drivePlan{ // GiB free: sizes in GiB
+		21:  {Cam: 10, Show: 2, Music: 4},
+		53:  {Cam: 30, Show: 6, Music: 12},
+		229: {Cam: 182, Show: 10, Music: 32},
+	} {
+		p, err := planDrives(card*gib, cfg)
+		if err != nil || p.Cam/gib != want.Cam || p.Show/gib != want.Show || p.Music/gib != want.Music {
+			t.Errorf("%d GiB: %+v GiB, %v, want %+v", card, drivePlan{p.Cam / gib, p.Show / gib, p.Music / gib}, err, want)
+		}
+	}
+	cfg.Setup = config.SetupConfig{Part2Size: "20G", Part3Size: "40G"}
+	if _, err := planDrives(53*gib, cfg); err == nil {
+		t.Error("drives that do not fit were accepted")
+	}
+	cfg.Setup.Part2Size = "lots"
+	if _, err := planDrives(229*gib, cfg); err == nil || !strings.Contains(err.Error(), "part2_size") {
+		t.Errorf("a size that is not one: %v", err)
+	}
+	cfg.Setup.Part2Size, cfg.DiskImages.MusicEnabled = "20G", false
+	if p, err := planDrives(53*gib, cfg); err != nil || p.Music != 0 || p.Cam != 28*gib {
+		t.Errorf("music off: %+v, %v", p, err)
+	}
+}
+
+// A power cut can leave the file on the boot volume gone, damaged, old or new.
+func TestInterruptedSave(t *testing.T) {
+	const old, next = "log_level: info # old\n", "log_level: warn # new\n"
+	for name, tc := range map[string]struct {
+		left *string // on the boot volume after the cut
+		want string
+	}{
+		"the file is gone":            {nil, next},
+		"it is empty":                 {ptr(""), next},
+		"it is damaged":               {ptr("log_level: [\x00\x00"), next},
+		"the old one is there":        {ptr(old), next},
+		"the new one is there":        {ptr(next), next},
+		"it was edited on a computer": {ptr("log_level: error # mine\n"), "log_level: error # mine\n"},
+	} {
+		boot, data := t.TempDir(), t.TempDir()
+		path := filepath.Join(boot, "config.yaml")
+		os.WriteFile(path, []byte(old), 0600)
+		v := &bootVolume{dataDir: data, remount: func(writable bool) error {
+			if writable {
+				return os.ErrPermission // the power goes before anything is written
+			}
+			return nil
+		}}
+		if err := v.replace(path, []byte(next)); err == nil {
+			t.Fatal("the save did not stop")
+		}
+		os.Remove(path)
+		if tc.left != nil {
+			os.WriteFile(path, []byte(*tc.left), 0600)
+		}
+		v.remount = func(bool) error { return nil }
+		for range 2 {
+			if _, err := v.bootConfig(boot); err != nil {
+				t.Fatalf("%s: %v", name, err)
+			}
+		}
+		if b, _ := os.ReadFile(path); string(b) != tc.want {
+			t.Errorf("%s: %q, want %q", name, b, tc.want)
+		}
+		if exists(filepath.Join(data, configSaving)) {
+			t.Errorf("%s: the save is still open", name)
+		}
+	}
+}
+
+func ptr(s string) *string { return &s }

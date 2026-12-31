@@ -13,17 +13,20 @@ import (
 // interface so the middleware package doesn't import the config package.
 type authConfig interface {
 	AuthEnabled() bool
+	NeedsPassword() bool
+	SessionKey() string
 }
 
 // RequireAuth gates every /api/ route behind a valid session cookie, except the
-// auth endpoints themselves (login/logout/status) which must stay reachable so
+// auth endpoints themselves (login/logout/status/setup) which must stay reachable so
 // a logged-out client can authenticate. Non-API routes (the static UI shell and
 // captive-portal probes) are always served so the login page can load.
-func RequireAuth(cfg authConfig, secretKey, cookieName string) func(http.Handler) http.Handler {
+func RequireAuth(cfg authConfig, cookieName string) func(http.Handler) http.Handler {
 	open := map[string]bool{
 		"/api/login":       true,
 		"/api/logout":      true,
 		"/api/auth/status": true,
+		"/api/auth/setup":  true,
 	}
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -52,8 +55,9 @@ func RequireAuth(cfg authConfig, secretKey, cookieName string) func(http.Handler
 				next.ServeHTTP(w, r)
 				return
 			}
-			if c, err := r.Cookie(cookieName); err == nil {
-				if _, ok := auth.VerifySession(secretKey, c.Value, time.Now()); ok {
+			// With no password set yet nothing else works, not even an old session.
+			if c, err := r.Cookie(cookieName); err == nil && !cfg.NeedsPassword() {
+				if _, ok := auth.VerifySession(cfg.SessionKey(), c.Value, time.Now()); ok {
 					next.ServeHTTP(w, r)
 					return
 				}

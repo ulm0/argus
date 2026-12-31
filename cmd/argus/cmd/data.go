@@ -69,6 +69,12 @@ func mountData() error {
 		if err := os.MkdirAll(m.dir, 0755); err != nil {
 			return err
 		}
+		if m.dir == imageBootDir && exists(filepath.Join(imageDataDir, configSaving)) {
+			// a power cut in the middle of a save (bootvolume.go): repair the FAT before it is written again. Exit 1 = repaired
+			if out, err := exec.Command("fsck.vfat", "-a", m.dev).CombinedOutput(); err != nil {
+				fmt.Printf("data: fsck of ARGUSBOOT: %v: %s\n", err, strings.TrimSpace(string(out)))
+			}
+		}
 		if err := unix.Mount(m.dev, m.dir, m.fs, m.flags, m.opts); err != nil {
 			return fmt.Errorf("mount %s on %s: %w", m.dev, m.dir, err)
 		}

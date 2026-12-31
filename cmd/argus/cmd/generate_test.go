@@ -5,42 +5,9 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/ulm0/argus/internal/config"
 )
-
-func TestBuildGenerateContent(t *testing.T) {
-	t.Parallel()
-
-	creds := initialCredentials{Samba: "smb-pass", APPassphrase: "ap-pass1", WebPassword: "web-pass"}
-	content := buildGenerateContent("alice", creds)
-	for _, want := range []string{"samba_password: smb-pass", "passphrase: ap-pass1", "auth_password: web-pass"} {
-		if !strings.Contains(content, want) {
-			t.Fatalf("generated config is missing %q", want)
-		}
-	}
-	if !strings.Contains(content, "target_user: alice") {
-		t.Fatalf("expected target_user to be replaced, got content missing %q", "target_user: alice")
-	}
-	if strings.Contains(content, "target_user: pi") {
-		t.Fatalf("expected template placeholder to be replaced; found %q", "target_user: pi")
-	}
-	if !strings.Contains(content, "installation:") {
-		t.Fatalf("expected generated config to contain %q", "installation:")
-	}
-}
-
-func TestNewCredentials(t *testing.T) {
-	t.Parallel()
-
-	a, b := newCredentials(), newCredentials()
-	if a == b || a.Samba == a.APPassphrase {
-		t.Fatalf("credentials repeat: %+v %+v", a, b)
-	}
-	for _, p := range []string{a.Samba, a.APPassphrase, a.WebPassword} {
-		if len(p) != 12 || strings.ContainsAny(p, "ilo01") {
-			t.Fatalf("bad password %q", p)
-		}
-	}
-}
 
 func TestWriteGenerateConfig_NewFile(t *testing.T) {
 	t.Parallel()
@@ -150,5 +117,24 @@ func TestWriteGenerateConfig_AtomicWrite(t *testing.T) {
 	}
 	if len(matches) != 0 {
 		t.Fatalf("expected no leftover temp files after success; found %d: %v", len(matches), matches)
+	}
+}
+
+func TestConfigFor(t *testing.T) {
+	t.Parallel()
+	path := filepath.Join(t.TempDir(), "config.yaml")
+	if _, err := writeGenerateConfig(path, configFor("alice"), false); err != nil {
+		t.Fatal(err)
+	}
+	cfg, err := config.Load(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if cfg.Installation.TargetUser != "alice" || !cfg.NeedsPassword() || cfg.UsingDefaultAuth() {
+		t.Fatalf("config = %+v", cfg)
+	}
+	fillCredentials(cfg)
+	if a, b := cfg.Network.SambaPassword, cfg.OfflineAP.Passphrase; a == b || len(a) != 12 || strings.ContainsAny(a+b, "ilo01") {
+		t.Fatalf("passwords %q %q", a, b)
 	}
 }

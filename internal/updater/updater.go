@@ -162,6 +162,16 @@ func (gr *githubRelease) release() (*Release, error) {
 // The temp file is created in the same directory as binaryDest so that
 // os.Rename stays on the same filesystem (avoiding EXDEV cross-device errors).
 func Install(release *Release) error {
+	if err := Replace(release); err != nil {
+		return err
+	}
+	// Restart service; best-effort — the binary is already replaced.
+	_ = exec.Command("systemctl", "restart", "argus.service").Run()
+	return nil
+}
+
+// Replace is Install without the restart.
+func Replace(release *Release) error {
 	// The image's root is read-only: it is updated as a whole image, not by
 	// swapping the binary.
 	if platform.LinuxKit() {
@@ -214,9 +224,6 @@ func Install(release *Release) error {
 		}
 		return fmt.Errorf("install binary: %w", err)
 	}
-
-	// Restart service; best-effort — the binary is already replaced.
-	_ = exec.Command("systemctl", "restart", "argus.service").Run()
 
 	return nil
 }

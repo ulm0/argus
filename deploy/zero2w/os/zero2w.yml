@@ -1,6 +1,6 @@
 # Argus on the Raspberry Pi Zero 2 W: LinuxKit with a read-only squashfs root in each of two slots (p2, p3). What survives a reboot is ARGUSDATA
-# at /var/argus (argus data); ARGUSBOOT is at /var/argus-boot, read-only. build.sh fills in KERNEL_IMAGE and the
-# component images (argus-zero2w/<name>:<tag>). No getty; sshd is key-only (argus firstboot imports the key).
+# at /var/argus (argus data); ARGUSBOOT is at /var/argus-boot, read-only but while config.yaml is saved. build.sh fills in KERNEL_IMAGE and the
+# component images (argus-zero2w/<name>:<tag>). No getty.
 kernel:
   image: KERNEL_IMAGE
   # ttyS1 is the mini UART (GPIO14/15); ttyAMA0 is the Bluetooth link. The firmware passes cmdline.txt, not this
@@ -35,13 +35,13 @@ onboot:
   - name: firstboot
     image: ARGUS_IMAGE
     command: ["/usr/local/bin/argus", "firstboot"]
-    env: ["ARGUS_PLATFORM=linuxkit", "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"]
+    env: ["ARGUS_PLATFORM=linuxkit", "ARGUS_DATA=/var/argus", "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"]
     net: new
     uts: host
     capabilities: [CAP_SYS_ADMIN, CAP_DAC_OVERRIDE, CAP_CHOWN, CAP_FOWNER]
     binds:
       - /var/argus:/var/argus
-      - /var/argus-boot:/var/argus-boot:ro
+      - /var/argus-boot:/var/argus-boot
       - /var/argus/samba/etc:/etc/samba
       - /var/argus/samba/lib:/var/lib/samba
     runtime:
@@ -52,13 +52,15 @@ services:
     # wlan0 only: the access point's interface gets its address from Argus (dnsmasq serves it)
     command: ["/sbin/dhcpcd", "--nobackground", "-f", "/argus/dhcpcd.conf"]
     binds.add: ["/etc/argus:/argus:ro"]
-  # key-only: argus firstboot imports Raspberry Pi Imager's or ARGUSBOOT's authorized_keys and writes the host key,
-  # both on the data partition (no key: no login)
+  # argus firstboot writes its settings, accounts and host key at every start: the keys on ARGUSBOOT, and Raspberry Pi
+  # Imager's user, with a password only if Imager was told to allow it
   - name: sshd
     image: linuxkit/sshd:4251ab3ea721a1a6165a0f6354d613efd052bb04@sha256:3a4ea561a79e3adf7c5c319a63f7c432fbfd46cbdef17cce4e79676038666e60
-    command: ["/usr/sbin/sshd", "-D", "-e", "-h", "/var/argus/ssh/ssh_host_ecdsa_key",
-      "-o", "AuthorizedKeysFile=/var/argus/ssh/authorized_keys", "-o", "PasswordAuthentication=no"]
-    binds.add: ["/var/argus:/var/argus"]
+    command: ["/usr/sbin/sshd", "-D", "-e", "-f", "/var/argus/ssh/sshd_config"]
+    binds.add:
+      - /var/argus:/var/argus
+      - /var/argus/ssh/passwd:/etc/passwd:ro
+      - /var/argus/ssh/shadow:/etc/shadow:ro
   # Argus: the gadget (configfs), loop mounts, the access point (hostapd, dnsmasq, iptables), the watchdog, power
   # (signals init, so the host's PID namespace), and its helpers dbus, bluetoothd, wpa_supplicant, smbd and nmbd as
   # its own children (internal/platform: LinuxKit starts services once, in name order, and never restarts them).
@@ -66,7 +68,9 @@ services:
     image: ARGUS_IMAGE
     env:
       - ARGUS_PLATFORM=linuxkit
-      - ARGUS_CONFIG=/var/argus/config.yaml
+      # the settings are on ARGUSBOOT, where any computer edits them; everything else is on ARGUSDATA
+      - ARGUS_CONFIG=/var/argus-boot/config.yaml
+      - ARGUS_DATA=/var/argus
       - PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
     net: host
     pid: host
@@ -76,7 +80,7 @@ services:
       - /dev:/dev
       - /sys:/sys
       - /var/argus:/var/argus
-      - /var/argus-boot:/var/argus-boot:ro
+      - /var/argus-boot:/var/argus-boot
       # dhcpcd's name servers: without it Argus resolves no name
       - /etc/resolv.conf:/etc/resolv.conf:ro
       - /var/argus/samba/etc:/etc/samba

@@ -429,9 +429,10 @@ export interface UpdateStatus {
   latest?: string;
   update_available: boolean;
   published_at?: string;
-  /** Only on the Argus card image, which installs updates from here. */
-  image?: {
-    /** Why this card cannot install updates. */
+  /** The Argus card image, which never installs an update by itself. */
+  card_image: boolean;
+  install: {
+    /** Why updates cannot be installed here. */
     unavailable?: string;
     /** download, write, verify, restart or trial; absent when nothing runs. */
     phase?: string;

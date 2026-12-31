@@ -21,7 +21,7 @@ import (
 
 // NewRouter sets up the gorilla/mux router with all routes and middleware.
 // telegramSvc should be the process-wide instance started in run.go (Sentry watcher + queue); if nil, a new service is used.
-func NewRouter(cfg *config.Config, webFS fs.FS, telegramSvc *telegram.Service, sentryEventsH *handlers.SentryEventsHandler, webhookSvc *webhook.Service, apMgr *system_ap.Manager, chimeSvc *chime.Service, archiveSvc *archive.Service, updateH *handlers.UpdateHandler) http.Handler {
+func NewRouter(cfg *config.Config, webFS fs.FS, telegramSvc *telegram.Service, sentryEventsH *handlers.SentryEventsHandler, webhookSvc *webhook.Service, apMgr *system_ap.Manager, chimeSvc *chime.Service, archiveSvc *archive.Service, updateH *handlers.UpdateHandler, drivesH *handlers.DrivesHandler) http.Handler {
 	r := mux.NewRouter()
 
 	r.Use(middleware.RealIP)
@@ -45,7 +45,7 @@ func NewRouter(cfg *config.Config, webFS fs.FS, telegramSvc *telegram.Service, s
 	})
 
 	// Gate /api/ behind a session cookie (except the auth endpoints themselves).
-	r.Use(middleware.RequireAuth(cfg, cfg.Web.SecretKey, handlers.SessionCookie))
+	r.Use(middleware.RequireAuth(cfg, handlers.SessionCookie))
 
 	maxBody := int64(cfg.Web.MaxUploadSizeMB) * 1024 * 1024
 	r.Use(func(next http.Handler) http.Handler {
@@ -106,6 +106,7 @@ func NewRouter(cfg *config.Config, webFS fs.FS, telegramSvc *telegram.Service, s
 	api.HandleFunc("/login", authH.Login).Methods("POST")
 	api.HandleFunc("/logout", authH.Logout).Methods("POST")
 	api.HandleFunc("/auth/status", authH.Status).Methods("GET")
+	api.HandleFunc("/auth/setup", authH.Setup).Methods("POST")
 
 	// Mode control
 	api.HandleFunc("/status", modeH.Status).Methods("GET")
@@ -273,6 +274,10 @@ func NewRouter(cfg *config.Config, webFS fs.FS, telegramSvc *telegram.Service, s
 	// Update
 	api.HandleFunc("/update/status", updateH.Status).Methods("GET")
 	api.HandleFunc("/update/install", updateH.Install).Methods("POST")
+
+	// Drives
+	api.HandleFunc("/drives", drivesH.Status).Methods("GET")
+	api.HandleFunc("/drives", drivesH.Recreate).Methods("POST")
 
 	// System power
 	api.HandleFunc("/system/reboot", powerH.Reboot).Methods("POST")

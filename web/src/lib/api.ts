@@ -196,6 +196,14 @@ export interface AuthStatus {
   enabled: boolean;
   authenticated: boolean;
   using_default: boolean;
+  /** Login is on and nobody set a password yet. */
+  needs_password?: boolean;
+  /** config.yaml has an error: Argus does nothing else until it is fixed. */
+  config_error?: string;
+}
+
+export function setupPassword(username: string, password: string): Promise<{ status: string; using_default: boolean }> {
+  return post("/api/auth/setup", { username, password });
 }
 
 export function getAuthStatus(): Promise<AuthStatus> {
@@ -744,6 +752,33 @@ export function getUpdateStatus(): Promise<UpdateStatus> {
 
 export function installUpdate(): Promise<StatusResponse> {
   return post<StatusResponse>("/api/update/install");
+}
+
+export interface DriveSettings {
+  show_size: string;
+  music_size: string;
+  show_enabled: boolean;
+  music_enabled: boolean;
+}
+
+export interface DrivesStatus {
+  settings: DriveSettings;
+  cam_bytes: number;
+  show_bytes: number;
+  music_bytes: number;
+  /** config.yaml asks for other drives than there are. */
+  differ: boolean;
+  busy: boolean;
+  error: string;
+}
+
+export function getDrives(): Promise<DrivesStatus> {
+  return request<DrivesStatus>("/api/drives");
+}
+
+/** Makes every drive again with these settings. Erases them all. */
+export function recreateDrives(settings: DriveSettings): Promise<StatusResponse> {
+  return post<StatusResponse>("/api/drives", { ...settings, erase: true });
 }
 
 // ──────────────────────────────────────────────

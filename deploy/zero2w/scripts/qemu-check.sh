@@ -40,7 +40,7 @@ sed -e 's/part2_size: ""/part2_size: 128M/' -e 's/part3_size: ""/part3_size: 128
 # an SD card's size is a power of two in QEMU; 4 GiB leaves room to grow ARGUSDATA and for the drive images. The
 # container writes as root: the card goes back to this user, for QEMU
 docker run --rm -e OWNER="$(id -u):$(id -g)" -v "$PWD/scripts:/s:ro" -v "$PWD/$O:/o" "$ALPINE" sh -c 'sh /s/mkimg.sh /o/boot /o/slot /o/qemu/zero2w-squashfs.img \
-	/o/qemu/card.img >/dev/null && mcopy -i /o/qemu/card.img@@4194304 /o/qemu/user-data /o/qemu/network-config /o/qemu/config.yaml ::/ &&
+	/o/qemu/card.img >/dev/null && mcopy -o -i /o/qemu/card.img@@4194304 /o/qemu/user-data /o/qemu/network-config /o/qemu/config.yaml ::/ &&
 	apk add -q dtc && cp /o/slot/bcm2837-rpi-zero-2-w.dtb /o/qemu/qemu.dtb &&
 	fdtput -t s /o/qemu/qemu.dtb /soc/watchdog@7e100000 status disabled &&
 	truncate -s 4294967296 /o/qemu/card.img && chown -R "$OWNER" /o/qemu'

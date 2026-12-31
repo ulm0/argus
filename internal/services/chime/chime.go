@@ -26,10 +26,11 @@ type Service struct {
 }
 
 func NewService(cfg *config.Config) *Service {
+	st := openState(cfg)
 	return &Service{
 		cfg:       cfg,
-		scheduler: NewScheduler(cfg),
-		groups:    NewGroupManager(cfg),
+		scheduler: newScheduler(cfg, st),
+		groups:    newGroupManager(cfg, st),
 	}
 }
 
@@ -465,7 +466,7 @@ func (s *Service) GetActiveChimeInfo(mountPath string) (name string, exists bool
 
 // Scheduler types and implementation
 
-type ScheduleType string
+type ScheduleType = config.ScheduleType
 
 const (
 	ScheduleWeekly    ScheduleType = "weekly"
@@ -474,56 +475,32 @@ const (
 	ScheduleRecurring ScheduleType = "recurring"
 )
 
-type Schedule struct {
-	ID            string       `json:"id"`
-	ChimeFilename string       `json:"chime_filename"`
-	Time          string       `json:"time"`
-	Type          ScheduleType `json:"type"`
-	Days          []int        `json:"days,omitempty"`
-	Month         int          `json:"month,omitempty"`
-	Day           int          `json:"day,omitempty"`
-	Holiday       string       `json:"holiday,omitempty"`
-	Interval      string       `json:"interval,omitempty"`
-	Name          string       `json:"name,omitempty"`
-	Enabled       bool         `json:"enabled"`
-	LastRun       *time.Time   `json:"last_run,omitempty"`
-}
+type Schedule = config.ChimeSchedule
 
+// Scheduler keeps the schedules, which are config.yaml's. When each last ran is state, not a setting.
 type Scheduler struct {
 	cfg       *config.Config
 	mu        sync.Mutex
 	schedules []Schedule
-	filePath  string
+	state     *stateFile
 }
 
 func NewScheduler(cfg *config.Config) *Scheduler {
-	s := &Scheduler{
-		cfg:      cfg,
-		filePath: filepath.Join(cfg.GadgetDir, "chime_schedules.json"),
+	return newScheduler(cfg, openState(cfg))
+}
+
+func newScheduler(cfg *config.Config, st *stateFile) *Scheduler {
+	s := &Scheduler{cfg: cfg, state: st, schedules: cfg.ChimeSettings().Schedules}
+	for i := range s.schedules {
+		s.schedules[i].LastRun = st.lastRun(s.schedules[i].ID)
 	}
-	s.load()
 	return s
 }
 
-func (s *Scheduler) load() {
-	data, err := os.ReadFile(s.filePath)
-	if err != nil {
-		return
-	}
-	json.Unmarshal(data, &s.schedules)
-}
-
 func (s *Scheduler) save() error {
-	data, err := json.MarshalIndent(s.schedules, "", "  ")
-	if err != nil {
-		return err
-	}
-	// Write atomically via temp file + rename to prevent corruption on power loss.
-	tmp := s.filePath + ".tmp"
-	if err := os.WriteFile(tmp, data, 0644); err != nil {
-		return err
-	}
-	return os.Rename(tmp, s.filePath)
+	c := s.cfg.ChimeSettings()
+	c.Schedules = s.schedules
+	return s.cfg.SetChimeSettings(c)
 }
 
 func (s *Scheduler) AddSchedule(sched Schedule) (string, error) {
@@ -632,72 +609,46 @@ func (s *Scheduler) RecordExecution(id string) {
 			break
 		}
 	}
-	if err := s.save(); err != nil {
+	if err := s.state.setLastRun(id, now); err != nil {
 		logger.L.WithError(err).Warn("failed to persist schedule execution record")
 	}
 }
 
 // Chime Groups
 
-type ChimeGroup struct {
-	ID          string   `json:"id"`
-	Name        string   `json:"name"`
-	Description string   `json:"description,omitempty"`
-	Chimes      []string `json:"chimes"`
-}
+type ChimeGroup = config.ChimeGroup
 
-type RandomConfig struct {
-	Enabled  bool   `json:"enabled"`
-	GroupID  string `json:"group_id"`
-	LastUsed string `json:"last_used,omitempty"`
-}
+type RandomConfig = config.ChimeRandomConfig
 
+// GroupManager keeps the chime groups and the random mode, which are config.yaml's.
 type GroupManager struct {
 	cfg          *config.Config
 	mu           sync.Mutex
 	groups       []ChimeGroup
 	randomConfig RandomConfig
-	groupsFile   string
-	randomFile   string
+	state        *stateFile
 }
 
 func NewGroupManager(cfg *config.Config) *GroupManager {
-	gm := &GroupManager{
-		cfg:        cfg,
-		groupsFile: filepath.Join(cfg.GadgetDir, "chime_groups.json"),
-		randomFile: filepath.Join(cfg.GadgetDir, "chime_random_config.json"),
-	}
-	gm.loadGroups()
-	gm.loadRandomConfig()
-	return gm
+	return newGroupManager(cfg, openState(cfg))
 }
 
-func (gm *GroupManager) loadGroups() {
-	data, _ := os.ReadFile(gm.groupsFile)
-	json.Unmarshal(data, &gm.groups)
+func newGroupManager(cfg *config.Config, st *stateFile) *GroupManager {
+	c := cfg.ChimeSettings()
+	c.Random.LastUsed = st.lastUsed()
+	return &GroupManager{cfg: cfg, groups: c.Groups, randomConfig: c.Random, state: st}
 }
 
 func (gm *GroupManager) saveGroups() error {
-	data, _ := json.MarshalIndent(gm.groups, "", "  ")
-	tmp := gm.groupsFile + ".tmp"
-	if err := os.WriteFile(tmp, data, 0644); err != nil {
-		return err
-	}
-	return os.Rename(tmp, gm.groupsFile)
-}
-
-func (gm *GroupManager) loadRandomConfig() {
-	data, _ := os.ReadFile(gm.randomFile)
-	json.Unmarshal(data, &gm.randomConfig)
+	c := gm.cfg.ChimeSettings()
+	c.Groups = gm.groups
+	return gm.cfg.SetChimeSettings(c)
 }
 
 func (gm *GroupManager) saveRandomConfig() error {
-	data, _ := json.MarshalIndent(gm.randomConfig, "", "  ")
-	tmp := gm.randomFile + ".tmp"
-	if err := os.WriteFile(tmp, data, 0644); err != nil {
-		return err
-	}
-	return os.Rename(tmp, gm.randomFile)
+	c := gm.cfg.ChimeSettings()
+	c.Random = gm.randomConfig
+	return gm.cfg.SetChimeSettings(c)
 }
 
 func (gm *GroupManager) ListGroups() []ChimeGroup {
@@ -833,7 +784,7 @@ func (gm *GroupManager) SelectRandomChime(avoidChime string) string {
 
 			selected := candidates[rand.Intn(len(candidates))]
 			gm.randomConfig.LastUsed = selected
-			if err := gm.saveRandomConfig(); err != nil {
+			if err := gm.state.setLastUsed(selected); err != nil {
 				logger.L.WithError(err).Warn("failed to persist random chime selection")
 			}
 			return selected

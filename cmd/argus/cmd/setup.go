@@ -2,6 +2,7 @@ package cmd
 
 import (
 	"bufio"
+	"cmp"
 	"embed"
 	"fmt"
 	"io"
@@ -23,116 +24,6 @@ import (
 	"github.com/ulm0/argus/internal/system/mount"
 	"github.com/ulm0/argus/internal/system/watchdog"
 )
-
-const defaultConfigYAML = `installation:
-  target_user: pi # replaced at runtime by the detected non-root user
-  mount_dir: /mnt/gadget
-  archive_path: ""
-  boot_present_on_start: true
-  boot_cleanup_on_start: true
-  boot_random_chime_on_start: false
-  boot_block_until_ready: true
-
-disk_images:
-  cam_name: usb_cam.img
-  lightshow_name: usb_lightshow.img
-  cam_label: TeslaCam
-  lightshow_label: Lightshow
-  music_name: usb_music.img
-  music_label: Music
-  part2_enabled: true
-  chimes_enabled: true
-  lightshow_enabled: true
-  wraps_enabled: true
-  music_enabled: true
-  music_fs: fat32
-  boot_fsck_enabled: true
-
-setup:
-  part2_size: ""
-  part3_size: ""
-  reserve_size: ""
-
-network:
-  samba_password: tesla
-  samba_enabled: true
-  web_port: 80
-
-offline_ap:
-  enabled: true
-  interface: wlan0
-  ssid: Argus
-  passphrase: argus1234
-  channel: 6
-  ipv4_cidr: 192.168.4.1/24
-  dhcp_start: 192.168.4.10
-  dhcp_end: 192.168.4.50
-  check_interval: 20
-  disconnect_grace: 30
-  min_rssi: -70
-  stable_seconds: 20
-  ping_target: 8.8.8.8
-  retry_seconds: 300
-  virtual_interface: uap0
-  force_mode: auto
-  share_internet: false
-
-system:
-  config_file: /boot/firmware/config.txt
-  samba_conf: /etc/samba/smb.conf
-  reapply_sysctl_on_start: true
-  watchdog_enabled: true
-  watchdog_timeout_sec: 60
-
-web:
-  secret_key: CHANGE-THIS-TO-A-RANDOM-SECRET-KEY-ON-FIRST-INSTALL
-  max_lock_chime_size: 1048576
-  max_lock_chime_duration: 10.0
-  min_lock_chime_duration: 0.3
-  speed_range_min: 0.5
-  speed_range_max: 2.0
-  speed_step: 0.05
-  lock_chime_filename: LockChime.wav
-  chimes_folder: Chimes
-  boombox_folder: Boombox
-  lightshow_folder: LightShow
-  max_upload_size_mb: 2048
-  max_upload_chunk_mb: 16
-  auth_enabled: true
-  auth_username: admin
-  auth_password: argus
-
-telegram:
-  enabled: false
-  bot_token: ""
-  chat_id: ""
-  offline_mode: queue
-  max_queue_size: 50
-  video_quality: hd
-
-webhook:
-  enabled: false
-  url: ""
-  secret: ""
-
-update:
-  auto_update: false
-  check_on_startup: true
-  channel: stable
-
-archive:
-  enabled: false
-  ssid: ""
-  target_path: ""
-  include_recent: false
-
-viewer_prefs:
-  speed_unit: kph
-  hud_scale: 1.0
-  map_scale: 1.0
-
-log_level: debug
-`
 
 func NewSetupCmd(templates *embed.FS) *cobra.Command {
 	var (
@@ -177,15 +68,27 @@ Must be run as root (sudo).`,
 			if err := os.MkdirAll(installDir, 0755); err != nil {
 				return fmt.Errorf("create install dir: %w", err)
 			}
-			created, err := setupWriteConfig(cfgPath)
-			if err != nil {
+			if err := setupWriteConfig(cfgPath); err != nil {
 				return err
 			}
 			cfg, err := loadSetupConfig(cfgPath)
 			if err != nil {
 				return err
 			}
-			if err := setupDiskImages(installDir, showSize, musicSize, cfg); err != nil {
+			// options are settings like any other: they go to the file
+			for _, o := range []struct {
+				flag, env string
+				to        *string
+			}{{showSize, "ARGUS_SHOW_SIZE", &cfg.Setup.Part2Size}, {musicSize, "ARGUS_MUSIC_SIZE", &cfg.Setup.Part3Size}} {
+				if v := cmp.Or(o.flag, os.Getenv(o.env)); v != "" {
+					*o.to = v
+				}
+			}
+			fillCredentials(cfg)
+			if err := cfg.Save(); err != nil {
+				return err
+			}
+			if err := setupDiskImages(installDir, cfg); err != nil {
 				return err
 			}
 			if err := setupSeedFolders(installDir, cfg); err != nil {
@@ -223,11 +126,9 @@ Must be run as root (sudo).`,
 			fmt.Printf("  Data:    %s\n", installDir)
 			fmt.Printf("  Binary:  /usr/local/bin/argus\n")
 			fmt.Printf("  Service: argus.service\n\n")
-			if created {
-				printCredentialsHint(cfgPath)
-				fmt.Println()
-			}
-			fmt.Println("  Edit config.yaml (or the Settings page) to change any of these.")
+			fmt.Println("  After the restart, open the web UI: the first visit asks for a password.")
+			fmt.Println("  The Samba and access point passwords are in config.yaml.")
+			fmt.Println("  Change settings in the web UI or in config.yaml.")
 			fmt.Println()
 			setupReboot()
 			return nil
@@ -236,8 +137,8 @@ Must be run as root (sudo).`,
 
 	c.Flags().StringVarP(&cfgPath, "config", "c", "", "path to write config.yaml (default: <dir>/config.yaml)")
 	c.Flags().StringVar(&installDir, "dir", "", "data directory (default: ~/.argus/)")
-	c.Flags().StringVar(&showSize, "show-size", "", "LightShow image size (default: 10G, env: ARGUS_SHOW_SIZE)")
-	c.Flags().StringVar(&musicSize, "music-size", "", "Music image size (default: 32G, env: ARGUS_MUSIC_SIZE)")
+	c.Flags().StringVar(&showSize, "show-size", "", "LightShow image size, saved as setup.part2_size (env: ARGUS_SHOW_SIZE)")
+	c.Flags().StringVar(&musicSize, "music-size", "", "Music image size, saved as setup.part3_size (env: ARGUS_MUSIC_SIZE)")
 	return c
 }
 
@@ -342,130 +243,17 @@ func loadSetupConfig(cfgPath string) (*config.Config, error) {
 	return cfg, nil
 }
 
-// setupWriteConfig writes a new config.yaml with its own credentials and
-// reports whether it did; an existing config is kept.
-func setupWriteConfig(cfgPath string) (bool, error) {
-	if _, err := os.Stat(cfgPath); err == nil {
-		setupLog("Config already exists at %s", cfgPath)
-		return false, nil
-	}
-	setupLog("Creating default config.yaml...")
-	content := buildGenerateContent(currentUser(), newCredentials())
-	// Config holds secrets — restrict to the owner.
-	if err := os.WriteFile(cfgPath, []byte(content), 0600); err != nil {
-		return false, fmt.Errorf("write config: %w", err)
-	}
-	setupLog("Config created at %s", cfgPath)
-	return true, nil
-}
-
-func setupDiskImages(installDir, showSize, musicSize string, cfg *config.Config) error {
-	setupLog("Creating disk images...")
-	if showSize == "" {
-		if v := os.Getenv("ARGUS_SHOW_SIZE"); v != "" {
-			showSize = v
-		} else if cfg.Setup.Part2Size != "" {
-			showSize = cfg.Setup.Part2Size
-		} else {
-			showSize = "10G"
-		}
-	}
-	if musicSize == "" {
-		if v := os.Getenv("ARGUS_MUSIC_SIZE"); v != "" {
-			musicSize = v
-		} else if cfg.Setup.Part3Size != "" {
-			musicSize = cfg.Setup.Part3Size
-		} else {
-			musicSize = "32G"
-		}
-	}
-
-	reserveSize := cfg.Setup.ReserveSize
-	if reserveSize == "" {
-		reserveSize = "5G"
-	}
-
-	// Compute TeslaCam size: available space minus reserve and any enabled optional images.
-	var optionalBytes int64
-	if cfg.DiskImages.Part2Enabled {
-		optionalBytes += parseSizeToBytes(showSize)
-	}
-	if cfg.DiskImages.MusicEnabled {
-		optionalBytes += parseSizeToBytes(musicSize)
-	}
-	camSize, err := computeCamSize(installDir, reserveSize, optionalBytes)
+// setupWriteConfig writes config.yaml from the template; an existing one is kept.
+func setupWriteConfig(cfgPath string) error {
+	wrote, err := writeGenerateConfig(cfgPath, configFor(currentUser()), false)
 	if err != nil {
-		return fmt.Errorf("compute TeslaCam size: %w", err)
+		return fmt.Errorf("write config: %w", err)
 	}
-	setupLog("TeslaCam image size: %s (remaining space)", camSize)
-
-	type imgDef struct {
-		name    string
-		size    string
-		fsType  string // "exfat" or "vfat"
-		label   string
-		warnMsg string
-		enabled bool
+	if wrote {
+		setupLog("Config created at %s", cfgPath)
+	} else {
+		setupLog("Using the config at %s", cfgPath)
 	}
-
-	images := []imgDef{
-		{
-			name:    "usb_cam.img",
-			size:    camSize,
-			fsType:  "exfat",
-			label:   "TeslaCam",
-			warnMsg: "TeslaCam image already exists, skipping",
-			enabled: true,
-		},
-		{
-			name:    "usb_lightshow.img",
-			size:    showSize,
-			fsType:  "vfat",
-			label:   "Lightshow",
-			warnMsg: "LightShow image already exists, skipping",
-			enabled: cfg.DiskImages.Part2Enabled,
-		},
-		{
-			name:    "usb_music.img",
-			size:    musicSize,
-			fsType:  "vfat",
-			label:   "Music",
-			warnMsg: "Music image already exists, skipping",
-			enabled: cfg.DiskImages.MusicEnabled,
-		},
-	}
-
-	for _, img := range images {
-		if !img.enabled {
-			setupLog("Skipping %s image (disabled in config)", img.label)
-			continue
-		}
-
-		imgPath := filepath.Join(installDir, img.name)
-		if _, err := os.Stat(imgPath); err == nil {
-			setupWarn(img.warnMsg)
-			continue
-		}
-
-		setupLog("Creating %s image (%s)...", img.label, img.size)
-		if err := createSparseFile(imgPath, img.size); err != nil {
-			return fmt.Errorf("create %s: %w", img.name, err)
-		}
-
-		var err error
-		switch img.fsType {
-		case "exfat":
-			err = runCmd("mkfs.exfat", "-n", img.label, imgPath)
-		case "vfat":
-			err = runCmd("mkfs.vfat", "-F", "32", "-n", img.label, imgPath)
-		}
-		if err != nil {
-			_ = os.Remove(imgPath) // no filesystem: the next run must not take it for a drive
-			return fmt.Errorf("mkfs.%s %s: %w", img.fsType, img.name, err)
-		}
-	}
-
-	setupLog("Disk images created")
 	return nil
 }
 
@@ -475,7 +263,7 @@ func imageDriveImages(cfg *config.Config) error {
 	if _, err := os.Stat(filepath.Join(cfg.GadgetDir, "usb_cam.img")); err == nil {
 		return nil
 	}
-	if err := setupDiskImages(cfg.GadgetDir, "", "", cfg); err != nil {
+	if err := setupDiskImages(cfg.GadgetDir, cfg); err != nil {
 		return err
 	}
 	return setupSeedFolders(cfg.GadgetDir, cfg)
@@ -852,12 +640,12 @@ func runCmdSilent(name string, args ...string) {
 	_ = cmd.Run()
 }
 
-func createSparseFile(path, size string) error {
+func createSparseFile(path string, size int64) error {
 	f, err := os.OpenFile(path, os.O_RDWR|os.O_CREATE|os.O_EXCL, 0644)
 	if err != nil {
 		return err
 	}
-	if err := f.Truncate(parseSizeToBytes(size)); err != nil {
+	if err := f.Truncate(size); err != nil {
 		f.Close()
 		return err
 	}
@@ -924,24 +712,6 @@ func appendLineIfMissing(filePath, line string) error {
 // computeCamSize calculates how many GiB to allocate for the TeslaCam image.
 // It takes available filesystem space, subtracts the reserve and the sum of
 // already-accounted optional image sizes, and returns a size string like "47G".
-func computeCamSize(installDir, reserveSize string, optionalBytes int64) (string, error) {
-	var stat syscall.Statfs_t
-	if err := syscall.Statfs(installDir, &stat); err != nil {
-		return "", fmt.Errorf("statfs %s: %w", installDir, err)
-	}
-	availBytes := int64(stat.Bavail) * int64(stat.Bsize)
-	reserveBytes := parseSizeToBytes(reserveSize)
-	camBytes := availBytes - reserveBytes - optionalBytes
-	if camBytes <= 0 {
-		return "", fmt.Errorf("not enough free space: available=%dG reserve=%dG optional=%dG",
-			availBytes/1024/1024/1024,
-			reserveBytes/1024/1024/1024,
-			optionalBytes/1024/1024/1024,
-		)
-	}
-	return fmt.Sprintf("%dG", camBytes/1024/1024/1024), nil
-}
-
 // parseSizeToBytes converts a human-readable size string (e.g. "10G", "512M") to bytes.
 // Supported suffixes: G/g (GiB), M/m (MiB), K/k (KiB). Bare numbers are treated as bytes.
 func parseSizeToBytes(s string) int64 {
