@@ -53,7 +53,7 @@ func NewRunCmd(webContent *embed.FS) *cobra.Command {
 			runCtx, runCancel := context.WithCancel(context.Background())
 			defer runCancel()
 			if platform.LinuxKit() { // before the config: with an error in it the web UI must still be reachable
-				config.Writable = writableBoot
+				config.Replace = newBootVolume().replace
 				clock.Start(runCtx, filepath.Join(imageDataDir, "clock"))
 				_ = os.MkdirAll("/run/dbus", 0755) // dbus-daemon's socket directory; it does not create it
 				platform.StartDaemons(runCtx, platform.Daemons, 5*time.Second)

@@ -44,8 +44,10 @@ func NewFirstbootCmd() *cobra.Command {
 			if !platform.LinuxKit() {
 				return errors.New("firstboot runs on the Argus LinuxKit image only")
 			}
-			config.Writable = writableBoot
-			return firstboot(bootDir, dataDir)
+			v := newBootVolume()
+			v.dataDir = dataDir
+			config.Replace = v.replace
+			return firstboot(v, bootDir)
 		},
 	}
 	c.Flags().StringVar(&bootDir, "boot", imageBootDir, "the boot partition")
@@ -53,7 +55,8 @@ func NewFirstbootCmd() *cobra.Command {
 	return c
 }
 
-func firstboot(bootDir, dataDir string) error {
+func firstboot(v *bootVolume, bootDir string) error {
+	dataDir := v.dataDir
 	for _, d := range []struct {
 		path string
 		mode os.FileMode
@@ -86,7 +89,7 @@ func firstboot(bootDir, dataDir string) error {
 	}
 
 	// last: a mistake in the file must not take the Wi-Fi or SSH away. argus run shows it in the web UI
-	path, err := bootConfig(bootDir, dataDir)
+	path, err := v.bootConfig(bootDir)
 	if err != nil {
 		return err
 	}
@@ -104,7 +107,7 @@ func firstboot(bootDir, dataDir string) error {
 	if err := cfg.Save(); err != nil {
 		return err
 	}
-	if err := backupConfig(path, dataDir); err != nil {
+	if err := v.backupConfig(path); err != nil {
 		return err
 	}
 	return setupSamba(cfg, dataDir)
