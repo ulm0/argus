@@ -89,6 +89,35 @@ func WriteFile(path string, data []byte) error {
 	})
 }
 
+// Parse reads a config file without using it: no defaults, nothing written.
+func Parse(path string) (*Config, error) {
+	b, err := os.ReadFile(path)
+	if err != nil {
+		return nil, fmt.Errorf("read config: %w", err)
+	}
+	c := &Config{}
+	if err := yaml.Unmarshal(b, c); err != nil {
+		return nil, fmt.Errorf("config.yaml: %w", err)
+	}
+	return c, nil
+}
+
+// MoveTo makes path the config file. It must hold a config already: only the settings that differ are written, so its
+// comments stay.
+func (c *Config) MoveTo(path string) error {
+	there, err := Parse(path)
+	if err != nil {
+		return err
+	}
+	c.saveMu.Lock()
+	defer c.saveMu.Unlock()
+	if c.saved, err = toNode(there); err != nil {
+		return err
+	}
+	c.ConfigFilePath = path
+	return c.save()
+}
+
 func toNode(v any) (*yaml.Node, error) {
 	var n yaml.Node
 	if err := n.Encode(v); err != nil {

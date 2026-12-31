@@ -123,6 +123,8 @@ type OfflineAPConfig struct {
 }
 
 type SystemConfig struct {
+	// TimeZone is an IANA name; empty is the system's.
+	TimeZone             string `yaml:"time_zone"`
 	ConfigFile           string `yaml:"config_file"`
 	SambaConf            string `yaml:"samba_conf"`
 	ReapplySysctlOnStart bool   `yaml:"reapply_sysctl_on_start"`
@@ -233,14 +235,9 @@ var (
 )
 
 func Load(path string) (*Config, error) {
-	data, err := os.ReadFile(path)
+	cfg, err := Parse(path)
 	if err != nil {
-		return nil, fmt.Errorf("read config: %w", err)
-	}
-
-	cfg := &Config{}
-	if err := yaml.Unmarshal(data, cfg); err != nil {
-		return nil, fmt.Errorf("parse config: %w", err)
+		return nil, err
 	}
 
 	cfg.ConfigFilePath = path

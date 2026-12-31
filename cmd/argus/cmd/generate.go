@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/spf13/cobra"
+	argus "github.com/ulm0/argus"
 	"github.com/ulm0/argus/internal/config"
 )
 
@@ -26,7 +27,7 @@ func NewGenerateCmd() *cobra.Command {
 This command does not install anything; it only writes the template configuration.
 After editing the file, run "sudo argus setup" to install the system.`,
 		RunE: func(cmd *cobra.Command, args []string) error {
-			content := buildGenerateContent(currentUser(), newCredentials())
+			content := configFor(currentUser())
 
 			resolvedOut, err := resolveGenerateOutputPath(output)
 			if err != nil {
@@ -40,7 +41,6 @@ After editing the file, run "sudo argus setup" to install the system.`,
 
 			if wrote {
 				fmt.Printf("[+] Config generated at %s\n", resolvedOut)
-				printCredentialsHint(resolvedOut)
 				printGenerateNotice(resolvedOut)
 				return nil
 			}
@@ -85,18 +85,19 @@ func expandPath(p string) string {
 	return p
 }
 
-// initialCredentials are the per-device passwords a new config.yaml gets, so
-// no two installs share the template's sample values.
-type initialCredentials struct {
-	Samba, APPassphrase, WebPassword string
-}
-
-func newCredentials() initialCredentials {
-	return initialCredentials{
-		Samba:        randomPassword(12),
-		APPassphrase: randomPassword(12), // WPA2 needs at least 8
-		WebPassword:  randomPassword(12),
+// fillCredentials replaces blank or sample passwords, so no two installs share one. The web password is not here: the
+// first visit sets it. It reports whether it changed something.
+func fillCredentials(cfg *config.Config) (changed bool) {
+	if p := cfg.Network.SambaPassword; p == "" || p == config.DefaultSambaPassword {
+		cfg.Network.SambaPassword, changed = randomPassword(12), true
 	}
+	if p := cfg.OfflineAP.Passphrase; p == "" || p == config.DefaultAPPassphrase {
+		cfg.OfflineAP.Passphrase, changed = randomPassword(12), true // WPA2 needs at least 8
+	}
+	if cfg.Web.AuthPassword == config.DefaultAuthPassword {
+		cfg.Web.AuthPassword, changed = "", true
+	}
+	return changed
 }
 
 // randomPassword draws from lowercase letters and digits without look-alikes
@@ -114,29 +115,9 @@ func randomPassword(n int) string {
 	return string(b)
 }
 
-// printCredentialsHint says where the generated credentials are. They are not
-// printed: setup's output can end up in logs, and config.yaml is mode 0600.
-func printCredentialsHint(cfgPath string) {
-	fmt.Printf("\n  Generated a random web password (user %s), Samba password and AP passphrase.\n"+
-		"  Read them with:\n"+
-		"    sudo grep -E 'auth_password|samba_password|passphrase' %s\n",
-		config.DefaultAuthUsername, cfgPath)
-}
-
-// buildGenerateContent renders the initial config.yaml template for the given
-// target user, with its own credentials in place of the sample ones.
-func buildGenerateContent(targetUser string, c initialCredentials) string {
-	return withCredentials(defaultConfigYAML, targetUser, c)
-}
-
-// withCredentials puts this device's user and credentials in place of the template's samples in content.
-func withCredentials(content, targetUser string, c initialCredentials) string {
-	return strings.NewReplacer(
-		"target_user: pi", "target_user: "+targetUser,
-		"samba_password: "+config.DefaultSambaPassword, "samba_password: "+c.Samba,
-		"passphrase: "+config.DefaultAPPassphrase, "passphrase: "+c.APPassphrase,
-		"auth_password: "+config.DefaultAuthPassword, "auth_password: "+c.WebPassword,
-	).Replace(content)
+// configFor is the template with its target user.
+func configFor(targetUser string) string {
+	return strings.Replace(argus.ConfigTemplate, "target_user: pi", "target_user: "+targetUser, 1)
 }
 
 func printGenerateNotice(outPath string) {

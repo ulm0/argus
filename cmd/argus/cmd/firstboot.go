@@ -10,6 +10,8 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"regexp"
+	"slices"
 	"strings"
 	"syscall"
 
@@ -22,16 +24,16 @@ import (
 
 // The image's paths (deploy/zero2w/os/zero2w.yml binds them).
 const (
-	imageBootDir  = "/var/argus-boot" // ARGUSBOOT, read-only
+	imageBootDir  = "/var/argus-boot" // ARGUSBOOT, read-only but while config.yaml is saved
 	imageDataDir  = "/var/argus"      // ARGUSDATA
 	imageMountDir = "/run/argus/mnt"  // the drive images' partitions: tmpfs, shared with smbd
 	imageUser     = "argus"           // owns the images and is the Samba user (uid 1000 in the argus and samba images)
 )
 
 // NewFirstbootCmd prepares the data partition on the LinuxKit image, as an onboot step before the services: its
-// directories, a config.yaml with this device's own credentials, Samba's config and password, and what Raspberry Pi
-// Imager's customisation put on the boot partition (SSH keys, Wi-Fi, hostname). It runs on every boot; each part is
-// written only when it is missing, so a later change made in the UI or over SSH is never undone.
+// directories, config.yaml on the boot volume with this device's own credentials, Samba's config and password, and what Raspberry Pi
+// Imager's customisation put on the boot partition (SSH keys, Wi-Fi, hostname). It runs on every boot; what
+// the UI or a person changed later is never undone.
 func NewFirstbootCmd() *cobra.Command {
 	var bootDir, dataDir string
 	c := &cobra.Command{
@@ -42,6 +44,7 @@ func NewFirstbootCmd() *cobra.Command {
 			if !platform.LinuxKit() {
 				return errors.New("firstboot runs on the Argus LinuxKit image only")
 			}
+			config.Writable = writableBoot
 			return firstboot(bootDir, dataDir)
 		},
 	}
@@ -66,21 +69,6 @@ func firstboot(bootDir, dataDir string) error {
 		fmt.Fprintf(os.Stderr, "firstboot: Raspberry Pi Imager settings: %v\n", err)
 	}
 
-	cfgPath := filepath.Join(dataDir, "config.yaml")
-	base, from := defaultConfigYAML, "the template"
-	if b, err := os.ReadFile(filepath.Join(bootDir, "config.yaml")); err == nil {
-		base, from = string(b), "config.yaml on the boot partition"
-	} else if !errors.Is(err, os.ErrNotExist) {
-		return fmt.Errorf("config.yaml on the boot partition: %w", err)
-	}
-	wrote, err := writeGenerateConfig(cfgPath, imageConfig(withCredentials(base, imageUser, newCredentials())), false)
-	if err != nil {
-		return fmt.Errorf("config.yaml: %w", err)
-	}
-	if wrote {
-		fmt.Printf("firstboot: wrote %s from %s, with this device's own credentials in place of the samples\n", cfgPath, from)
-	}
-
 	if err := importSSHKeys(bootDir, dataDir, settings.AuthorizedKeys); err != nil {
 		return err
 	}
@@ -93,36 +81,96 @@ func firstboot(bootDir, dataDir string) error {
 	if err := applyHostname(dataDir, settings.Hostname); err != nil {
 		fmt.Fprintf(os.Stderr, "firstboot: hostname: %v\n", err)
 	}
-	return setupSamba(cfgPath, dataDir)
+	if err := sshUser(dataDir, settings); err != nil {
+		return fmt.Errorf("SSH user: %w", err)
+	}
+
+	// last: a mistake in the file must not take the Wi-Fi or SSH away. argus run shows it in the web UI
+	path, err := bootConfig(bootDir, dataDir)
+	if err != nil {
+		return err
+	}
+	cfg, err := config.Load(path)
+	if err != nil {
+		fmt.Fprintf(os.Stderr, "firstboot: %v\n", err)
+		return nil
+	}
+	fillCredentials(cfg)
+	// the root is read-only, so the drives are mounted on tmpfs
+	cfg.Installation.TargetUser, cfg.Installation.MountDir = imageUser, imageMountDir
+	if cfg.System.TimeZone == "" {
+		cfg.System.TimeZone = settings.TimeZone
+	}
+	if err := cfg.Save(); err != nil {
+		return err
+	}
+	if err := backupConfig(path, dataDir); err != nil {
+		return err
+	}
+	return setupSamba(cfg, dataDir)
 }
 
-// imageConfig adapts the config template to the image: the root is read-only, so the partitions are mounted on tmpfs.
-func imageConfig(content string) string {
-	return strings.Replace(content, "mount_dir: /mnt/gadget", "mount_dir: "+imageMountDir, 1)
-}
-
-// importSSHKeys writes ssh/authorized_keys once: Imager's keys, or else an authorized_keys file on the boot
-// partition (a card flashed without Imager). With none, sshd accepts no login (it takes no passwords).
+// importSSHKeys adds the keys on the boot volume (Imager's, and an authorized_keys file) to the ones on ARGUSDATA. It
+// does so on every start: a wrong key is corrected by putting the right one on the card.
 func importSSHKeys(bootDir, dataDir string, keys []string) error {
+	if b, err := os.ReadFile(filepath.Join(bootDir, "authorized_keys")); err == nil {
+		keys = append(keys, strings.Split(strings.ReplaceAll(string(b), "\r", "\n"), "\n")...)
+	} else if !errors.Is(err, os.ErrNotExist) {
+		return err
+	}
 	path := filepath.Join(dataDir, "ssh", "authorized_keys")
-	if exists(path) {
-		return nil
+	b, err := os.ReadFile(path)
+	if err != nil && !errors.Is(err, os.ErrNotExist) {
+		return err
 	}
-	content := strings.Join(keys, "\n")
-	if content == "" {
-		b, err := os.ReadFile(filepath.Join(bootDir, "authorized_keys"))
-		if errors.Is(err, os.ErrNotExist) {
-			return nil
-		} else if err != nil {
-			return err
+	content, added := strings.TrimSpace(string(b)), 0
+	have := strings.Split(content, "\n")
+	for _, k := range keys {
+		if k = strings.TrimSpace(k); k == "" || k[0] == '#' || slices.Contains(have, k) {
+			continue
 		}
-		content = strings.TrimSpace(string(b))
+		have = append(have, k)
+		content = strings.TrimSpace(content + "\n" + k)
+		added++
 	}
-	if content == "" {
+	if added == 0 {
 		return nil
 	}
-	fmt.Println("firstboot: SSH keys imported from the boot partition")
+	fmt.Printf("firstboot: %d SSH key(s) added from the boot volume\n", added)
 	return writeFile(path, content+"\n", 0600)
+}
+
+var (
+	sshUserName = regexp.MustCompile(`^[a-z_][a-z0-9_-]{0,31}$`)
+	cryptHash   = regexp.MustCompile(`^\$[56]\$[a-zA-Z0-9./=$]+$`)
+)
+
+// sshUser writes sshd's settings and accounts (os/zero2w.yml binds them into its service): root, with a key only, and
+// the user of Raspberry Pi Imager's customisation, who is root under another name. A password works only if Imager was
+// told to allow it.
+func sshUser(dataDir string, s imager.Settings) error {
+	passwd := "root:x:0:0:root:/root:/bin/sh\nsshd:x:22:22:sshd:/dev/null:/sbin/nologin\nnobody:x:65534:65534:nobody:/:/sbin/nologin\n"
+	shadow := "root:*::0:::::\nsshd:!::0:::::\nnobody:!::0:::::\n"
+	password := "no"
+	if n := s.Username; sshUserName.MatchString(n) && n != "root" && n != "sshd" && n != "nobody" {
+		hash := "*"
+		if s.PasswordLogin && cryptHash.MatchString(s.PasswordHash) {
+			hash, password = s.PasswordHash, "yes"
+		} else if s.PasswordLogin {
+			fmt.Fprintln(os.Stderr, "firstboot: SSH password not usable: sshd here reads only sha256 and sha512 hashes")
+		}
+		passwd += n + ":x:0:0:" + n + ":/root:/bin/sh\n"
+		shadow += n + ":" + hash + "::0:::::\n"
+	}
+	conf := "# written by argus firstboot at every start\n" +
+		"HostKey /var/argus/ssh/ssh_host_ecdsa_key\n" +
+		"AuthorizedKeysFile /var/argus/ssh/authorized_keys\n" +
+		"PermitRootLogin yes\n" + // the user has root's id; root itself has no password
+		"KbdInteractiveAuthentication no\n" +
+		"PasswordAuthentication " + password + "\n"
+	return errors.Join(writeFile(filepath.Join(dataDir, "ssh", "passwd"), passwd, 0644),
+		writeFile(filepath.Join(dataDir, "ssh", "shadow"), shadow, 0600),
+		writeFile(filepath.Join(dataDir, "ssh", "sshd_config"), conf, 0600))
 }
 
 // sshHostKey writes sshd's host key once, on the data partition so it survives updates: ECDSA P-256 in PEM, which
@@ -200,11 +248,7 @@ func validHostname(s string) bool {
 
 // setupSamba writes smb.conf (smbd needs it to start) and adds the Samba user with config.yaml's password, as
 // `argus setup` does on Raspberry Pi OS. The image binds samba/etc and samba/lib as /etc/samba and /var/lib/samba.
-func setupSamba(cfgPath, dataDir string) error {
-	cfg, err := config.Load(cfgPath)
-	if err != nil {
-		return fmt.Errorf("load %s: %w", cfgPath, err)
-	}
+func setupSamba(cfg *config.Config, dataDir string) error {
 	m := samba.NewManager(cfg)
 	if !exists(cfg.System.SambaConf) {
 		if err := m.GenerateConfig(); err != nil {

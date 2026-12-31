@@ -64,6 +64,41 @@ func (s *Service) CurrentMode() ModeInfo {
 	}
 }
 
+// ReleaseDrives takes the drives away from the car and from Argus: no gadget, no mounts, no loop devices.
+func (s *Service) ReleaseDrives() error {
+	mu.Lock()
+	defer mu.Unlock()
+	if err := s.waitQuickEditLocks(quickEditLockTimeout); err != nil {
+		return err
+	}
+	camView = nil
+	if err := s.prepareSystemForPresent(); err != nil {
+		return err
+	}
+	if g := gadget.NewManager(); g.IsPresent() {
+		if err := g.Remove(); err != nil {
+			return err
+		}
+	}
+	mnt, loops := mount.NewManager(), loop.NewManager()
+	for _, part := range []string{"part1", "part2", "part3"} {
+		for _, ro := range []bool{true, false} {
+			if path := s.cfg.MountPath(part, ro); mnt.IsMounted(path) {
+				if err := mnt.SafeUnmountDir(path); err != nil {
+					return fmt.Errorf("unmount %s: %w", path, err)
+				}
+			}
+		}
+	}
+	mnt.Sync()
+	for _, img := range []string{s.cfg.ImgCamPath, s.cfg.ImgLightshow, s.cfg.ImgMusicPath} {
+		if err := loops.DetachAllForFile(img); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
 // SwitchToPresent puts the USB gadget into "present" mode:
 // unmounts all edit-mode partitions, assigns disk images to LUNs, binds the gadget to UDC,
 // and mounts local read-only views (TeslaUSB parity).

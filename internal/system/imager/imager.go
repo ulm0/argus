@@ -23,6 +23,10 @@ import (
 type Settings struct {
 	Hostname       string
 	AuthorizedKeys []string
+	Username       string
+	PasswordHash   string // crypt(3)
+	PasswordLogin  bool   // SSH with the password was chosen
+	TimeZone       string
 	Country        string // Wi-Fi regulatory domain, e.g. "CL"
 	Networks       []Network
 }
@@ -37,11 +41,15 @@ type Network struct {
 }
 
 type keysHolder struct {
-	Keys []string `yaml:"ssh_authorized_keys"`
+	Name   string   `yaml:"name"`
+	Passwd string   `yaml:"passwd"`
+	Keys   []string `yaml:"ssh_authorized_keys"`
 }
 
 type userData struct {
 	Hostname string      `yaml:"hostname"`
+	TimeZone string      `yaml:"timezone"`
+	PWAuth   bool        `yaml:"ssh_pwauth"`
 	Keys     []string    `yaml:"ssh_authorized_keys"`
 	User     keysHolder  `yaml:"user"`
 	Users    []yaml.Node `yaml:"users"` // entries are mappings, or the string "default"
@@ -89,11 +97,16 @@ func (s *Settings) parseUserData(b []byte) error {
 		return fmt.Errorf("user-data: %w", err)
 	}
 	s.Hostname = strings.TrimSpace(u.Hostname)
+	s.TimeZone, s.PasswordLogin = strings.TrimSpace(u.TimeZone), u.PWAuth
 	keys := append(u.Keys, u.User.Keys...)
+	s.Username, s.PasswordHash = u.User.Name, u.User.Passwd
 	for i := range u.Users {
 		var h keysHolder
 		if u.Users[i].Kind == yaml.MappingNode && u.Users[i].Decode(&h) == nil {
 			keys = append(keys, h.Keys...)
+			if s.Username == "" {
+				s.Username, s.PasswordHash = h.Name, h.Passwd
+			}
 		}
 	}
 	for _, k := range keys {

@@ -1,17 +1,21 @@
-# Argus Configuration File
+# Argus settings. This file is the only place Argus keeps them: the web UI and
+# argus setup change it too, and keep your comments.
 #
-# Single source of truth for the Go binary. Mirrors internal/config/config.go.
-# `argus setup` writes the same shape under ~/.argus/config.yaml (or --dir).
+# Raspberry Pi OS: ~/.argus/config.yaml. `argus generate` writes it, then edit it
+#   and run `sudo argus setup`.
+# Card image: config.yaml on the ARGUSBOOT volume, which any computer opens.
 #
-# Secrets: change samba_password, offline_ap credentials, web.secret_key, and
-# telegram tokens before exposing the device.
+# Every line can stay as it is. A change made by hand applies the next time Argus
+# starts. If this file has an error, the web UI shows only the error.
+#
+# Anyone who has the card can read the passwords in here.
 
 # ============================================================================
 # Installation & paths
 # ============================================================================
 installation:
-  target_user: pi # Linux user owning disk images (setup replaces with SUDO_USER)
-  mount_dir: /mnt/gadget # USB gadget mount root
+  target_user: pi # Linux user owning the drives. Argus sets it
+  mount_dir: /mnt/gadget # Where the drives are mounted. Argus sets it on the card image
   archive_path: "" # Optional path: if set and contains TeslaCam/, listed in media UI
   boot_present_on_start: true # Call SwitchToPresent once at process start
   boot_cleanup_on_start: true # Run cleanup before present when boot_cleanup is enabled
@@ -37,18 +41,22 @@ disk_images:
   boot_fsck_enabled: true
 
 # ============================================================================
-# Setup (argus setup only — empty strings use interactive / built-in defaults)
+# Drive sizes, like 20G or 500M
+#
+# Blank: Argus chooses. TeslaCam always gets the rest of the card. After the first
+# start a change here erases nothing by itself: the web UI asks first (Settings,
+# Drives), because all three drives are made again, recordings included.
 # ============================================================================
 setup:
-  part2_size: ""
-  part3_size: ""
-  reserve_size: ""
+  part2_size: "" # Light shows, chimes and wraps. Blank: 10G, less on a small card
+  part3_size: "" # Music. Blank: 32G, less on a small card
+  reserve_size: "" # Kept free for Argus itself. Blank: 5G
 
 # ============================================================================
 # Network
 # ============================================================================
 network:
-  samba_password: tesla # CHANGE THIS
+  samba_password: "" # Network folders in edit mode. Blank: Argus writes a random one here
   samba_enabled: true # When false, Argus does not manage smbd/nmbd
   web_port: 80 # Required for captive portal
 
@@ -59,7 +67,7 @@ offline_ap:
   enabled: true
   interface: wlan0
   ssid: Argus
-  passphrase: argus1234
+  passphrase: "" # At least 8 characters. Blank: Argus writes a random one here
   channel: 6
   ipv4_cidr: 192.168.4.1/24
   dhcp_start: 192.168.4.10
@@ -83,6 +91,7 @@ offline_ap:
 # System paths & reliability
 # ============================================================================
 system:
+  time_zone: "" # Like America/Santiago. Blank: the system's, or the one chosen in Raspberry Pi Imager
   config_file: /boot/firmware/config.txt
   samba_conf: /etc/samba/smb.conf
   reapply_sysctl_on_start: true
@@ -94,7 +103,7 @@ system:
 # Web UI & uploads
 # ============================================================================
 web:
-  secret_key: CHANGE-THIS-TO-A-RANDOM-SECRET-KEY-ON-FIRST-INSTALL # Randomized at runtime if still default
+  secret_key: "" # Signs the logins. Blank: Argus writes a random one here
   max_lock_chime_size: 1048576
   max_lock_chime_duration: 10.0
   min_lock_chime_duration: 0.3
@@ -107,10 +116,10 @@ web:
   lightshow_folder: LightShow
   max_upload_size_mb: 2048
   max_upload_chunk_mb: 16
-  # Web UI login. Change auth_username/auth_password from the defaults below.
+  # Web UI login. With a blank password, the first visit asks for one and writes it here. Forgot it? Blank it and restart.
   auth_enabled: true
   auth_username: admin
-  auth_password: argus
+  auth_password: ""
 
 # ============================================================================
 # Telegram (optional)
@@ -160,3 +169,15 @@ viewer_prefs:
 # Logging
 # ============================================================================
 log_level: debug
+
+# ============================================================================
+# Chimes that change by themselves, and cleanup rules. Easier from the web UI
+# ============================================================================
+chimes:
+  schedules: []
+  groups: []
+  random:
+    enabled: false
+    group_id: ""
+
+cleanup: {}
