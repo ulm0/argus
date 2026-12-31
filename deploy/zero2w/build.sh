@@ -42,6 +42,12 @@ cp os/dhcpcd.conf os/qemu-check.sh $O/
 rm -f $O/zero2w-kernel $O/zero2w-squashfs.img
 (cd $O && "../$LK" build --docker --arch arm64 -f kernel+squashfs --name zero2w zero2w.yml)
 
+step "strip the root"
+# containerd's debugging client (22 MB) and the package list: nothing here uses them
+docker run --rm -v "$PWD/$O:/o" "$ALPINE" sh -ec 'apk add -q squashfs-tools >/dev/null
+	unsquashfs -q -n -d /r /o/zero2w-squashfs.img >/dev/null && rm /r/usr/bin/ctr /r/sbom.spdx.json
+	mksquashfs /r /o/zero2w-squashfs.img -noappend -quiet -no-progress -comp gzip -Xcompression-level 9'
+
 step "boot partition and slot"
 # $O/boot: p1, what the firmware reads before it picks a slot. bootcode.bin follows autoboot.txt on this board only with a
 # start.elf next to it, and an empty one is enough (umbral saw it on a Zero 2 W)

@@ -390,6 +390,9 @@ func (s *Service) enabledPartitionImagePairs() []struct{ part, imgPath string } 
 
 // writeStateFile writes the current mode token to the state file.
 func (s *Service) writeStateFile(token string) error {
+	if b, err := os.ReadFile(s.cfg.StateFile); err == nil && string(b) == token {
+		return nil // the same at every start: no need to write the card
+	}
 	return os.WriteFile(s.cfg.StateFile, []byte(token), 0644)
 }
 

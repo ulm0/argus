@@ -376,7 +376,7 @@ func restartCmd() *cobra.Command {
 }
 
 // upgradeImage installs the latest release on the card image, as the web UI's button does.
-func upgradeImage(yes bool) error {
+func upgradeImage(yes, force bool) error {
 	a, err := newLocalAPI()
 	if err != nil {
 		return err
@@ -385,15 +385,22 @@ func upgradeImage(yes bool) error {
 	if err := a.call("POST", "/api/update/check", nil, &st); err != nil {
 		return err
 	}
-	if !st.UpdateAvailable {
-		fmt.Println("Argus", st.Current, "is up to date.")
+	path := "/api/update/install"
+	switch {
+	case st.UpdateAvailable:
+		fmt.Printf("%s is out, this is %s. The Pi restarts, and the car stops recording meanwhile.\n", st.Latest, st.Current)
+	case force:
+		st.Latest, path = st.Current, path+"?force=1"
+		fmt.Printf("This installs %s again. The Pi restarts, and the car stops recording meanwhile.\n", st.Current)
+	default:
+		fmt.Println("Argus", st.Current, "is up to date. argus upgrade --force installs it again.")
 		return nil
 	}
-	fmt.Printf("%s is out, this is %s. The Pi restarts, and the car stops recording meanwhile.\n", st.Latest, st.Current)
 	if !yes && !promptYesNo("Install it?") {
 		return nil
 	}
-	if err := a.call("POST", "/api/update/install", nil, nil); err != nil {
+	target := st.Latest
+	if err := a.call("POST", path, nil, nil); err != nil {
 		return err
 	}
 	phases := map[string]string{"download": "Downloading", "write": "Writing", "verify": "Checking", "restart": "Restarting"}
@@ -401,7 +408,7 @@ func upgradeImage(yes bool) error {
 	for {
 		time.Sleep(time.Second)
 		if err := a.call("GET", "/api/update/status", nil, &st); err != nil {
-			fmt.Println("\nThe Pi is restarting into", st.Latest+".")
+			fmt.Println("\nThe Pi is restarting into", target+".")
 			return nil
 		}
 		i := st.Install

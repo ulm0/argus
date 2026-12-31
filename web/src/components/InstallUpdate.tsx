@@ -45,18 +45,18 @@ export function InstallUpdate({ status, onStatus }: { status: UpdateStatus; onSt
     return () => clearInterval(timer);
   }, [busy, onStatus]);
 
-  const start = async () => {
+  const start = async (again = false) => {
     const ok = await confirm(
       card
         ? "Argus downloads the update and then restarts. The car stops recording during the restart. If the new version does not work, Argus goes back to this one by itself."
         : "Argus downloads the update and then restarts. The web page is gone for a moment.",
-      { title: `Install ${status.latest}?`, confirmLabel: "Install" },
+      { title: again ? `Install ${status.current} again?` : `Install ${status.latest} now?`, confirmLabel: "Install" },
     );
     if (!ok) return;
     setFailed("");
     setStarting(true);
     try {
-      await api.installUpdate();
+      await api.installUpdate(again);
     } catch (e) {
       setStarting(false);
       setFailed(e instanceof Error ? e.message : "The update did not start");
@@ -109,13 +109,20 @@ export function InstallUpdate({ status, onStatus }: { status: UpdateStatus; onSt
         <p className="text-[15px] text-muted-foreground">Updates cannot be installed here: {install.unavailable}.</p>
       )}
       {!busy && !install.unavailable && status.update_available && (
-        <Button onClick={start}>Install {status.latest}</Button>
+        <Button onClick={() => start()}>Install {status.latest} now</Button>
       )}
       {!busy && !status.update_available && (
         <div className="space-y-2">
-          <Button variant="outline" onClick={check} disabled={checking}>
-            {checking ? "Checking…" : "Check now"}
-          </Button>
+          <div className="flex flex-wrap gap-2">
+            <Button variant="outline" onClick={check} disabled={checking}>
+              {checking ? "Checking…" : "Check now"}
+            </Button>
+            {!install.unavailable && status.checked_at && (
+              <Button variant="ghost" onClick={() => start(true)}>
+                Install this version again
+              </Button>
+            )}
+          </div>
           <p className="text-sm text-muted-foreground">
             {status.checked_at
               ? `Last checked ${new Date(status.checked_at).toLocaleString()}. When there is a new version, you install it here.`

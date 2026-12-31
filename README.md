@@ -90,7 +90,7 @@ argus logs [-f] [-n 100]
 argus mode present|edit
 argus config [edit]
 argus restart
-argus upgrade [--yes]
+argus upgrade [--yes] [--force]
 argus remove [--yes] [--keep-images]
 argus refresh-service
 argus version
@@ -206,7 +206,7 @@ image. The annotated [`config.yaml`](config.yaml) in this repository explains ea
 | `system` | watchdog + sysctl startup behavior |
 | `telegram` | alerting configuration, video quality, offline queueing |
 | `webhook` | HTTP callback URL and HMAC-SHA256 signing secret |
-| `update` | update strategy and channel |
+| `update` | how often to look for new versions, stable or beta, automatic install and its time window |
 | `archive` | automatic copy of clips off the car on a known WiFi network |
 | `viewer_prefs` | speed unit, HUD scale, map scale |
 
@@ -342,7 +342,7 @@ error, and a **Sync now** button.
 
 ### Notifications
 
-- **Telegram** — send Sentry event clips via bot; configurable HD/SD quality; offline queueing with configurable max queue size
+- **Telegram** — a message for each Sentry event and saved clip, with the video of the moment from the camera that saw it: the original (cut around the moment if it is over Telegram's 50 MB), a small version, or a picture; queued while offline
 - **Webhook** — HTTP POST callbacks with optional HMAC-SHA256 request signing
 
 ### Samba file sharing
@@ -371,8 +371,8 @@ The device lives in a car, so the console is designed to be driven from a phone:
 
 ### Updates
 
-- Check for updates at startup
-- Optional automatic binary updates
+- Look for new versions at startup and at a chosen interval, stable or beta
+- Install when asked, or automatically inside a time window; a version that did not work is not tried again
 - Update channels: stable, beta, dev
 
 ### Real-time features

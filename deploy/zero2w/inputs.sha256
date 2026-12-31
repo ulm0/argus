@@ -13,3 +13,4 @@ c7283ff51f863d93a275c66e3b4cb08021a5dd4d8c1e7acc47d872fbe52d3d6b  dl/rpifw/LICEN
 510a7dd1e056199b309425548ee0bd846993a1837ac7fa1e4d3e641f05a1327a  dl/fw/lib/firmware/brcm/brcmfmac43430b0-sdio.raspberrypi,model-zero-2-w.bin
 fce7cbb62ffa6a5a65ca97b13f6fbf28d06c02d986c2072d65bf72164755fc34  dl/fw/lib/firmware/brcm/brcmfmac43430b0-sdio.raspberrypi,model-zero-2-w.clm_blob
 4cda90facd8844cff60d80b34b24ecbae76adb9a62508a109461b8bf42b478d1  dl/fw/lib/firmware/brcm/brcmfmac43430b0-sdio.raspberrypi,model-zero-2-w.txt
+8155bdaf6640bfcec206d543a152832d1737a225eb64edf7d9e4f912f0f04bac  dl/ffmpeg.tar.xz

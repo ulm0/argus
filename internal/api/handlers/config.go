@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"path/filepath"
 	"strings"
+	"time"
 
 	"github.com/ulm0/argus/internal/config"
 	"github.com/ulm0/argus/internal/logger"
@@ -90,6 +91,9 @@ type updateConfigPublic struct {
 	AutoUpdate     bool   `json:"auto_update"`
 	CheckOnStartup bool   `json:"check_on_startup"`
 	Channel        string `json:"channel"`
+	CheckInterval  int    `json:"check_interval_hours"`
+	WindowStart    string `json:"window_start"`
+	WindowEnd      string `json:"window_end"`
 }
 
 // authConfigPublic exposes login settings. The password is write-only and is
@@ -183,6 +187,9 @@ func (h *ConfigHandler) Get(w http.ResponseWriter, r *http.Request) {
 			AutoUpdate:     cfg.Update.AutoUpdate,
 			CheckOnStartup: cfg.CheckUpdateOnStartup(),
 			Channel:        cfg.Update.Channel,
+			CheckInterval:  cfg.Update.CheckIntervalHours,
+			WindowStart:    cfg.Update.WindowStart,
+			WindowEnd:      cfg.Update.WindowEnd,
 		},
 		Startup: startupConfigPublic{
 			BootPresentOnStart:     cfg.Installation.BootPresentOnStart,
@@ -301,6 +308,9 @@ type updatePatch struct {
 	AutoUpdate     *bool   `json:"auto_update,omitempty"`
 	CheckOnStartup *bool   `json:"check_on_startup,omitempty"`
 	Channel        *string `json:"channel,omitempty"`
+	CheckInterval  *int    `json:"check_interval_hours,omitempty"`
+	WindowStart    *string `json:"window_start,omitempty"`
+	WindowEnd      *string `json:"window_end,omitempty"`
 }
 
 type viewerPrefsPatch struct {
@@ -450,6 +460,12 @@ func (h *ConfigHandler) Patch(w http.ResponseWriter, r *http.Request) {
 		}
 		if p.Channel != nil {
 			cfg.Update.Channel = *p.Channel
+		}
+		if p.CheckInterval != nil {
+			cfg.Update.CheckIntervalHours = *p.CheckInterval
+		}
+		if p.WindowStart != nil { // validatePatch: both or none
+			cfg.Update.WindowStart, cfg.Update.WindowEnd = *p.WindowStart, *p.WindowEnd
 		}
 	}
 
@@ -628,6 +644,25 @@ func validatePatch(req *patchRequest) string {
 	// Match Debian watchdog(8) / TeslaUSB-style minimum (low values risk timing issues on Pi).
 	if p := req.Startup; p != nil && p.WatchdogTimeoutSec != nil && *p.WatchdogTimeoutSec < 10 {
 		return "watchdog_timeout_sec must be >= 10"
+	}
+
+	if p := req.Update; p != nil {
+		if p.Channel != nil && *p.Channel != "stable" && *p.Channel != "beta" {
+			return "the update channel is stable or beta"
+		}
+		if p.CheckInterval != nil && (*p.CheckInterval < 1 || *p.CheckInterval > 720) {
+			return "check_interval_hours must be in [1, 720]"
+		}
+		if (p.WindowStart == nil) != (p.WindowEnd == nil) {
+			return "the update window needs its start and its end"
+		}
+		if p.WindowStart != nil && *p.WindowStart+*p.WindowEnd != "" {
+			_, err1 := time.Parse("15:04", *p.WindowStart)
+			_, err2 := time.Parse("15:04", *p.WindowEnd)
+			if err1 != nil || err2 != nil || *p.WindowStart == *p.WindowEnd {
+				return "the update window needs two different times, such as 03:00 and 05:00"
+			}
+		}
 	}
 
 	if p := req.ViewerPrefs; p != nil {

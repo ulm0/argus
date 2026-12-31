@@ -124,6 +124,10 @@ export default function SettingsPage() {
   // Editable states — Update
   const [updateAuto, setUpdateAuto] = useState(false);
   const [updateCheckOnStartup, setUpdateCheckOnStartup] = useState(true);
+  const [updateInterval, setUpdateInterval] = useState("24");
+  const [updateChannel, setUpdateChannel] = useState("stable");
+  const [updateFrom, setUpdateFrom] = useState("");
+  const [updateTo, setUpdateTo] = useState("");
   const [updateStatus, setUpdateStatus] = useState<UpdateStatus | null>(null);
 
   // Editable states — Archive (copy clips off the car onto a home NAS/disk)
@@ -388,6 +392,10 @@ export default function SettingsPage() {
       setWebMaxChunk(data.web.max_upload_chunk_mb);
       setUpdateAuto(data.update.auto_update);
       setUpdateCheckOnStartup(data.update.check_on_startup);
+      setUpdateInterval(String(data.update.check_interval_hours));
+      setUpdateChannel(data.update.channel);
+      setUpdateFrom(data.update.window_start);
+      setUpdateTo(data.update.window_end);
       setArchiveEnabled(data.archive.enabled);
       setArchiveSSID(data.archive.ssid);
       setArchivePath(data.archive.target_path);
@@ -1273,9 +1281,9 @@ export default function SettingsPage() {
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="hd">HD</SelectItem>
-                <SelectItem value="sd">SD</SelectItem>
-                <SelectItem value="thumbnail">Thumbnail only</SelectItem>
+                <SelectItem value="hd">Original video</SelectItem>
+                <SelectItem value="sd">Small video (slower to prepare)</SelectItem>
+                <SelectItem value="thumbnail">Picture only</SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -1284,6 +1292,12 @@ export default function SettingsPage() {
           <p className="mt-3 text-sm text-muted-foreground">
             {telegramStatus.queue_size} event{telegramStatus.queue_size !== 1 ? "s" : ""} queued
           </p>
+        )}
+        {telegramStatus?.last_error && (
+          <Alert variant="destructive" className="mt-4">
+            <TriangleAlert />
+            <AlertDescription>The last alert did not arrive. {telegramStatus.last_error}</AlertDescription>
+          </Alert>
         )}
         {telegramStatus?.bot_configured && !telegramStatus.enabled && (
           <Alert variant="warning" className="mt-4">
@@ -1529,21 +1543,66 @@ export default function SettingsPage() {
         )}
         {updateStatus && <InstallUpdate status={updateStatus} onStatus={setUpdateStatus} />}
         <div className="space-y-4">
-          {/* the card image never installs by itself: the restart interrupts the car's recording */}
-          {!updateStatus?.card_image && (
-            <Label className="flex items-center gap-3 font-normal leading-normal">
-              <Switch checked={updateAuto} onCheckedChange={setUpdateAuto} />
-              <span className="text-[15px] text-foreground">
-                Auto-update on new release
-              </span>
-            </Label>
-          )}
           <Label className="flex items-center gap-3 font-normal leading-normal">
             <Switch checked={updateCheckOnStartup} onCheckedChange={setUpdateCheckOnStartup} />
-            <span className="text-[15px] text-foreground">
-              Check for updates on startup
-            </span>
+            <span className="text-[15px] text-foreground">Look for new versions</span>
           </Label>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            {updateCheckOnStartup && (
+              <div>
+                <Label className={fieldLabel} htmlFor="up-interval">How often</Label>
+                <Select value={updateInterval} onValueChange={setUpdateInterval}>
+                  <SelectTrigger id="up-interval" className={selectCls}>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="6">Every 6 hours</SelectItem>
+                    <SelectItem value="24">Every day</SelectItem>
+                    <SelectItem value="168">Every week</SelectItem>
+                    {!["6", "24", "168"].includes(updateInterval) && (
+                      <SelectItem value={updateInterval}>Every {updateInterval} hours</SelectItem>
+                    )}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
+            <div>
+              <Label className={fieldLabel} htmlFor="up-channel">Versions</Label>
+              <Select value={updateChannel} onValueChange={setUpdateChannel}>
+                <SelectTrigger id="up-channel" className={selectCls}>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="stable">Finished versions</SelectItem>
+                  <SelectItem value="beta">Early versions too</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+          {updateCheckOnStartup && (
+            <Label className="flex items-center gap-3 font-normal leading-normal">
+              <Switch checked={updateAuto} onCheckedChange={setUpdateAuto} />
+              <span className="text-[15px] text-foreground">Install new versions automatically</span>
+            </Label>
+          )}
+          {updateCheckOnStartup && updateAuto && (
+            <div>
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <Label className={fieldLabel} htmlFor="up-from">Only from</Label>
+                  <Input id="up-from" type="time" className={inputCls} value={updateFrom} onChange={(e) => setUpdateFrom(e.target.value)} />
+                </div>
+                <div>
+                  <Label className={fieldLabel} htmlFor="up-to">Until</Label>
+                  <Input id="up-to" type="time" className={inputCls} value={updateTo} onChange={(e) => setUpdateTo(e.target.value)} />
+                </div>
+              </div>
+              <p className="mt-2 text-sm text-muted-foreground">
+                Leave both empty for any time, also if the car turns the Pi off when it is parked.
+                {updateStatus?.card_image && " The car stops recording for about a minute while the Pi restarts."}
+              </p>
+            </div>
+          )}
         </div>
         <div className="mt-5 flex justify-end">
           <Button
@@ -1551,7 +1610,14 @@ export default function SettingsPage() {
             disabled={saving === "update"}
             onClick={() =>
               saveSection("update", {
-                update: { auto_update: updateAuto, check_on_startup: updateCheckOnStartup },
+                update: {
+                  auto_update: updateAuto,
+                  check_on_startup: updateCheckOnStartup,
+                  check_interval_hours: Number(updateInterval),
+                  channel: updateChannel,
+                  window_start: updateFrom,
+                  window_end: updateTo,
+                },
               })
             }
           >

@@ -3,14 +3,16 @@ package cmd
 import (
 	"fmt"
 	"os/exec"
+	"path/filepath"
 
 	"github.com/spf13/cobra"
+	"github.com/ulm0/argus/internal/config"
 	"github.com/ulm0/argus/internal/platform"
 	"github.com/ulm0/argus/internal/updater"
 )
 
 func NewUpgradeCmd() *cobra.Command {
-	var yes bool
+	var yes, force bool
 
 	c := &cobra.Command{
 		Use:   "upgrade",
@@ -23,7 +25,7 @@ restarts the Pi, as the web UI does.`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if platform.LinuxKit() {
 				cmd.SilenceUsage = true
-				return upgradeImage(yes)
+				return upgradeImage(yes, force)
 			}
 			if err := setupCheckRoot(); err != nil {
 				return err
@@ -42,7 +44,15 @@ restarts the Pi, as the web UI does.`,
 			}
 
 			fmt.Println("[+] Checking for latest release...")
-			release, err := updater.CheckLatest(Version)
+			channel := "stable"
+			if cfg, err := config.Parse(filepath.Join(setupDefaultDir(), "config.yaml")); err == nil {
+				channel = cfg.Update.Channel
+			}
+			find := updater.CheckLatest
+			if force {
+				find = updater.Force
+			}
+			release, err := find(Version, channel)
 			if err != nil {
 				return fmt.Errorf("check latest: %w", err)
 			}
@@ -86,5 +96,6 @@ restarts the Pi, as the web UI does.`,
 	}
 
 	c.Flags().BoolVarP(&yes, "yes", "y", false, "skip confirmation prompt")
+	c.Flags().BoolVar(&force, "force", false, "install this version again if there is no newer one")
 	return c
 }

@@ -168,6 +168,35 @@ func (h *LogsHandler) Stream(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
+// Units handles GET /api/logs/units: the logs there are on this system, for ?unit=.
+func (h *LogsHandler) Units(w http.ResponseWriter, r *http.Request) {
+	// on the image Argus runs the access point, Samba and Bluetooth as its children: what they say is in its own log
+	units := []string{"argus", "dhcpcd", "sshd", "kernel"}
+	if !platform.LinuxKit() {
+		out, _ := exec.CommandContext(r.Context(), "systemctl", "list-unit-files", "--no-legend", "--type=service").Output()
+		units = systemdUnits(string(out))
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"units": units})
+}
+
+// systemdUnits picks the services that matter to Argus from what systemctl list-unit-files says.
+func systemdUnits(list string) []string {
+	there := map[string]bool{}
+	for _, l := range strings.Split(list, "\n") {
+		// ssh.service is sshd.service too on Debian: an alias has no log of its own
+		if f := strings.Fields(l); len(f) >= 2 && f[1] != "masked" && f[1] != "alias" {
+			there[strings.TrimSuffix(f[0], ".service")] = true
+		}
+	}
+	units := []string{"argus"}
+	for _, u := range []string{"NetworkManager", "hostapd", "smbd", "ssh", "sshd"} {
+		if there[u] {
+			units = append(units, u)
+		}
+	}
+	return append(units, "kernel")
+}
+
 // journalSource follows systemd's journal (Raspberry Pi OS).
 func journalSource(unit string, lines int, follow bool) (string, []string, func([]byte) (logLine, bool)) {
 	// "kernel" is not a unit: kernel messages (USB gadget, filesystem errors)

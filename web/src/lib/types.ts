@@ -406,6 +406,8 @@ export interface TelegramStatus {
   max_queue: number;
   online: boolean;
   bot_configured: boolean;
+  /** Why the last message or video did not arrive. */
+  last_error?: string;
   /** Echoed back so the settings field round-trips; the token never is. */
   chat_id?: string;
 }
@@ -552,6 +554,10 @@ export interface UpdateConfigPublic {
   auto_update: boolean;
   check_on_startup: boolean;
   channel: string;
+  check_interval_hours: number;
+  /** "03:00"; both empty: any time */
+  window_start: string;
+  window_end: string;
 }
 
 export interface StartupConfigPublic {

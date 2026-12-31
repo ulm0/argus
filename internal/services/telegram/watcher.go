@@ -22,6 +22,7 @@ const maxConcurrentEvents = 3
 type SentryWatcher struct {
 	cfg        *config.Config
 	callback   func(SentryEvent)
+	wanted     func() bool     // nil: always; while it says no, the drive is not read
 	seenSentry map[string]bool // nil until SentryClips is first read
 	seenSaved  map[string]bool
 	stopCh     chan struct{}
@@ -50,6 +51,10 @@ func (w *SentryWatcher) Start(ctx context.Context) {
 		case <-w.stopCh:
 			return
 		case <-ticker.C:
+			if w.wanted != nil && !w.wanted() {
+				w.seenSentry, w.seenSaved = nil, nil // what happens meanwhile is old when it is on again
+				continue
+			}
 			w.seenSentry = w.checkDir(ctx, w.sentryPath(), w.seenSentry, "sentry")
 			w.seenSaved = w.checkDir(ctx, w.savedPath(), w.seenSaved, "saved")
 		}

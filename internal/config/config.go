@@ -212,7 +212,12 @@ type UpdateConfig struct {
 	// can never be turned off (unset == false == "apply default"), which silently
 	// forced startup update checks on regardless of the user's config.
 	CheckOnStartup *bool  `yaml:"check_on_startup,omitempty"`
-	Channel        string `yaml:"channel"`
+	Channel        string `yaml:"channel"` // stable, or beta: pre-releases too
+	// CheckIntervalHours is the time between checks while Argus runs.
+	CheckIntervalHours int `yaml:"check_interval_hours"`
+	// AutoUpdate installs only between WindowStart and WindowEnd ("03:00", local time); empty is any time.
+	WindowStart string `yaml:"window_start"`
+	WindowEnd   string `yaml:"window_end"`
 }
 
 // ViewerPrefsConfig stores user-facing display preferences for the dashcam viewer.
@@ -359,11 +364,14 @@ func (c *Config) setDefaults() {
 		enabled := true
 		c.Update.CheckOnStartup = &enabled
 	}
+	if c.Update.CheckIntervalHours <= 0 {
+		c.Update.CheckIntervalHours = 24
+	}
 	if c.Update.Channel == "" {
 		c.Update.Channel = "stable"
 	}
 	if c.LogLevel == "" {
-		c.LogLevel = "debug"
+		c.LogLevel = "info"
 	}
 	if c.System.WatchdogTimeoutSec <= 0 {
 		// 60s matches TeslaUSB/mphacker guidance for large images; the daemon clamps to hardware max.

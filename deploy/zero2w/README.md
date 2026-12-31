@@ -73,7 +73,8 @@ On its first start Argus creates the drives the car sees, on `ARGUSDATA`:
 What differs from Argus on Raspberry Pi OS:
 
 - `argus setup`, `remove` and `refresh-service` are not available.
-- An update installs only when you ask, never by itself: the restart interrupts the recording. The new version is written
+- An update installs when you ask, or by itself if you turn that on in Settings (`update` in `config.yaml`), only between
+  the times you choose: the restart interrupts the recording. The new version is written
   next to the running one and tried once; if it does not work, Argus goes back by itself. A card flashed with v0.9.0 has
   room for one version only: flash it once more, which erases `ARGUSDATA` (recordings, settings, keys), so copy what you
   want to keep first.

@@ -1,4 +1,6 @@
-# images/fw and images/argus build with deploy/zero2w as the context: they need dl/fw and out/argus only
+# images/fw and images/argus build with deploy/zero2w as the context: they need dl/fw, dl/ffmpeg.tar.xz, out/argus and the login shell's profile only
 *
 !dl/fw
+!dl/ffmpeg.tar.xz
 !out/argus
+!images/argus/profile.sh
