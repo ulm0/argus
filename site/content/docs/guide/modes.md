@@ -17,10 +17,4 @@ are done. After a restart Argus goes to Present by itself.
 
 ## The drives on your computer
 
-In Edit mode the drives are also network folders (Samba):
-
-- **macOS:** in Finder, Go, Connect to Server, `smb://argus.local`
-- **Windows:** in Explorer, `\\argus.local`
-
-The user is `argus` on the card image, and your own user on Raspberry Pi OS. The password is `network.samba_password` in
-`config.yaml`, or the one you set in **Settings, Network**.
+In Edit mode the drives are also folders on your network: see [Network folders (Samba)](samba.md).

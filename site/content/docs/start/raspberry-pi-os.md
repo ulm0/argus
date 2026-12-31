@@ -30,7 +30,7 @@ sudo install -m 0755 argus_*_linux_arm64 /usr/local/bin/argus
 ## 3. Change settings, if you want to
 
 You can skip this step. To choose something before the first start, such as the
-[sizes of the drives](../reference/configuration.md#drive-sizes):
+[sizes of the drives](../guide/drives.md):
 
 ```bash
 argus generate
