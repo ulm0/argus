@@ -33,7 +33,8 @@ access point (below).
 | Username, password | For SSH only, and the password only if you choose password authentication. The web UI has its own password |
 | Keyboard layout, Raspberry Pi Connect | Not used |
 
-The username is `root` under another name. Imager's files stay on `ARGUSBOOT` and are read at every start.
+The username is `root` under another name. A login lands next to Argus: `argus status`, `argus logs -f`,
+`argus config edit`, `argus mode edit`, `argus restart` and `argus upgrade` manage it from there. Imager's files stay on `ARGUSBOOT` and are read at every start.
 
 **Locked out of SSH?** Put an `authorized_keys` file (one public key per line) on `ARGUSBOOT` from any computer. Its keys are
 added at the next start.
@@ -71,8 +72,9 @@ On its first start Argus creates the drives the car sees, on `ARGUSDATA`:
 
 What differs from Argus on Raspberry Pi OS:
 
-- `argus setup`, `remove`, `upgrade` and `refresh-service` are not available.
-- An update installs only when you ask, never by itself: the restart interrupts the recording. The new version is written
+- `argus setup`, `remove` and `refresh-service` are not available.
+- An update installs when you ask, or by itself if you turn that on in Settings (`update` in `config.yaml`), only between
+  the times you choose: the restart interrupts the recording. The new version is written
   next to the running one and tried once; if it does not work, Argus goes back by itself. A card flashed with v0.9.0 has
   room for one version only: flash it once more, which erases `ARGUSDATA` (recordings, settings, keys), so copy what you
   want to keep first.

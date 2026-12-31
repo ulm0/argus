@@ -273,6 +273,7 @@ func NewRouter(cfg *config.Config, webFS fs.FS, telegramSvc *telegram.Service, s
 
 	// Update
 	api.HandleFunc("/update/status", updateH.Status).Methods("GET")
+	api.HandleFunc("/update/check", updateH.Check).Methods("POST")
 	api.HandleFunc("/update/install", updateH.Install).Methods("POST")
 
 	// Drives
@@ -289,6 +290,7 @@ func NewRouter(cfg *config.Config, webFS fs.FS, telegramSvc *telegram.Service, s
 
 	// Logs (SSE journal stream)
 	api.HandleFunc("/logs", logsH.Stream).Methods("GET")
+	api.HandleFunc("/logs/units", logsH.Units).Methods("GET")
 
 	// Serve embedded Next.js static files for all non-API routes.
 	//

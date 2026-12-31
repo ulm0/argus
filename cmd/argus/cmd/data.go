@@ -63,7 +63,8 @@ func mountData() error {
 		flags        uintptr
 		opts         string
 	}{
-		{data, imageDataDir, "ext4", unix.MS_NOATIME, "errors=remount-ro"},
+		// lazytime: the car writes a drive image all the time, and each write would put its new time in the journal
+		{data, imageDataDir, "ext4", unix.MS_NOATIME | unix.MS_LAZYTIME, "errors=remount-ro"},
 		{boot, imageBootDir, "vfat", unix.MS_RDONLY, "umask=022"},
 	} {
 		if err := os.MkdirAll(m.dir, 0755); err != nil {

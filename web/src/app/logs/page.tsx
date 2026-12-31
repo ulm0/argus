@@ -41,8 +41,6 @@ const PRIORITY_BADGE: Record<LogPriority, "destructive" | "warning" | "secondary
   debug: "outline",
 };
 
-const UNITS = ["argus", "NetworkManager", "hostapd", "smbd", "sshd", "kernel"];
-
 // Journal timestamps arrive as 2006-01-02T15:04:05-0700. On a phone only the
 // clock time fits next to the message, so the date is split off and hidden.
 function splitTimestamp(ts: string): [string, string] {
@@ -57,6 +55,7 @@ export default function LogsPage() {
   const [filter, setFilter] = useState<LogPriority | "all">("all");
   const [search, setSearch] = useState("");
   const [unit, setUnit] = useState("argus");
+  const [units, setUnits] = useState(["argus", "kernel"]); // on every system; the server knows the others
   const [follow, setFollow] = useState(true);
   const { showToast } = useToast();
 
@@ -66,6 +65,10 @@ export default function LogsPage() {
   const idRef = useRef(0);
   const rafRef = useRef<number | null>(null);
   const replayLeftRef = useRef(0);
+
+  useEffect(() => {
+    api.getLogUnits().then((r) => setUnits(r.units)).catch(() => {});
+  }, []);
 
   const connect = useCallback(() => {
     if (esRef.current) {
@@ -199,7 +202,7 @@ export default function LogsPage() {
     <div className="w-full space-y-5 p-5 lg:p-8">
       <PageHeader
         title="Logs"
-        description="Live stream of systemd journal entries."
+        description="What Argus and the system write to their logs, live."
         actions={
           <Badge variant={connected ? "success" : "secondary"} className="bg-card/70">
             <span aria-hidden className="size-1.5 rounded-full bg-current" />
@@ -212,11 +215,11 @@ export default function LogsPage() {
       <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap sm:items-center">
         {/* Unit selector */}
         <Select value={unit} onValueChange={setUnit}>
-          <SelectTrigger aria-label="Systemd unit" className="w-full sm:w-44">
+          <SelectTrigger aria-label="Log" className="w-full sm:w-44">
             <SelectValue />
           </SelectTrigger>
           <SelectContent>
-            {UNITS.map((u) => (
+            {units.map((u) => (
               <SelectItem key={u} value={u}>
                 {u}
               </SelectItem>

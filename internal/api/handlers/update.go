@@ -6,7 +6,9 @@ import (
 	"net/http"
 	"os/exec"
 	"sync"
+	"time"
 
+	"github.com/ulm0/argus/internal/config"
 	"github.com/ulm0/argus/internal/logger"
 	"github.com/ulm0/argus/internal/platform"
 	"github.com/ulm0/argus/internal/slots"
@@ -15,6 +17,7 @@ import (
 
 // UpdateHandler handles update-related API endpoints.
 type UpdateHandler struct {
+	cfg   *config.Config
 	slots *slots.Updater // the LinuxKit image's; nil elsewhere, and when unavailable says why
 	// unavailable is why this image cannot update in place, or nil
 	unavailable error
@@ -25,8 +28,8 @@ type UpdateHandler struct {
 }
 
 // NewUpdateHandler takes the image's updater, or why there is none.
-func NewUpdateHandler(u *slots.Updater, unavailable error) *UpdateHandler {
-	return &UpdateHandler{slots: u, unavailable: unavailable}
+func NewUpdateHandler(cfg *config.Config, u *slots.Updater, unavailable error) *UpdateHandler {
+	return &UpdateHandler{cfg: cfg, slots: u, unavailable: unavailable}
 }
 
 type updateStatusResponse struct {
@@ -34,8 +37,9 @@ type updateStatusResponse struct {
 	Latest          string       `json:"latest,omitempty"`
 	UpdateAvailable bool         `json:"update_available"`
 	PublishedAt     string       `json:"published_at,omitempty"`
+	CheckedAt       string       `json:"checked_at,omitempty"` // when GitHub was last asked
 	Install         installState `json:"install"`
-	// CardImage is the LinuxKit image, which installs only when asked: the restart interrupts the recording.
+	// CardImage is the LinuxKit image: an install restarts the Pi, which interrupts the recording.
 	CardImage bool `json:"card_image"`
 }
 
@@ -52,22 +56,51 @@ func (h *UpdateHandler) Status(w http.ResponseWriter, r *http.Request) {
 		resp.UpdateAvailable = true
 		resp.PublishedAt = release.PublishedAt.Format("2006-01-02")
 	}
+	if t := updater.CheckedAt(); !t.IsZero() {
+		resp.CheckedAt = t.UTC().Format(time.RFC3339)
+	}
 	resp.CardImage = platform.LinuxKit()
-	switch {
-	case h.slots != nil:
-		resp.Install.Status = h.slots.Status()
-	case h.unavailable != nil:
+	resp.Install.Status = h.InstallStatus()
+	if h.unavailable != nil {
 		resp.Install.Unavailable = h.unavailable.Error()
-	default:
-		h.mu.Lock()
-		resp.Install.Status = h.binary
-		h.mu.Unlock()
 	}
 	writeJSON(w, http.StatusOK, resp)
 }
 
-// Install starts installing the latest release, or the one named by ?tag= (a test version). Argus restarts when it is
-// there; Status follows it.
+// InstallStatus is how an install is going.
+func (h *UpdateHandler) InstallStatus() slots.Status {
+	if h.slots != nil {
+		return h.slots.Status()
+	}
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	return h.binary
+}
+
+// Begin starts installing a release, and returns when that has started.
+func (h *UpdateHandler) Begin(release *updater.Release) error {
+	switch {
+	case h.unavailable != nil:
+		return h.unavailable
+	case h.slots != nil:
+		return h.slots.Install(context.Background(), release.Version, release.DownloadURL)
+	case !h.replaceBinary(release):
+		return slots.ErrBusy
+	}
+	return nil
+}
+
+// Check asks GitHub for a newer release now, and answers as Status does.
+func (h *UpdateHandler) Check(w http.ResponseWriter, r *http.Request) {
+	if _, err := updater.Check(currentVersion(), h.cfg.Update.Channel); err != nil {
+		writeJSONError(w, http.StatusBadGateway, "Argus could not check for updates: "+err.Error())
+		return
+	}
+	h.Status(w, r)
+}
+
+// Install starts installing the latest release now, or the one named by ?tag= (a test version). With ?force=1 it installs
+// this version again if there is no newer one. Argus restarts when it is there; Status follows it.
 func (h *UpdateHandler) Install(w http.ResponseWriter, r *http.Request) {
 	if h.unavailable != nil {
 		writeJSONError(w, http.StatusConflict, h.unavailable.Error())
@@ -77,8 +110,10 @@ func (h *UpdateHandler) Install(w http.ResponseWriter, r *http.Request) {
 	var err error
 	if tag := r.URL.Query().Get("tag"); tag != "" {
 		release, err = updater.ByTag(tag, currentVersion())
+	} else if r.URL.Query().Get("force") == "1" {
+		release, err = updater.Force(currentVersion(), h.cfg.Update.Channel)
 	} else {
-		release, err = updater.CheckLatest(currentVersion())
+		release, err = updater.CheckLatest(currentVersion(), h.cfg.Update.Channel)
 	}
 	if err != nil {
 		writeJSONError(w, http.StatusBadGateway, err.Error())
@@ -88,16 +123,7 @@ func (h *UpdateHandler) Install(w http.ResponseWriter, r *http.Request) {
 		writeJSONError(w, http.StatusConflict, "Argus is already up to date")
 		return
 	}
-	if h.slots == nil {
-		if !h.replaceBinary(release) {
-			writeJSONError(w, http.StatusConflict, slots.ErrBusy.Error())
-			return
-		}
-		writeJSON(w, http.StatusAccepted, map[string]string{"status": "ok", "version": release.Version})
-		return
-	}
-	// not the request's context: the install goes on after the answer
-	if err := h.slots.Install(context.WithoutCancel(r.Context()), release.Version, release.DownloadURL); err != nil {
+	if err := h.Begin(release); err != nil {
 		code := http.StatusInternalServerError
 		if errors.Is(err, slots.ErrBusy) {
 			code = http.StatusConflict

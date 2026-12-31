@@ -10,6 +10,7 @@ import (
 	"mime/multipart"
 	"net"
 	"net/http"
+	"net/url"
 	"os"
 	"path/filepath"
 	"strings"
@@ -21,24 +22,10 @@ import (
 )
 
 const (
-	apiBaseURL  = "https://api.telegram.org/bot"
-	maxFileSize = 50 * 1024 * 1024 // Telegram 50 MiB limit
+	telegramAPI = "https://api.telegram.org"
 
 	onlineCacheTTL = 30 * time.Second
 )
-
-// cameraNumToName maps Tesla's event.json "camera" field to the video filename substring.
-var cameraNumToName = map[int]string{
-	0: "front",
-	1: "fisheye",
-	2: "narrow",
-	3: "left_repeater",
-	4: "right_repeater",
-	5: "left_b_pillar",
-	6: "right_b_pillar",
-	7: "back",
-	8: "cabin",
-}
 
 type SentryEvent struct {
 	EventDir  string    `json:"event_dir"`
@@ -46,6 +33,8 @@ type SentryEvent struct {
 	Timestamp time.Time `json:"timestamp"`
 	Videos    []string  `json:"videos"`
 	Type      string    `json:"type"` // "sentry" or "saved"
+	// TextSent: the message arrived and the video did not yet.
+	TextSent bool `json:"text_sent,omitempty"`
 }
 
 // eventRingBuf is a fixed-capacity circular buffer for SentryEvents.
@@ -131,6 +120,15 @@ type Service struct {
 	// cannot interleave writes to the shared temp file.
 	saveMu sync.Mutex
 
+	api      string        // telegramAPI, but in tests
+	clipWait time.Duration // how long the car may take to copy the clip
+	tmpDir   string        // in RAM: what is made for a message never touches the card
+	lastErr  string        // guarded by mu: why the last message or video did not arrive
+	saved    []byte        // guarded by saveMu: what the queue file holds
+	// only the queue's goroutine: a failed send waits longer each time
+	fails   int
+	retryAt time.Time
+
 	httpClient      *http.Client
 	httpClientVideo *http.Client
 
@@ -149,8 +147,11 @@ func NewService(cfg *config.Config) *Service {
 		queue:           newEventRingBuf(maxQ),
 		stopCh:          make(chan struct{}),
 		drainCh:         make(chan struct{}, 1),
+		api:             telegramAPI,
+		clipWait:        4 * time.Minute,
+		tmpDir:          "/run/argus-telegram",
 		httpClient:      &http.Client{Timeout: 15 * time.Second},
-		httpClientVideo: &http.Client{Timeout: 2 * time.Minute},
+		httpClientVideo: &http.Client{Timeout: 10 * time.Minute}, // 50 MB over a phone's hotspot
 	}
 }
 
@@ -163,6 +164,7 @@ func (s *Service) Start(ctx context.Context) {
 	s.loadQueue()
 
 	s.watcher = NewSentryWatcher(s.cfg, s.onSentryEvent)
+	s.watcher.wanted = func() bool { return s.cfg.Telegram.Enabled }
 	go s.watcher.Start(ctx)
 
 	go s.processQueue(ctx)
@@ -183,7 +185,7 @@ func (s *Service) Stop() {
 // GetStatus returns the current Telegram service status.
 func (s *Service) GetStatus() map[string]any {
 	s.mu.Lock()
-	qLen := s.queue.Len()
+	qLen, lastErr := s.queue.Len(), s.lastErr
 	s.mu.Unlock()
 
 	s.cfgMu.Lock()
@@ -194,6 +196,7 @@ func (s *Service) GetStatus() map[string]any {
 	return map[string]any{
 		"enabled":        s.cfg.Telegram.Enabled,
 		"queue_size":     qLen,
+		"last_error":     lastErr,
 		"max_queue":      s.cfg.Telegram.MaxQueueSize,
 		"online":         s.isOnline(),
 		"bot_configured": botConfigured,
@@ -250,7 +253,9 @@ func (s *Service) TestMessage() error {
 		return fmt.Errorf("Telegram bot token and chat ID must be configured")
 	}
 
-	return s.sendMessage("Argus Telegram alerting test message. Configuration is working correctly.")
+	err := s.sendMessage("Argus Telegram alerting test message. Configuration is working correctly.")
+	s.note(err)
+	return err
 }
 
 func (s *Service) onSentryEvent(event SentryEvent) {
@@ -290,19 +295,21 @@ func (s *Service) processQueue(ctx context.Context) {
 		case <-s.stopCh:
 			return
 		case <-ticker.C:
-			s.drainQueue()
+			if time.Now().After(s.retryAt) {
+				s.drainQueue(ctx)
+			}
 		case <-s.drainCh:
-			s.drainQueue()
+			s.drainQueue(ctx)
 		}
 	}
 }
 
-func (s *Service) drainQueue() {
+func (s *Service) drainQueue(ctx context.Context) {
 	if !s.cfg.Telegram.Enabled || !s.isOnline() {
 		return
 	}
 
-	for {
+	for ctx.Err() == nil {
 		s.mu.Lock()
 		event, ok := s.queue.pop()
 		s.mu.Unlock()
@@ -310,52 +317,129 @@ func (s *Service) drainQueue() {
 			return
 		}
 
-		if err := s.sendSentryAlert(event); err != nil {
+		err := s.sendSentryAlert(ctx, &event)
+		s.note(err)
+		if err != nil {
 			logger.L.WithError(err).WithField("event", event.EventName).Warn("Telegram: failed to send alert")
-			s.mu.Lock()
-			s.queue.pushFront(event)
-			s.mu.Unlock()
+			s.cfgMu.Lock()
+			keep := s.cfg.Telegram.OfflineMode != "discard" || !isNetworkError(err)
+			s.cfgMu.Unlock()
+			if keep {
+				s.mu.Lock()
+				s.queue.pushFront(event)
+				s.mu.Unlock()
+			}
 			s.saveQueue()
+			s.fails++
+			s.retryAt = time.Now().Add(min(30*time.Second<<min(s.fails, 5), 10*time.Minute))
 			return
 		}
+		s.fails, s.retryAt = 0, time.Time{}
 		s.saveQueue()
 	}
 }
 
-func (s *Service) sendSentryAlert(event SentryEvent) error {
-	header := "🚨 *Sentry Mode Event*"
-	if event.Type == "saved" {
-		header = "💾 *Saved Clip*"
+// note keeps the last problem for the web UI; nil clears it.
+func (s *Service) note(err error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.lastErr = ""
+	if err != nil {
+		s.lastErr = err.Error()
 	}
+}
 
-	msg := fmt.Sprintf("%s\n\n"+
-		"📅 Time: %s\n"+
-		"📁 Event: `%s`\n"+
-		"📹 Cameras: %d videos",
-		header,
-		event.Timestamp.Format("2006-01-02 15:04:05"),
-		event.EventName,
-		len(event.Videos),
-	)
-
-	if err := s.sendMessage(msg); err != nil {
-		return err
+// eventDir is where the event is now: the drive is mounted at another place in edit mode than when it was queued.
+func (s *Service) eventDir(e SentryEvent) string {
+	folder := "SentryClips"
+	if e.Type == "saved" {
+		folder = "SavedClips"
 	}
-
-	camera := "front"
-	if event.Type == "sentry" {
-		camera = triggerCamera(event.EventDir)
-	}
-	for _, videoPath := range event.Videos {
-		if strings.Contains(videoPath, camera) {
-			if err := s.sendVideo(videoPath, event.EventName); err != nil {
-				logger.L.WithError(err).WithField("video", filepath.Base(videoPath)).Warn("Telegram: failed to send video")
-			}
-			break
+	for _, ro := range []bool{true, false} {
+		dir := filepath.Join(s.cfg.MountPath("part1", ro), "TeslaCam", folder, e.EventName)
+		if fi, err := os.Stat(dir); err == nil && fi.IsDir() {
+			return dir
 		}
 	}
+	return e.EventDir
+}
 
-	return nil
+// sendSentryAlert sends the message at once and then the video or picture. An error means it is worth trying again; what
+// Telegram will never take is only noted in the log and in the chat.
+func (s *Service) sendSentryAlert(ctx context.Context, e *SentryEvent) error {
+	dir := s.eventDir(*e)
+	info := readEvent(dir)
+	if !e.TextSent {
+		header := "🚨 Sentry Mode event"
+		if e.Type == "saved" {
+			header = "💾 Saved clip"
+		}
+		at := info.at
+		if at.IsZero() {
+			at = e.Timestamp
+		}
+		if err := s.sendMessage(fmt.Sprintf("%s\n\n📅 %s\n📹 %d cameras", header, at.Format("2006-01-02 15:04:05"), countCameras(dir))); err != nil {
+			return err
+		}
+		e.TextSent = true
+	}
+
+	s.cfgMu.Lock()
+	quality := s.cfg.Telegram.VideoQuality
+	s.cfgMu.Unlock()
+	log := logger.L.WithField("event", e.EventName).WithField("quality", quality)
+	m, err := s.prepareMedia(ctx, *e, quality)
+	if err == nil {
+		err = s.sendMedia(m, e.EventName)
+		m.discard()
+	}
+	if err == nil || ctx.Err() != nil {
+		return ctx.Err()
+	}
+	if isNetworkError(err) {
+		return err
+	}
+	log.WithError(err).Warn("Telegram: video not sent, sending a picture")
+	if quality != "thumbnail" {
+		if m, err = s.prepareMedia(ctx, *e, "thumbnail"); err == nil {
+			err = s.sendMedia(m, e.EventName)
+			m.discard()
+		}
+		if err == nil || isNetworkError(err) {
+			return err
+		}
+	}
+	log.WithError(err).Warn("Telegram: no picture either")
+	return s.sendMessage("There is no video of this event to send. Open Argus to see what was recorded.")
+}
+
+// prepareMedia waits for the clip: the car creates the event first and copies the clips after.
+func (s *Service) prepareMedia(ctx context.Context, e SentryEvent, quality string) (media, error) {
+	if err := os.MkdirAll(s.tmpDir, 0700); err != nil {
+		return media{}, err
+	}
+	for {
+		dir := s.eventDir(e)
+		info := readEvent(dir)
+		if info.at.IsZero() {
+			info.at = e.Timestamp
+		}
+		c, err := findClip(dir, info)
+		if err == nil {
+			var m media
+			if m, err = prepare(ctx, c, quality, s.tmpDir); err == nil {
+				return m, nil
+			}
+		}
+		if ctx.Err() != nil || time.Since(e.Timestamp) > s.clipWait {
+			return media{}, err
+		}
+		select {
+		case <-ctx.Done():
+			return media{}, ctx.Err()
+		case <-time.After(min(15*time.Second, s.clipWait/4)):
+		}
+	}
 }
 
 // redactToken strips the bot token from an error before it is logged. HTTP
@@ -376,39 +460,70 @@ func (s *Service) redactToken(err error) error {
 	return fmt.Errorf("%s", msg)
 }
 
-func (s *Service) sendMessage(text string) error {
-	s.cfgMu.Lock()
-	token := s.cfg.Telegram.BotToken
-	chatID := s.cfg.Telegram.ChatID
-	s.cfgMu.Unlock()
+// apiError is an answer from Telegram that says no.
+type apiError struct {
+	code int
+	text string
+}
 
-	url := fmt.Sprintf("%s%s/sendMessage", apiBaseURL, token)
-
-	payload := map[string]string{
-		"chat_id":    chatID,
-		"text":       text,
-		"parse_mode": "Markdown",
+func (e *apiError) Error() string {
+	switch {
+	case e.code == http.StatusUnauthorized || e.code == http.StatusNotFound:
+		return "Telegram does not know this bot token"
+	case strings.Contains(e.text, "chat not found"):
+		return "Telegram does not find this chat ID: send your bot a message first, and check the ID"
 	}
+	return "Telegram says: " + e.text
+}
 
-	data, err := json.Marshal(payload)
+// isNetworkError is a problem that goes away: no answer, a server error, or too many messages.
+func isNetworkError(err error) bool {
+	var a *apiError
+	var u *url.Error
+	switch {
+	case errors.As(err, &a):
+		return a.code >= 500 || a.code == http.StatusTooManyRequests
+	case errors.As(err, &u), errors.Is(err, errNoAnswer):
+		return true
+	}
+	return false
+}
+
+var errNoAnswer = errors.New("Telegram did not answer")
+
+func (s *Service) credentials() (token, chatID string) {
+	s.cfgMu.Lock()
+	defer s.cfgMu.Unlock()
+	return strings.TrimSpace(s.cfg.Telegram.BotToken), strings.TrimSpace(s.cfg.Telegram.ChatID)
+}
+
+func (s *Service) post(client *http.Client, token, method, contentType string, body io.Reader) error {
+	resp, err := client.Post(s.api+"/bot"+token+"/"+method, contentType, body)
+	if err != nil {
+		return fmt.Errorf("%w: %v", errNoAnswer, s.redactToken(err))
+	}
+	defer resp.Body.Close()
+	var answer struct {
+		Description string `json:"description"`
+	}
+	raw, _ := io.ReadAll(io.LimitReader(resp.Body, 1<<20))
+	if resp.StatusCode != http.StatusOK {
+		_ = json.Unmarshal(raw, &answer)
+		if answer.Description == "" {
+			answer.Description = resp.Status
+		}
+		return &apiError{resp.StatusCode, answer.Description}
+	}
+	return nil
+}
+
+func (s *Service) sendMessage(text string) error {
+	token, chatID := s.credentials()
+	data, err := json.Marshal(map[string]string{"chat_id": chatID, "text": text})
 	if err != nil {
 		return fmt.Errorf("marshal message: %w", err)
 	}
-
-	resp, err := s.httpClient.Post(url, "application/json", bytes.NewReader(data))
-	if err != nil {
-		return fmt.Errorf("send message: %w", s.redactToken(err))
-	}
-	defer resp.Body.Close()
-
-	if resp.StatusCode != http.StatusOK {
-		body, _ := io.ReadAll(resp.Body)
-		return fmt.Errorf("telegram API error %d: %s", resp.StatusCode, string(body))
-	}
-
-	// Drain the body so the keep-alive connection can be reused.
-	io.Copy(io.Discard, resp.Body)
-	return nil
+	return s.post(s.httpClient, token, "sendMessage", "application/json", bytes.NewReader(data))
 }
 
 // NotifyText sends a plain text message via the Telegram bot.
@@ -423,88 +538,44 @@ func (s *Service) NotifyText(text string) error {
 	return s.sendMessage(text)
 }
 
-func (s *Service) sendVideo(videoPath, caption string) error {
-	info, err := os.Stat(videoPath)
+func (s *Service) sendMedia(m media, caption string) error {
+	f, err := os.Open(m.path)
 	if err != nil {
 		return err
 	}
-	if info.Size() > maxFileSize {
-		return fmt.Errorf("video too large for Telegram (%d bytes)", info.Size())
+	method, field := "sendVideo", "video"
+	if m.photo {
+		method, field = "sendPhoto", "photo"
 	}
+	token, chatID := s.credentials()
 
-	s.cfgMu.Lock()
-	token := s.cfg.Telegram.BotToken
-	chatID := s.cfg.Telegram.ChatID
-	s.cfgMu.Unlock()
-
-	url := fmt.Sprintf("%s%s/sendVideo", apiBaseURL, token)
-
-	f, err := os.Open(videoPath)
-	if err != nil {
-		return err
-	}
-
+	// Stream the multipart body through a pipe so the clip is never in RAM as a whole on the memory-constrained Pi.
 	pr, pw := io.Pipe()
 	writer := multipart.NewWriter(pw)
-	contentType := writer.FormDataContentType()
-
-	// Stream the multipart body through a pipe so the whole clip (up to
-	// maxFileSize) is never buffered in RAM on the memory-constrained Pi.
 	go func() {
 		defer f.Close()
-		writer.WriteField("chat_id", chatID)
-		writer.WriteField("caption", caption)
-		part, err := writer.CreateFormFile("video", filepath.Base(videoPath))
-		if err != nil {
-			pw.CloseWithError(err)
-			return
+		err := writer.WriteField("chat_id", chatID)
+		if err == nil {
+			err = writer.WriteField("caption", caption)
 		}
-		if _, err := io.Copy(part, f); err != nil {
-			pw.CloseWithError(fmt.Errorf("copy video: %w", err))
-			return
+		if err == nil && !m.photo {
+			err = writer.WriteField("supports_streaming", "true")
 		}
-		if err := writer.Close(); err != nil {
-			pw.CloseWithError(err)
-			return
+		var part io.Writer
+		if err == nil {
+			part, err = writer.CreateFormFile(field, filepath.Base(m.path))
 		}
-		pw.Close()
+		if err == nil {
+			_, err = io.Copy(part, f)
+		}
+		if err == nil {
+			err = writer.Close()
+		}
+		pw.CloseWithError(err)
 	}()
-
-	resp, err := s.httpClientVideo.Post(url, contentType, pr)
-	if err != nil {
-		return s.redactToken(err)
-	}
-	defer resp.Body.Close()
-
-	if resp.StatusCode != http.StatusOK {
-		body, _ := io.ReadAll(resp.Body)
-		return fmt.Errorf("telegram API error %d: %s", resp.StatusCode, string(body))
-	}
-
-	// Drain the body so the keep-alive connection can be reused.
-	io.Copy(io.Discard, resp.Body)
-	return nil
-}
-
-// triggerCamera reads event.json to find which camera detected the threat.
-// Falls back to "front" if the file is missing, malformed, or the camera is unknown.
-func triggerCamera(eventDir string) string {
-	data, err := os.ReadFile(filepath.Join(eventDir, "event.json"))
-	if err != nil {
-		return "front"
-	}
-	var ej map[string]any
-	if err := json.Unmarshal(data, &ej); err != nil {
-		return "front"
-	}
-	camFloat, ok := ej["camera"].(float64)
-	if !ok {
-		return "front"
-	}
-	if name, ok := cameraNumToName[int(camFloat)]; ok {
-		return name
-	}
-	return "front"
+	err = s.post(s.httpClientVideo, token, method, writer.FormDataContentType(), pr)
+	_ = pr.Close() // an answer before the end of the upload: let the writer go
+	return err
 }
 
 func (s *Service) queueFilePath() string {
@@ -524,6 +595,9 @@ func (s *Service) saveQueue() {
 
 	s.saveMu.Lock()
 	defer s.saveMu.Unlock()
+	if bytes.Equal(data, s.saved) || (s.saved == nil && len(events) == 0) {
+		return
+	}
 
 	tmp := s.queueFilePath() + ".tmp"
 	if err := os.WriteFile(tmp, data, 0o600); err != nil {
@@ -532,7 +606,9 @@ func (s *Service) saveQueue() {
 	}
 	if err := os.Rename(tmp, s.queueFilePath()); err != nil {
 		logger.L.WithError(err).Warn("Telegram: failed to save queue file")
+		return
 	}
+	s.saved = data
 }
 
 func (s *Service) loadQueue() {
@@ -544,6 +620,10 @@ func (s *Service) loadQueue() {
 		logger.L.WithError(err).Warn("Telegram: failed to read queue file")
 		return
 	}
+
+	s.saveMu.Lock()
+	s.saved = data
+	s.saveMu.Unlock()
 
 	var events []SentryEvent
 	if err := json.Unmarshal(data, &events); err != nil {
@@ -573,7 +653,11 @@ func (s *Service) isOnline() bool {
 	}
 	s.onlineMu.Unlock()
 
-	conn, err := net.DialTimeout("tcp", "api.telegram.org:443", 5*time.Second)
+	host := "api.telegram.org:443"
+	if u, err := url.Parse(s.api); err == nil && u.Port() != "" {
+		host = u.Host
+	}
+	conn, err := net.DialTimeout("tcp", host, 5*time.Second)
 	online := err == nil
 	if online {
 		conn.Close()

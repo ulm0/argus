@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"net"
@@ -12,6 +13,7 @@ import (
 	"net/url"
 	"os"
 	"os/exec"
+	"regexp"
 	"runtime"
 	"strconv"
 	"strings"
@@ -24,7 +26,7 @@ import (
 
 const (
 	repo       = "ulm0/argus"
-	apiBase    = "https://api.github.com"
+	githubAPI  = "https://api.github.com"
 	binaryDest = "/usr/local/bin/argus"
 )
 
@@ -37,16 +39,31 @@ type Release struct {
 	PublishedAt time.Time
 }
 
+var apiBase = githubAPI // but in tests
+
 var (
 	pendingMu      sync.RWMutex
 	pendingRelease *Release
+	checkedAt      time.Time
 )
 
-// SetPendingRelease stores a detected pending release for the API handler to read.
-func SetPendingRelease(r *Release) {
+// Check asks GitHub for a newer release and remembers the answer.
+func Check(currentVersion, channel string) (*Release, error) {
+	r, err := CheckLatest(currentVersion, channel)
+	if err != nil {
+		return nil, err
+	}
 	pendingMu.Lock()
 	defer pendingMu.Unlock()
-	pendingRelease = r
+	pendingRelease, checkedAt = r, time.Now()
+	return r, nil
+}
+
+// CheckedAt is when Check last got an answer; zero if it never did.
+func CheckedAt() time.Time {
+	pendingMu.RLock()
+	defer pendingMu.RUnlock()
+	return checkedAt
 }
 
 // GetPendingRelease returns the currently stored pending release, or nil if none.
@@ -68,6 +85,7 @@ func IsOnline() bool {
 
 type githubRelease struct {
 	TagName     string    `json:"tag_name"`
+	Draft       bool      `json:"draft"`
 	PublishedAt time.Time `json:"published_at"`
 	Assets      []struct {
 		Name               string `json:"name"`
@@ -75,10 +93,45 @@ type githubRelease struct {
 	} `json:"assets"`
 }
 
-// CheckLatest fetches the latest GitHub release and compares it to currentVersion.
+var versionTag = regexp.MustCompile(`^v\d+\.\d+\.\d+$`)
+
+// newest is the channel's newest release: beta has the pre-releases too.
+func newest(currentVersion, channel string) (*githubRelease, error) {
+	if channel != "beta" {
+		return fetchRelease("latest", currentVersion)
+	}
+	var all []githubRelease
+	if err := fetch("?per_page=30", currentVersion, &all); err != nil {
+		return nil, err
+	}
+	var best *githubRelease
+	for i, r := range all {
+		if !r.Draft && versionTag.MatchString(r.TagName) && (best == nil || compareSemver(r.TagName[1:], best.TagName[1:]) > 0) {
+			best = &all[i]
+		}
+	}
+	if best == nil {
+		return nil, errors.New("there are no releases")
+	}
+	return best, nil
+}
+
+// Force is the newest release if it is newer, and else this version again. It never goes back to an older one.
+func Force(currentVersion, channel string) (*Release, error) {
+	if r, err := CheckLatest(currentVersion, channel); err != nil || r != nil {
+		return r, err
+	}
+	tag := currentVersion
+	if tag != "" && tag[0] >= '0' && tag[0] <= '9' {
+		tag = "v" + tag
+	}
+	return ByTag(tag, currentVersion)
+}
+
+// CheckLatest fetches the channel's newest GitHub release and compares it to currentVersion.
 // Returns nil, nil if already up to date.
-func CheckLatest(currentVersion string) (*Release, error) {
-	r, err := fetchRelease("latest", currentVersion)
+func CheckLatest(currentVersion, channel string) (*Release, error) {
+	r, err := newest(currentVersion, channel)
 	if err != nil {
 		return nil, err
 	}
@@ -99,10 +152,18 @@ func ByTag(tag, currentVersion string) (*Release, error) {
 }
 
 func fetchRelease(which, currentVersion string) (*githubRelease, error) {
-	url := fmt.Sprintf("%s/repos/%s/releases/%s", apiBase, repo, which)
+	var gr githubRelease
+	if err := fetch("/"+which, currentVersion, &gr); err != nil {
+		return nil, err
+	}
+	return &gr, nil
+}
+
+func fetch(which, currentVersion string, into any) error {
+	url := fmt.Sprintf("%s/repos/%s/releases%s", apiBase, repo, which)
 	req, err := http.NewRequest(http.MethodGet, url, nil)
 	if err != nil {
-		return nil, fmt.Errorf("build request: %w", err)
+		return fmt.Errorf("build request: %w", err)
 	}
 	req.Header.Set("Accept", "application/vnd.github+json")
 	req.Header.Set("User-Agent", "argus/"+currentVersion)
@@ -110,20 +171,18 @@ func fetchRelease(which, currentVersion string) (*githubRelease, error) {
 	client := &http.Client{Timeout: 10 * time.Second}
 	resp, err := client.Do(req)
 	if err != nil {
-		return nil, fmt.Errorf("github api: %w", err)
+		return fmt.Errorf("github api: %w", err)
 	}
 	defer resp.Body.Close()
 
 	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("github api returned %d", resp.StatusCode)
+		return fmt.Errorf("github api returned %d", resp.StatusCode)
 	}
 
-	var gr githubRelease
-	if err := json.NewDecoder(resp.Body).Decode(&gr); err != nil {
-		return nil, fmt.Errorf("decode response: %w", err)
+	if err := json.NewDecoder(resp.Body).Decode(into); err != nil {
+		return fmt.Errorf("decode response: %w", err)
 	}
-
-	return &gr, nil
+	return nil
 }
 
 // release finds this device's asset in it.

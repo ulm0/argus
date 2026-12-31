@@ -38,6 +38,8 @@ func main() {
 		cmd.NewFirstbootCmd(),
 	)
 
+	root.AddCommand(cmd.ManageCmds()...)
+
 	if err := root.Execute(); err != nil {
 		os.Exit(1)
 	}

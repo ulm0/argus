@@ -5,6 +5,7 @@ set -eu
 RPIFW=1.20260915                                 # raspberrypi/firmware tag: bootcode.bin, start.elf...
 NONFREE=5d2295b633d94641253e16ba90fc847436fc9d4a # RPi-Distro/firmware-nonfree: the Wi-Fi chip's firmware
 BLUEZFW=cdf61dc691a49ff01a124752bd04194907f0f9cd # RPi-Distro/bluez-firmware: the Bluetooth patch RAM
+FFMPEG=8.1.4                                     # images/argus/Dockerfile builds it
 
 mkdir -p dl/rpifw dl/fw/lib/firmware/brcm
 get() { curl -fsSL -o "$2" "https://raw.githubusercontent.com/$1"; }
@@ -21,4 +22,5 @@ get $N/brcmfmac43436-sdio.clm_blob "$F/brcmfmac43430b0-sdio.$M.clm_blob"
 get $N/brcmfmac43436-sdio.txt "$F/brcmfmac43430b0-sdio.$M.txt"
 for n in BCM43430A1.hcd "BCM43430A1.$M.hcd"; do get $B/synaptics/SYN43430A1.hcd "$F/$n"; done
 for n in BCM43430B0.hcd "BCM43430B0.$M.hcd"; do get $B/broadcom/BCM43430B0.hcd "$F/$n"; done
+curl -fsSL -o dl/ffmpeg.tar.xz https://ffmpeg.org/releases/ffmpeg-$FFMPEG.tar.xz
 sha256sum -c inputs.sha256

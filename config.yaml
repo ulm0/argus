@@ -144,9 +144,18 @@ webhook:
 # Updates
 # ============================================================================
 update:
-  auto_update: false
+  # Look for new versions at start, and then every check_interval_hours (1 to 720)
   check_on_startup: true
+  check_interval_hours: 24
+  # stable, or beta: also the versions that are still being tried out
   channel: stable
+  # Install a new version by itself. Argus restarts for it (the card image restarts the Pi: the car stops recording for
+  # about a minute). A version that did not work here is not tried again.
+  auto_update: false
+  # Only between these times of the day, in this Pi's time zone, for example "03:00" and "05:00". Empty: any time. If the
+  # car turns the Pi off when it is parked, leave it empty.
+  window_start: ""
+  window_end: ""
 
 # ============================================================================
 # Archive (copy clips off the car onto a mounted target on a known network)
@@ -168,7 +177,7 @@ viewer_prefs:
 # ============================================================================
 # Logging
 # ============================================================================
-log_level: debug
+log_level: info
 
 # ============================================================================
 # Chimes that change by themselves, and cleanup rules. Easier from the web UI

@@ -151,8 +151,7 @@ func TestMemlogdStream(t *testing.T) {
 		entry("argus", "one"),
 		entry("smbd", "other service"),
 		entry("argus", `time="x" level=error msg="two"`),
-		entry("argus", "three"),
-		entry("kmsg", "dwc2: gadget"),
+		entry("argus.out", "three"),
 	}, entry("argus", "live"))
 
 	read := func(unit string, n int, follow bool, want int) []logLine {
@@ -176,9 +175,6 @@ func TestMemlogdStream(t *testing.T) {
 	got := read("argus", 2, false, 3)
 	if len(got) != 2 || got[0].Priority != "error" || got[1].Message != "three" {
 		t.Fatalf("tail 2 = %+v", got)
-	}
-	if got := read("kernel", 10, false, 2); len(got) != 1 || got[0].Message != "dwc2: gadget" {
-		t.Fatalf("kernel = %+v", got)
 	}
 	if got := read("argus", 1, true, 2); len(got) != 2 || got[0].Message != "three" || got[1].Message != "live" {
 		t.Fatalf("follow = %+v", got)

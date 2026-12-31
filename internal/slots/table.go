@@ -110,15 +110,28 @@ func writeSlot(d Disk, slot Span, gz io.Reader, img Image, progress func(done in
 	if err != nil {
 		return fmt.Errorf("unpack: %w", err)
 	}
+	// what is on the card, not what an earlier try left in memory
+	if err := d.DropCache(slot.Start, img.RawSize); err != nil {
+		return err
+	}
 	h, buf, off := sha256.New(), make([]byte, 1<<20), int64(0)
+	there := make([]byte, 64<<10)
 	for {
 		n, rerr := io.ReadFull(zr, buf)
 		if off+int64(n) > img.RawSize {
 			return errors.New("the image is longer than its manifest says")
 		}
 		if n > 0 {
-			if _, err := d.WriteAt(buf[:n], slot.Start+off); err != nil {
-				return fmt.Errorf("write the slot: %w", err)
+			// only what differs is written: most of a slot is empty, and writing wears the card
+			for i := 0; i < n; i += len(there) {
+				part := buf[i:min(i+len(there), n)]
+				at := slot.Start + off + int64(i)
+				if m, err := d.ReadAt(there[:len(part)], at); err == nil && m == len(part) && bytes.Equal(there[:m], part) {
+					continue
+				}
+				if _, err := d.WriteAt(part, at); err != nil {
+					return fmt.Errorf("write the slot: %w", err)
+				}
 			}
 			h.Write(buf[:n])
 			off += int64(n)

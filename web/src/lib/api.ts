@@ -750,8 +750,14 @@ export function getUpdateStatus(): Promise<UpdateStatus> {
   return request<UpdateStatus>("/api/update/status");
 }
 
-export function installUpdate(): Promise<StatusResponse> {
-  return post<StatusResponse>("/api/update/install");
+/** Asks GitHub for a newer version now. */
+export function checkForUpdate(): Promise<UpdateStatus> {
+  return post<UpdateStatus>("/api/update/check");
+}
+
+/** force: install this version again when there is no newer one */
+export function installUpdate(force = false): Promise<StatusResponse> {
+  return post<StatusResponse>(force ? "/api/update/install?force=1" : "/api/update/install");
 }
 
 export interface DriveSettings {
@@ -892,6 +898,11 @@ export function sentryEventsURL(): string {
 // ──────────────────────────────────────────────
 // Logs
 // ──────────────────────────────────────────────
+
+/** The logs there are on this system. */
+export function getLogUnits(): Promise<{ units: string[] }> {
+  return request<{ units: string[] }>("/api/logs/units");
+}
 
 export function openLogsStream(
   opts: { unit?: string; n?: number; follow?: boolean } = {},

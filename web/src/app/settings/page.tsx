@@ -20,6 +20,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Switch } from "@/components/ui/switch";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { cn } from "@/lib/utils";
 import { useSpeedUnit } from "@/lib/useSpeedUnit";
@@ -31,7 +32,17 @@ const inputCls = "mt-1.5";
 
 const selectCls = "mt-1.5 w-full";
 
-const cardCls = "scroll-mt-20 gap-0 px-5 py-5 sm:px-6 sm:py-6";
+// in columns, a card must not break across two of them
+const cardCls = "mb-5 break-inside-avoid gap-0 px-5 py-5 sm:px-6 sm:py-6";
+// cards of very different heights fill the width as columns: a grid would leave holes under the short ones
+const groupCls = "-mb-5 gap-5 xl:columns-2 min-[1900px]:columns-3";
+
+const GROUPS = [
+  ["network", "Network"],
+  ["alerts", "Alerts"],
+  ["storage", "Storage"],
+  ["system", "System"],
+] as const;
 
 const fieldLabel = "block text-sm font-semibold text-foreground";
 const roValue = "mt-1.5 block w-full rounded-xl bg-muted px-3.5 py-2.5 text-[15px] text-foreground select-all";
@@ -76,6 +87,21 @@ function StateBadge({ variant, children }: { variant: "success" | "warning" | "s
 }
 
 export default function SettingsPage() {
+  const [group, setGroup] = useState<string>("network");
+  useEffect(() => {
+    const fromHash = () => {
+      const id = window.location.hash.slice(1);
+      if (GROUPS.some(([g]) => g === id)) setGroup(id);
+    };
+    fromHash();
+    window.addEventListener("hashchange", fromHash);
+    return () => window.removeEventListener("hashchange", fromHash);
+  }, []);
+  // kept in the address, so a reload or a link opens the same group
+  const openGroup = (id: string) => {
+    setGroup(id);
+    window.history.replaceState(null, "", `#${id}`);
+  };
   const [cfg, setCfg] = useState<ConfigResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState<string | null>(null);
@@ -98,6 +124,10 @@ export default function SettingsPage() {
   // Editable states — Update
   const [updateAuto, setUpdateAuto] = useState(false);
   const [updateCheckOnStartup, setUpdateCheckOnStartup] = useState(true);
+  const [updateInterval, setUpdateInterval] = useState("24");
+  const [updateChannel, setUpdateChannel] = useState("stable");
+  const [updateFrom, setUpdateFrom] = useState("");
+  const [updateTo, setUpdateTo] = useState("");
   const [updateStatus, setUpdateStatus] = useState<UpdateStatus | null>(null);
 
   // Editable states — Archive (copy clips off the car onto a home NAS/disk)
@@ -362,6 +392,10 @@ export default function SettingsPage() {
       setWebMaxChunk(data.web.max_upload_chunk_mb);
       setUpdateAuto(data.update.auto_update);
       setUpdateCheckOnStartup(data.update.check_on_startup);
+      setUpdateInterval(String(data.update.check_interval_hours));
+      setUpdateChannel(data.update.channel);
+      setUpdateFrom(data.update.window_start);
+      setUpdateTo(data.update.window_end);
       setArchiveEnabled(data.archive.enabled);
       setArchiveSSID(data.archive.ssid);
       setArchivePath(data.archive.target_path);
@@ -620,10 +654,12 @@ export default function SettingsPage() {
     return (
       <div className="w-full space-y-5 p-5 lg:p-8">
         <PageHeader title="Settings" />
-        <div className="max-w-3xl space-y-5" aria-busy="true" aria-label="Loading settings">
-          <Skeleton className="h-9 rounded-xl" />
-          <Skeleton className="h-64 rounded-2xl" />
-          <Skeleton className="h-48 rounded-2xl" />
+        <div className="space-y-5" aria-busy="true" aria-label="Loading settings">
+          <Skeleton className="h-11 rounded-xl sm:w-96" />
+          <div className="grid gap-5 xl:grid-cols-2">
+            <Skeleton className="h-64 rounded-2xl" />
+            <Skeleton className="h-48 rounded-2xl" />
+          </div>
         </div>
       </div>
     );
@@ -646,42 +682,27 @@ export default function SettingsPage() {
     );
   }
 
+  const chimes = cfg.storage.part2_enabled && cfg.storage.chimes_enabled;
+
   return (
     <div className="w-full space-y-5 p-5 lg:p-8">
       <PageHeader
         title="Settings"
-        description="View and edit application configuration. Storage settings are set once at setup and cannot be changed here."
+        description="Changes here are saved in config.yaml."
       />
-      <div className="max-w-3xl space-y-5">
-
-      {/* Jump nav — twelve stacked cards is a lot of thumb-scrolling on a phone. */}
-      {/* <main> is the scroller and the phone top bar sits outside it, so the
-          chip row can stick to the very top of the scroll area. */}
-      <nav aria-label="Settings sections" className="sticky top-0 z-10 -mx-5 overflow-x-auto bg-background px-5 py-2 lg:mx-0 lg:px-0">
-        <div className="flex w-max gap-2 lg:w-auto lg:flex-wrap">
-          {[
-            ["ap", "Access Point"],
-            ["wifi", "WiFi"],
-            ["bluetooth", "Bluetooth"],
-            ["telegram", "Telegram"],
-            ["webhook", "Webhook"],
-            ["samba", "Samba"],
-            ["archive", "Archive"],
-            ["logging", "Logging"],
-            ["storage", "Storage"],
-            ["drives", "Drives"],
-            ["updates", "Updates"],
-            ["startup", "Startup"],
-            ["limits", "Limits"],
-            ["display", "Display"],
-          ].map(([id, label]) => (
-            <Button key={id} asChild variant="secondary" size="sm" className="rounded-full">
-              <a href={`#${id}`}>{label}</a>
-            </Button>
-          ))}
+      <Tabs value={group} onValueChange={openGroup} className="gap-5">
+        {/* <main> is the scroller and the phone top bar sits outside it, so the tabs can stick to the very top. */}
+        <div className="sticky top-0 z-10 -mx-5 bg-background px-5 py-2 lg:-mx-8 lg:px-8">
+          <TabsList className="w-full sm:w-fit">
+            {GROUPS.map(([id, label]) => (
+              <TabsTrigger key={id} value={id} className="sm:px-6">
+                {label}
+              </TabsTrigger>
+            ))}
+          </TabsList>
         </div>
-      </nav>
 
+        <TabsContent value="network" className={groupCls}>
       {/* ── Access Point ───────────────────────── */}
       <Card id="ap" className={cardCls}>
         <SectionHeader
@@ -1116,6 +1137,87 @@ export default function SettingsPage() {
         )}
       </Card>
 
+      {/* ── Samba File Sharing ──────────────────── */}
+      <Card id="samba" className={cardCls}>
+        <SectionHeader
+          title="Samba File Sharing"
+          description="Access partitions over the network in edit mode."
+          action={
+            sambaStatus &&
+            (sambaStatus.enabled ? (
+              sambaStatus.password_set ? (
+                <StateBadge variant="success">Configured</StateBadge>
+              ) : (
+                <StateBadge variant="warning">No password</StateBadge>
+              )
+            ) : (
+              <StateBadge variant="secondary">Disabled</StateBadge>
+            ))
+          }
+        />
+        <Label className="mb-4 flex items-center gap-3 font-normal leading-normal">
+          <Switch
+            checked={!!sambaStatus?.enabled}
+            disabled={!sambaStatus || saving === "samba-toggle"}
+            onCheckedChange={(checked) => toggleSambaEnabled(checked)}
+          />
+          <span className="text-[15px] text-foreground">
+            Enable Samba file sharing
+            {saving === "samba-toggle" && (
+              <span className="ml-2 text-sm text-muted-foreground">applying…</span>
+            )}
+          </span>
+        </Label>
+        {sambaStatus && sambaStatus.enabled && sambaStatus.shares.length > 0 && (
+          <div className="mb-4 overflow-hidden rounded-xl ring-1 ring-border">
+            <Table>
+              <TableHeader className="[&_tr]:border-b-0">
+                <TableRow className="bg-muted hover:bg-muted">
+                  <TableHead className="h-auto px-3.5 py-2.5 font-semibold text-muted-foreground">Share</TableHead>
+                  <TableHead className="h-auto px-3.5 py-2.5 font-semibold text-muted-foreground">Path</TableHead>
+                </TableRow>
+              </TableHeader>
+              <TableBody className="divide-y divide-muted">
+                {sambaStatus.shares.map((s) => (
+                  <TableRow key={s.name} className="border-b-0 hover:bg-transparent">
+                    <TableCell className="px-3.5 py-2.5">
+                      <span className="font-semibold text-foreground">{s.label}</span>
+                      <span className="ml-2 font-mono text-sm text-muted-foreground">\\{s.name}</span>
+                    </TableCell>
+                    <TableCell className="px-3.5 py-2.5 font-mono text-sm text-muted-foreground">{s.path}</TableCell>
+                  </TableRow>
+                ))}
+              </TableBody>
+            </Table>
+          </div>
+        )}
+        <fieldset disabled={!sambaStatus?.enabled} className="contents">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            <div>
+              <Label className={fieldLabel} htmlFor="smb-pass">New Password</Label>
+              <Input id="smb-pass" type="password" className={inputCls} value={sambaPass} onChange={(e) => setSambaPass(e.target.value)} placeholder="Enter new Samba password" />
+            </div>
+            <div>
+              <Label className={fieldLabel} htmlFor="smb-confirm">Confirm Password</Label>
+              <Input id="smb-confirm" type="password" className={inputCls} value={sambaPassConfirm} onChange={(e) => setSambaPassConfirm(e.target.value)} placeholder="Confirm password" />
+            </div>
+          </div>
+          <div className="mt-5 flex flex-wrap gap-2">
+            <Button disabled={saving === "samba"} onClick={saveSambaPassword}>
+              {saving === "samba" ? "Saving…" : "Set Password"}
+            </Button>
+            <Button variant="outline" onClick={async () => { try { await api.restartSamba(); showToast("Samba services restarted"); } catch (e) { showToast(e instanceof Error ? e.message : "Failed", false); } }}>
+              Restart Services
+            </Button>
+            <Button variant="outline" onClick={async () => { try { await api.regenerateSambaConfig(); showToast("Samba config regenerated"); } catch (e) { showToast(e instanceof Error ? e.message : "Failed", false); } }}>
+              Regenerate Config
+            </Button>
+          </div>
+        </fieldset>
+      </Card>
+        </TabsContent>
+
+        <TabsContent value="alerts" className={groupCls}>
       {/* ── Telegram Alerts ─────────────────────── */}
       <Card id="telegram" className={cardCls}>
         <SectionHeader
@@ -1179,9 +1281,9 @@ export default function SettingsPage() {
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="hd">HD</SelectItem>
-                <SelectItem value="sd">SD</SelectItem>
-                <SelectItem value="thumbnail">Thumbnail only</SelectItem>
+                <SelectItem value="hd">Original video</SelectItem>
+                <SelectItem value="sd">Small video (slower to prepare)</SelectItem>
+                <SelectItem value="thumbnail">Picture only</SelectItem>
               </SelectContent>
             </Select>
           </div>
@@ -1190,6 +1292,12 @@ export default function SettingsPage() {
           <p className="mt-3 text-sm text-muted-foreground">
             {telegramStatus.queue_size} event{telegramStatus.queue_size !== 1 ? "s" : ""} queued
           </p>
+        )}
+        {telegramStatus?.last_error && (
+          <Alert variant="destructive" className="mt-4">
+            <TriangleAlert />
+            <AlertDescription>The last alert did not arrive. {telegramStatus.last_error}</AlertDescription>
+          </Alert>
         )}
         {telegramStatus?.bot_configured && !telegramStatus.enabled && (
           <Alert variant="warning" className="mt-4">
@@ -1284,84 +1392,13 @@ export default function SettingsPage() {
           </Button>
         </div>
       </Card>
+        </TabsContent>
 
-      {/* ── Samba File Sharing ──────────────────── */}
-      <Card id="samba" className={cardCls}>
-        <SectionHeader
-          title="Samba File Sharing"
-          description="Access partitions over the network in edit mode."
-          action={
-            sambaStatus &&
-            (sambaStatus.enabled ? (
-              sambaStatus.password_set ? (
-                <StateBadge variant="success">Configured</StateBadge>
-              ) : (
-                <StateBadge variant="warning">No password</StateBadge>
-              )
-            ) : (
-              <StateBadge variant="secondary">Disabled</StateBadge>
-            ))
-          }
-        />
-        <Label className="mb-4 flex items-center gap-3 font-normal leading-normal">
-          <Switch
-            checked={!!sambaStatus?.enabled}
-            disabled={!sambaStatus || saving === "samba-toggle"}
-            onCheckedChange={(checked) => toggleSambaEnabled(checked)}
-          />
-          <span className="text-[15px] text-foreground">
-            Enable Samba file sharing
-            {saving === "samba-toggle" && (
-              <span className="ml-2 text-sm text-muted-foreground">applying…</span>
-            )}
-          </span>
-        </Label>
-        {sambaStatus && sambaStatus.enabled && sambaStatus.shares.length > 0 && (
-          <div className="mb-4 overflow-hidden rounded-xl ring-1 ring-border">
-            <Table>
-              <TableHeader className="[&_tr]:border-b-0">
-                <TableRow className="bg-muted hover:bg-muted">
-                  <TableHead className="h-auto px-3.5 py-2.5 font-semibold text-muted-foreground">Share</TableHead>
-                  <TableHead className="h-auto px-3.5 py-2.5 font-semibold text-muted-foreground">Path</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody className="divide-y divide-muted">
-                {sambaStatus.shares.map((s) => (
-                  <TableRow key={s.name} className="border-b-0 hover:bg-transparent">
-                    <TableCell className="px-3.5 py-2.5">
-                      <span className="font-semibold text-foreground">{s.label}</span>
-                      <span className="ml-2 font-mono text-sm text-muted-foreground">\\{s.name}</span>
-                    </TableCell>
-                    <TableCell className="px-3.5 py-2.5 font-mono text-sm text-muted-foreground">{s.path}</TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </div>
-        )}
-        <fieldset disabled={!sambaStatus?.enabled} className="contents">
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <div>
-              <Label className={fieldLabel} htmlFor="smb-pass">New Password</Label>
-              <Input id="smb-pass" type="password" className={inputCls} value={sambaPass} onChange={(e) => setSambaPass(e.target.value)} placeholder="Enter new Samba password" />
-            </div>
-            <div>
-              <Label className={fieldLabel} htmlFor="smb-confirm">Confirm Password</Label>
-              <Input id="smb-confirm" type="password" className={inputCls} value={sambaPassConfirm} onChange={(e) => setSambaPassConfirm(e.target.value)} placeholder="Confirm password" />
-            </div>
-          </div>
-          <div className="mt-5 flex flex-wrap gap-2">
-            <Button disabled={saving === "samba"} onClick={saveSambaPassword}>
-              {saving === "samba" ? "Saving…" : "Set Password"}
-            </Button>
-            <Button variant="outline" onClick={async () => { try { await api.restartSamba(); showToast("Samba services restarted"); } catch (e) { showToast(e instanceof Error ? e.message : "Failed", false); } }}>
-              Restart Services
-            </Button>
-            <Button variant="outline" onClick={async () => { try { await api.regenerateSambaConfig(); showToast("Samba config regenerated"); } catch (e) { showToast(e instanceof Error ? e.message : "Failed", false); } }}>
-              Regenerate Config
-            </Button>
-          </div>
-        </fieldset>
+        <TabsContent value="storage" className={groupCls}>
+      {/* ── Drives ─────────────────────────────── */}
+      <Card id="drives" className={cardCls}>
+        <SectionHeader title="Drives" description="The drives your car sees, and how the card is divided between them." />
+        <DrivesCard />
       </Card>
 
       {/* ── Clip Archive ───────────────────────── */}
@@ -1445,48 +1482,11 @@ export default function SettingsPage() {
         </div>
       </Card>
 
-      {/* ── Log Level ──────────────────────────── */}
-      <Card id="logging" className={cardCls}>
-        <SectionHeader
-          title="Logging"
-          description="Set the application log verbosity. Changes take effect immediately."
-        />
-        <div className="max-w-xs">
-          <Label className={fieldLabel} htmlFor="log-level">
-            Log level
-          </Label>
-          <Select value={logLevel} onValueChange={setLogLevel}>
-            <SelectTrigger id="log-level" className={selectCls}>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="trace">Trace</SelectItem>
-              <SelectItem value="debug">Debug</SelectItem>
-              <SelectItem value="info">Info</SelectItem>
-              <SelectItem value="warning">Warning</SelectItem>
-              <SelectItem value="error">Error</SelectItem>
-              <SelectItem value="fatal">Fatal</SelectItem>
-            </SelectContent>
-          </Select>
-        </div>
-        <div className="mt-5 flex justify-end">
-          <Button
-           
-            disabled={saving === "log_level"}
-            onClick={() =>
-              saveSection("log_level", { log_level: logLevel })
-            }
-          >
-            {saving === "log_level" ? "Saving…" : "Save"}
-          </Button>
-        </div>
-      </Card>
-
       {/* ── Storage (read-only) ─────────────────── */}
       <Card id="storage" className={cardCls}>
         <SectionHeader
           title={<>Storage<ReadOnlyBadge /></>}
-          description="Partition layout configured at setup time. To change these, re-run argus setup."
+          description="Where Argus keeps its files. To change the drives, use Drives."
         />
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
@@ -1521,45 +1521,88 @@ export default function SettingsPage() {
           ))}
         </div>
       </Card>
+        </TabsContent>
 
-      {/* ── Drives ─────────────────────────────── */}
-      <Card id="drives" className={cardCls}>
-        <SectionHeader title="Drives" description="The drives your car sees, and how the card is divided between them." />
-        <DrivesCard />
-      </Card>
-
+        <TabsContent value="system" className={groupCls}>
       {/* ── Update ─────────────────────────────── */}
       <Card id="updates" className={cardCls}>
         <SectionHeader
           title="Updates"
-          description="Control how Argus checks for and installs new releases."
+          description="New versions of Argus."
         />
         {updateStatus && (
           <p className="mb-4 flex flex-wrap items-center gap-2 text-[15px] text-foreground">
             Current {updateStatus.current}
             {updateStatus.latest ? ` · Latest ${updateStatus.latest}` : ""}
-            {updateStatus.update_available && (
+            {updateStatus.update_available ? (
               <StateBadge variant="warning">Update available</StateBadge>
+            ) : (
+              updateStatus.checked_at && <StateBadge variant="success">Up to date</StateBadge>
             )}
           </p>
         )}
         {updateStatus && <InstallUpdate status={updateStatus} onStatus={setUpdateStatus} />}
         <div className="space-y-4">
-          {/* the card image never installs by itself: the restart interrupts the car's recording */}
-          {!updateStatus?.card_image && (
-            <Label className="flex items-center gap-3 font-normal leading-normal">
-              <Switch checked={updateAuto} onCheckedChange={setUpdateAuto} />
-              <span className="text-[15px] text-foreground">
-                Auto-update on new release
-              </span>
-            </Label>
-          )}
           <Label className="flex items-center gap-3 font-normal leading-normal">
             <Switch checked={updateCheckOnStartup} onCheckedChange={setUpdateCheckOnStartup} />
-            <span className="text-[15px] text-foreground">
-              Check for updates on startup
-            </span>
+            <span className="text-[15px] text-foreground">Look for new versions</span>
           </Label>
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            {updateCheckOnStartup && (
+              <div>
+                <Label className={fieldLabel} htmlFor="up-interval">How often</Label>
+                <Select value={updateInterval} onValueChange={setUpdateInterval}>
+                  <SelectTrigger id="up-interval" className={selectCls}>
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="6">Every 6 hours</SelectItem>
+                    <SelectItem value="24">Every day</SelectItem>
+                    <SelectItem value="168">Every week</SelectItem>
+                    {!["6", "24", "168"].includes(updateInterval) && (
+                      <SelectItem value={updateInterval}>Every {updateInterval} hours</SelectItem>
+                    )}
+                  </SelectContent>
+                </Select>
+              </div>
+            )}
+            <div>
+              <Label className={fieldLabel} htmlFor="up-channel">Versions</Label>
+              <Select value={updateChannel} onValueChange={setUpdateChannel}>
+                <SelectTrigger id="up-channel" className={selectCls}>
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="stable">Finished versions</SelectItem>
+                  <SelectItem value="beta">Early versions too</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          </div>
+          {updateCheckOnStartup && (
+            <Label className="flex items-center gap-3 font-normal leading-normal">
+              <Switch checked={updateAuto} onCheckedChange={setUpdateAuto} />
+              <span className="text-[15px] text-foreground">Install new versions automatically</span>
+            </Label>
+          )}
+          {updateCheckOnStartup && updateAuto && (
+            <div>
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <Label className={fieldLabel} htmlFor="up-from">Only from</Label>
+                  <Input id="up-from" type="time" className={inputCls} value={updateFrom} onChange={(e) => setUpdateFrom(e.target.value)} />
+                </div>
+                <div>
+                  <Label className={fieldLabel} htmlFor="up-to">Until</Label>
+                  <Input id="up-to" type="time" className={inputCls} value={updateTo} onChange={(e) => setUpdateTo(e.target.value)} />
+                </div>
+              </div>
+              <p className="mt-2 text-sm text-muted-foreground">
+                Leave both empty for any time, also if the car turns the Pi off when it is parked.
+                {updateStatus?.card_image && " The car stops recording for about a minute while the Pi restarts."}
+              </p>
+            </div>
+          )}
         </div>
         <div className="mt-5 flex justify-end">
           <Button
@@ -1567,7 +1610,14 @@ export default function SettingsPage() {
             disabled={saving === "update"}
             onClick={() =>
               saveSection("update", {
-                update: { auto_update: updateAuto, check_on_startup: updateCheckOnStartup },
+                update: {
+                  auto_update: updateAuto,
+                  check_on_startup: updateCheckOnStartup,
+                  check_interval_hours: Number(updateInterval),
+                  channel: updateChannel,
+                  window_start: updateFrom,
+                  window_end: updateTo,
+                },
               })
             }
           >
@@ -1651,13 +1701,104 @@ export default function SettingsPage() {
         </div>
       </Card>
 
+      {/* ── Display Preferences ────────────────── */}
+      <Card id="display" className={cardCls}>
+        <SectionHeader
+          title="Display Preferences"
+          description="UI preferences stored in your browser."
+        />
+        <div>
+          <span className={fieldLabel}>Speed unit</span>
+          <ToggleGroup
+            type="single"
+            variant="outline"
+            spacing={0}
+            value={speedUnit}
+            onValueChange={(v) => v && setSpeedUnit(v as SpeedUnit)}
+            aria-label="Speed unit"
+            className="mt-1.5"
+          >
+            {(["mph", "kph"] as SpeedUnit[]).map((u) => (
+              <ToggleGroupItem key={u} value={u} className="px-5">
+                {u.toUpperCase()}
+              </ToggleGroupItem>
+            ))}
+          </ToggleGroup>
+          <p className="mt-2 text-sm text-muted-foreground">
+            Applies to the dashcam HUD telemetry overlay.
+          </p>
+        </div>
+
+        <div className="mt-5">
+          <span className={fieldLabel}>Map tiles</span>
+          <ToggleGroup
+            type="single"
+            variant="outline"
+            spacing={0}
+            value={mapTheme}
+            onValueChange={(v) => v && setMapTheme(v as MapTheme)}
+            aria-label="Map tiles"
+            className="mt-1.5"
+          >
+            {(["light", "dark"] as MapTheme[]).map((t) => (
+              <ToggleGroupItem key={t} value={t} className="px-5 capitalize">
+                {t}
+              </ToggleGroupItem>
+            ))}
+          </ToggleGroup>
+          <p className="mt-2 text-sm text-muted-foreground">
+            Tile style for the in-player GPS map overlay.
+          </p>
+        </div>
+      </Card>
+
+      {/* ── Log Level ──────────────────────────── */}
+      <Card id="logging" className={cardCls}>
+        <SectionHeader
+          title="Logging"
+          description="Set the application log verbosity. Changes take effect immediately."
+        />
+        <div className="max-w-xs">
+          <Label className={fieldLabel} htmlFor="log-level">
+            Log level
+          </Label>
+          <Select value={logLevel} onValueChange={setLogLevel}>
+            <SelectTrigger id="log-level" className={selectCls}>
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="trace">Trace</SelectItem>
+              <SelectItem value="debug">Debug</SelectItem>
+              <SelectItem value="info">Info</SelectItem>
+              <SelectItem value="warning">Warning</SelectItem>
+              <SelectItem value="error">Error</SelectItem>
+              <SelectItem value="fatal">Fatal</SelectItem>
+            </SelectContent>
+          </Select>
+        </div>
+        <div className="mt-5 flex justify-end">
+          <Button
+           
+            disabled={saving === "log_level"}
+            onClick={() =>
+              saveSection("log_level", { log_level: logLevel })
+            }
+          >
+            {saving === "log_level" ? "Saving…" : "Save"}
+          </Button>
+        </div>
+      </Card>
+
       {/* ── Web / Chimes Limits ─────────────────── */}
+      {(cfg.storage.part2_enabled || cfg.storage.music_enabled) && (
       <Card id="limits" className={cardCls}>
         <SectionHeader
-          title="Chimes &amp; Upload Limits"
-          description="Constraints applied when uploading chime audio files and media."
+          title={chimes ? <>Chimes &amp; Upload Limits</> : "Upload Limits"}
+          description={chimes ? "Limits for the chimes and files you upload." : "Limits for the files you upload."}
         />
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+          {chimes && (
+            <>
           <div>
             <Label className={fieldLabel} htmlFor="chime-max-size">
               Max chime file size (bytes)
@@ -1741,6 +1882,8 @@ export default function SettingsPage() {
               onChange={(e) => setWebSpeedStep(Number(e.target.value))}
             />
           </div>
+            </>
+          )}
           <div>
             <Label className={fieldLabel} htmlFor="max-upload">
               Max upload size (MiB)
@@ -1791,57 +1934,9 @@ export default function SettingsPage() {
           </Button>
         </div>
       </Card>
-      {/* ── Display Preferences ────────────────── */}
-      <Card id="display" className={cardCls}>
-        <SectionHeader
-          title="Display Preferences"
-          description="UI preferences stored in your browser."
-        />
-        <div>
-          <span className={fieldLabel}>Speed unit</span>
-          <ToggleGroup
-            type="single"
-            variant="outline"
-            spacing={0}
-            value={speedUnit}
-            onValueChange={(v) => v && setSpeedUnit(v as SpeedUnit)}
-            aria-label="Speed unit"
-            className="mt-1.5"
-          >
-            {(["mph", "kph"] as SpeedUnit[]).map((u) => (
-              <ToggleGroupItem key={u} value={u} className="px-5">
-                {u.toUpperCase()}
-              </ToggleGroupItem>
-            ))}
-          </ToggleGroup>
-          <p className="mt-2 text-sm text-muted-foreground">
-            Applies to the dashcam HUD telemetry overlay.
-          </p>
-        </div>
-
-        <div className="mt-5">
-          <span className={fieldLabel}>Map tiles</span>
-          <ToggleGroup
-            type="single"
-            variant="outline"
-            spacing={0}
-            value={mapTheme}
-            onValueChange={(v) => v && setMapTheme(v as MapTheme)}
-            aria-label="Map tiles"
-            className="mt-1.5"
-          >
-            {(["light", "dark"] as MapTheme[]).map((t) => (
-              <ToggleGroupItem key={t} value={t} className="px-5 capitalize">
-                {t}
-              </ToggleGroupItem>
-            ))}
-          </ToggleGroup>
-          <p className="mt-2 text-sm text-muted-foreground">
-            Tile style for the in-player GPS map overlay.
-          </p>
-        </div>
-      </Card>
-      </div>
+      )}
+        </TabsContent>
+      </Tabs>
     </div>
   );
 }

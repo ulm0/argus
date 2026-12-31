@@ -4,6 +4,8 @@ import (
 	"net/http"
 	"time"
 
+	"github.com/sirupsen/logrus"
+
 	"github.com/ulm0/argus/internal/logger"
 )
 
@@ -31,11 +33,16 @@ func Logging(next http.Handler) http.Handler {
 		start := time.Now()
 		rec := &statusRecorder{ResponseWriter: w, status: http.StatusOK}
 		next.ServeHTTP(rec, r)
+		// a page that is open asks every few seconds: at info that is a line on the card each time
+		level := logrus.DebugLevel
+		if rec.status >= 500 {
+			level = logrus.WarnLevel
+		}
 		logger.L.WithField("method", r.Method).
 			WithField("path", r.URL.Path).
 			WithField("status", rec.status).
 			WithField("duration", time.Since(start).String()).
 			WithField("remote", r.RemoteAddr).
-			Info("http")
+			Log(level, "http")
 	})
 }

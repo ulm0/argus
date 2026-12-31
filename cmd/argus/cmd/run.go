@@ -34,7 +34,6 @@ import (
 	"github.com/ulm0/argus/internal/system/network"
 	"github.com/ulm0/argus/internal/system/watchdog"
 	"github.com/ulm0/argus/internal/system/wifi"
-	"github.com/ulm0/argus/internal/updater"
 )
 
 func NewRunCmd(webContent *embed.FS) *cobra.Command {
@@ -186,10 +185,11 @@ func NewRunCmd(webContent *embed.FS) *cobra.Command {
 					}()
 				}
 			}
-			go checkForUpdates(runCtx, cfg)
+			updateH := handlers.NewUpdateHandler(cfg, slotUpdater, noUpdates)
+			startUpdateLoop(runCtx, cfg, updateH)
 
 			router := api.NewRouter(cfg, webFS, tgSvc, sentryEventsH, webhookSvc, apMgr, chSvc, archiveSvc,
-				handlers.NewUpdateHandler(slotUpdater, noUpdates),
+				updateH,
 				handlers.NewDrivesHandler(cfg, handlers.Drives{
 					Check:    func() error { return checkDrives(cfg) },
 					Differ:   func() bool { return drivesDiffer(cfg.GadgetDir, cfg) },
@@ -276,71 +276,6 @@ func resolveCfgPath(flagVal string, args []string) string {
 	}
 	logger.L.Fatal("cannot find config.yaml — pass --config or set ARGUS_CONFIG")
 	return ""
-}
-
-// checkForUpdates checks once at startup on Raspberry Pi OS. On the LinuxKit image Argus starts before the Wi-Fi is up
-// and stays up for days: there it waits for the network, and checks once a day.
-func checkForUpdates(ctx context.Context, cfg *config.Config) {
-	if !platform.LinuxKit() {
-		if cfg.CheckUpdateOnStartup() && updater.IsOnline() {
-			checkForUpdate(cfg)
-		}
-		return
-	}
-	var checked time.Time
-	for {
-		if cfg.CheckUpdateOnStartup() && (checked.IsZero() || time.Since(checked) > 24*time.Hour) && updater.IsOnline() {
-			// a new release has no update file for some minutes, while its image builds: ask again soon
-			checked = time.Now()
-			if !checkForUpdate(cfg) {
-				checked = checked.Add(-23 * time.Hour)
-			}
-		}
-		select {
-		case <-ctx.Done():
-			return
-		case <-time.After(time.Minute):
-		}
-	}
-}
-
-// checkForUpdate checks GitHub for a newer release, logs and optionally notifies via Telegram (once per release), then
-// auto-installs if opted in. It says whether it got an answer. The image never installs by itself: a restart interrupts the car's recording.
-func checkForUpdate(cfg *config.Config) (ok bool) {
-	release, err := updater.CheckLatest(Version)
-	if err != nil {
-		logger.L.WithError(err).Warn("update check failed")
-		return false
-	}
-	if release == nil {
-		return true
-	}
-	if p := updater.GetPendingRelease(); p != nil && p.Version == release.Version {
-		return true
-	}
-
-	how := "Run `sudo argus upgrade` to update."
-	if platform.LinuxKit() {
-		how = "Install it from Settings, Updates."
-	}
-	logger.L.WithField("latest", release.Version).WithField("current", Version).Info("new Argus version available. " + how)
-	updater.SetPendingRelease(release)
-
-	if cfg.Telegram.Enabled {
-		msg := fmt.Sprintf("New Argus version available: %s (current: %s). %s", release.Version, Version, how)
-		tg := telegram.NewService(cfg)
-		if err := tg.NotifyText(msg); err != nil {
-			logger.L.WithError(err).Warn("Telegram update notification failed")
-		}
-	}
-
-	if cfg.Update.AutoUpdate && !platform.LinuxKit() {
-		logger.L.Info("auto-update enabled — installing")
-		if err := updater.Install(release); err != nil {
-			logger.L.WithError(err).Error("auto-update failed")
-		}
-	}
-	return true
 }
 
 func applyStartupSysctl() {
