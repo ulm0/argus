@@ -18,10 +18,12 @@ func NewUpgradeCmd() *cobra.Command {
 		Long: `Check GitHub for the latest release asset (a raw argus binary),
 download it, replace /usr/local/bin/argus atomically, refresh the systemd
 unit from the new binary's embedded template, and restart argus.service.
-Must be run as root (sudo).`,
+Must be run as root (sudo). On the card image it installs the whole new image and
+restarts the Pi, as the web UI does.`,
 		RunE: func(cmd *cobra.Command, args []string) error {
 			if platform.LinuxKit() {
-				return platform.ErrLinuxKit
+				cmd.SilenceUsage = true
+				return upgradeImage(yes)
 			}
 			if err := setupCheckRoot(); err != nil {
 				return err

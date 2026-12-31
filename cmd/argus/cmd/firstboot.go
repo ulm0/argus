@@ -152,10 +152,10 @@ var (
 // the user of Raspberry Pi Imager's customisation, who is root under another name. A password works only if Imager was
 // told to allow it.
 func sshUser(dataDir string, s imager.Settings) error {
-	passwd := "root:x:0:0:root:/root:/bin/sh\nsshd:x:22:22:sshd:/dev/null:/sbin/nologin\nnobody:x:65534:65534:nobody:/:/sbin/nologin\n"
-	shadow := "root:*::0:::::\nsshd:!::0:::::\nnobody:!::0:::::\n"
+	passwd := "root:x:0:0:root:/root:/bin/sh\nsshd:x:22:22:sshd:/dev/null:/sbin/nologin\nargus:x:1000:1000:argus:/:/sbin/nologin\nnobody:x:65534:65534:nobody:/:/sbin/nologin\n"
+	shadow := "root:*::0:::::\nsshd:!::0:::::\nargus:!::0:::::\nnobody:!::0:::::\n"
 	password := "no"
-	if n := s.Username; sshUserName.MatchString(n) && n != "root" && n != "sshd" && n != "nobody" {
+	if n := s.Username; sshUserName.MatchString(n) && n != "root" && n != "sshd" && n != "argus" && n != "nobody" {
 		hash := "*"
 		if s.PasswordLogin && cryptHash.MatchString(s.PasswordHash) {
 			hash, password = s.PasswordHash, "yes"
@@ -170,6 +170,11 @@ func sshUser(dataDir string, s imager.Settings) error {
 		"AuthorizedKeysFile /var/argus/ssh/authorized_keys\n" +
 		"PermitRootLogin yes\n" + // the user has root's id; root itself has no password
 		"KbdInteractiveAuthentication no\n" +
+		"PrintMotd no\n" + // argus welcome does it (images/argus/profile.sh)
+		"Subsystem sftp internal-sftp\n" +
+		// a session does not get the service's environment
+		"SetEnv ARGUS_PLATFORM=linuxkit ARGUS_CONFIG=" + imageBootDir + "/config.yaml ARGUS_DATA=" + dataDir +
+		" PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin\n" +
 		"PasswordAuthentication " + password + "\n"
 	return errors.Join(writeFile(filepath.Join(dataDir, "ssh", "passwd"), passwd, 0644),
 		writeFile(filepath.Join(dataDir, "ssh", "shadow"), shadow, 0600),

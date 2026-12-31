@@ -85,6 +85,11 @@ Makefile          Build/test orchestration
 argus run [--config path]
 argus generate [--output path] [--force]
 argus setup [--dir path] [--show-size 10G] [--music-size 32G]
+argus status
+argus logs [-f] [-n 100]
+argus mode present|edit
+argus config [edit]
+argus restart
 argus upgrade [--yes]
 argus remove [--yes] [--keep-images]
 argus refresh-service

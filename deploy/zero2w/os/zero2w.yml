@@ -54,13 +54,28 @@ services:
     binds.add: ["/etc/argus:/argus:ro"]
   # argus firstboot writes its settings, accounts and host key at every start: the keys on ARGUSBOOT, and Raspberry Pi
   # Imager's user, with a password only if Imager was told to allow it
+  # It runs from Argus's image, in its own container: a login has argus and its tools, and still works when Argus does not
   - name: sshd
-    image: linuxkit/sshd:4251ab3ea721a1a6165a0f6354d613efd052bb04@sha256:3a4ea561a79e3adf7c5c319a63f7c432fbfd46cbdef17cce4e79676038666e60
+    image: ARGUS_IMAGE
     command: ["/usr/sbin/sshd", "-D", "-e", "-f", "/var/argus/ssh/sshd_config"]
-    binds.add:
+    net: host
+    pid: host
+    capabilities: [all]
+    rootfsPropagation: shared
+    binds:
+      - /dev:/dev
+      - /sys:/sys
+      - /tmp:/tmp
       - /var/argus:/var/argus
+      - /var/argus-boot:/var/argus-boot
       - /var/argus/ssh/passwd:/etc/passwd:ro
       - /var/argus/ssh/shadow:/etc/shadow:ro
+      - /etc/resolv.conf:/etc/resolv.conf:ro
+      - /run/argus:/run/argus:rshared,rbind
+      - /run/memlogdq.sock:/run/memlogdq.sock
+    devices:
+      - path: all
+        type: a
   # Argus: the gadget (configfs), loop mounts, the access point (hostapd, dnsmasq, iptables), the watchdog, power
   # (signals init, so the host's PID namespace), and its helpers dbus, bluetoothd, wpa_supplicant, smbd and nmbd as
   # its own children (internal/platform: LinuxKit starts services once, in name order, and never restarts them).

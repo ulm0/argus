@@ -37,6 +37,7 @@ mkdir -p /tmp/cam && mount -t exfat -o loop,ro /var/argus/usb_cam.img /tmp/cam &
 pidof dbus-daemon >/dev/null || fail "dbus-daemon not running"
 ! pidof smbd >/dev/null || fail "smbd runs in present mode"
 p=$(pidof sshd) && [ -n "$p" ] || fail "sshd not running"
+nsenter -t "${p%% *}" -m -- env ARGUS_PLATFORM=linuxkit ARGUS_CONFIG=/var/argus-boot/config.yaml argus config | grep -q argus-boot || fail "no argus where SSH lands"
 [ "$(cat /proc/sys/vm/swappiness)" = 10 ] || fail "vm.swappiness is $(cat /proc/sys/vm/swappiness), not 10"
 pidof bluetoothd >/dev/null || fail "bluetoothd not running"
 echo "== memlogd"
