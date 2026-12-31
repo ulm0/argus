@@ -1,0 +1,6 @@
+{{- /* the repository's annotated config.yaml */ -}}
+{{- with resources.Get "config.yaml" -}}
+{{- highlight .Content "yaml" "" -}}
+{{- else -}}
+{{- errorf "config.yaml not found" -}}
+{{- end -}}
