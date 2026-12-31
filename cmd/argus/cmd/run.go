@@ -13,6 +13,7 @@ import (
 	"runtime"
 	"syscall"
 	"time"
+	_ "time/tzdata" // the card image has no time zone files
 
 	"github.com/spf13/cobra"
 	"github.com/ulm0/argus/internal/api"
@@ -29,6 +30,7 @@ import (
 	"github.com/ulm0/argus/internal/slots"
 	"github.com/ulm0/argus/internal/system/ap"
 	"github.com/ulm0/argus/internal/system/clock"
+	"github.com/ulm0/argus/internal/system/mdns"
 	"github.com/ulm0/argus/internal/system/network"
 	"github.com/ulm0/argus/internal/system/watchdog"
 	"github.com/ulm0/argus/internal/system/wifi"
@@ -44,10 +46,36 @@ func NewRunCmd(webContent *embed.FS) *cobra.Command {
 		Long:  "Start the Argus HTTP server serving the web UI and REST API.",
 		RunE: func(cmd *cobra.Command, args []string) error {
 			resolved := resolveCfgPath(cfgPath, args)
+			webFS, err := fs.Sub(*webContent, "web/out")
+			if err != nil {
+				return fmt.Errorf("failed to access embedded web content: %w", err)
+			}
+			runCtx, runCancel := context.WithCancel(context.Background())
+			defer runCancel()
+			if platform.LinuxKit() { // before the config: with an error in it the web UI must still be reachable
+				config.Writable = writableBoot
+				clock.Start(runCtx, filepath.Join(imageDataDir, "clock"))
+				_ = os.MkdirAll("/run/dbus", 0755) // dbus-daemon's socket directory; it does not create it
+				platform.StartDaemons(runCtx, platform.Daemons, 5*time.Second)
+				mdns.Start(runCtx)
+			}
+
+			if _, err := config.Parse(resolved); err != nil {
+				if err := waitForConfig(resolved, err, webFS); err != nil {
+					return err
+				}
+			}
 			if err := config.InitGlobal(resolved); err != nil {
 				return fmt.Errorf("failed to load config from %s: %w", resolved, err)
 			}
 			cfg := config.Get()
+			if tz := cfg.System.TimeZone; tz != "" {
+				if loc, err := time.LoadLocation(tz); err != nil {
+					logger.L.WithError(err).Warn("system.time_zone is not a time zone: using the system's")
+				} else {
+					time.Local = loc
+				}
+			}
 
 			if !logger.SetLevelFromString(cfg.LogLevel) {
 				logger.L.WithField("value", cfg.LogLevel).Warn("invalid log_level in config, falling back to debug")
@@ -76,23 +104,12 @@ func NewRunCmd(webContent *embed.FS) *cobra.Command {
 
 			handlers.SetVersionProvider(func() string { return Version })
 
-			webFS, err := fs.Sub(*webContent, "web/out")
-			if err != nil {
-				return fmt.Errorf("failed to access embedded web content: %w", err)
-			}
-
 			network.NewOptimizer().Apply()
 			if cfg.System.ReapplySysctlOnStart {
 				applyStartupSysctl()
 			}
 
-			runCtx, runCancel := context.WithCancel(context.Background())
-			defer runCancel()
-
 			if platform.LinuxKit() {
-				clock.Start(runCtx, filepath.Join(imageDataDir, "clock"))
-				_ = os.MkdirAll("/run/dbus", 0755) // dbus-daemon's socket directory; it does not create it
-				platform.StartDaemons(runCtx, platform.Daemons, 5*time.Second)
 				if err := imageDriveImages(cfg); err != nil {
 					logger.L.WithError(err).Error("drive images not created: the car sees no drive")
 				}
@@ -172,7 +189,12 @@ func NewRunCmd(webContent *embed.FS) *cobra.Command {
 			go checkForUpdates(runCtx, cfg)
 
 			router := api.NewRouter(cfg, webFS, tgSvc, sentryEventsH, webhookSvc, apMgr, chSvc, archiveSvc,
-				handlers.NewUpdateHandler(slotUpdater, noUpdates))
+				handlers.NewUpdateHandler(slotUpdater, noUpdates),
+				handlers.NewDrivesHandler(cfg, handlers.Drives{
+					Check:    func() error { return checkDrives(cfg) },
+					Differ:   func() bool { return drivesDiffer(cfg.GadgetDir, cfg) },
+					Recreate: func() error { return recreateDrives(cfg) },
+				}))
 
 			addr := fmt.Sprintf(":%d", cfg.Network.WebPort)
 			server := &http.Server{

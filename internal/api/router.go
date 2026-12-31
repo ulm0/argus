@@ -21,7 +21,7 @@ import (
 
 // NewRouter sets up the gorilla/mux router with all routes and middleware.
 // telegramSvc should be the process-wide instance started in run.go (Sentry watcher + queue); if nil, a new service is used.
-func NewRouter(cfg *config.Config, webFS fs.FS, telegramSvc *telegram.Service, sentryEventsH *handlers.SentryEventsHandler, webhookSvc *webhook.Service, apMgr *system_ap.Manager, chimeSvc *chime.Service, archiveSvc *archive.Service, updateH *handlers.UpdateHandler) http.Handler {
+func NewRouter(cfg *config.Config, webFS fs.FS, telegramSvc *telegram.Service, sentryEventsH *handlers.SentryEventsHandler, webhookSvc *webhook.Service, apMgr *system_ap.Manager, chimeSvc *chime.Service, archiveSvc *archive.Service, updateH *handlers.UpdateHandler, drivesH *handlers.DrivesHandler) http.Handler {
 	r := mux.NewRouter()
 
 	r.Use(middleware.RealIP)
@@ -274,6 +274,10 @@ func NewRouter(cfg *config.Config, webFS fs.FS, telegramSvc *telegram.Service, s
 	// Update
 	api.HandleFunc("/update/status", updateH.Status).Methods("GET")
 	api.HandleFunc("/update/install", updateH.Install).Methods("POST")
+
+	// Drives
+	api.HandleFunc("/drives", drivesH.Status).Methods("GET")
+	api.HandleFunc("/drives", drivesH.Recreate).Methods("POST")
 
 	// System power
 	api.HandleFunc("/system/reboot", powerH.Reboot).Methods("POST")

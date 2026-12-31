@@ -135,23 +135,29 @@ func drivesDiffer(dir string, cfg *config.Config) bool {
 	return false
 }
 
-// recreateDrives makes all the drives again as config.yaml says. It erases them. It checks that they fit first.
-func recreateDrives(cfg *config.Config) error {
-	dir := cfg.GadgetDir
-	avail, err := freeBytes(dir)
+// checkDrives says whether the drives config.yaml asks for would fit once the ones there are now are gone.
+func checkDrives(cfg *config.Config) error {
+	avail, err := freeBytes(cfg.GadgetDir)
 	if err != nil {
 		return err
 	}
-	images := driveImages(dir, cfg, drivePlan{})
-	for _, img := range images { // what they use now is free then
+	for _, img := range driveImages(cfg.GadgetDir, cfg, drivePlan{}) {
 		var st syscall.Stat_t
 		if syscall.Stat(img.path, &st) == nil {
 			avail += st.Blocks * 512
 		}
 	}
-	if _, err := planDrives(avail, cfg); err != nil {
+	_, err = planDrives(avail, cfg)
+	return err
+}
+
+// recreateDrives makes all the drives again as config.yaml says. It erases them. It checks that they fit first.
+func recreateDrives(cfg *config.Config) error {
+	if err := checkDrives(cfg); err != nil {
 		return err
 	}
+	dir := cfg.GadgetDir
+	images := driveImages(dir, cfg, drivePlan{})
 	m := mode.NewService(cfg)
 	if err := m.ReleaseDrives(); err != nil {
 		return fmt.Errorf("take the drives from the car: %w", err)

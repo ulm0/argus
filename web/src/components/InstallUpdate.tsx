@@ -17,15 +17,15 @@ const PHASES: Record<string, string> = {
   trial: "Making sure the update works",
 };
 
-/** Installs updates on the Argus card image and follows them across the restart. */
-export function ImageUpdate({ status, onStatus }: { status: UpdateStatus; onStatus: (s: UpdateStatus) => void }) {
+/** Installs updates and follows them across the restart. */
+export function InstallUpdate({ status, onStatus }: { status: UpdateStatus; onStatus: (s: UpdateStatus) => void }) {
   const confirm = useConfirm();
   const [starting, setStarting] = useState(false);
   const [offline, setOffline] = useState(false);
   const [failed, setFailed] = useState("");
 
-  const image = status.image;
-  const phase = image?.phase;
+  const { install, card_image: card } = status;
+  const phase = install.phase;
   const busy = starting || Boolean(phase);
 
   // The status is polled only while something runs. The device drops off during the restart: keep asking.
@@ -44,11 +44,11 @@ export function ImageUpdate({ status, onStatus }: { status: UpdateStatus; onStat
     return () => clearInterval(timer);
   }, [busy, onStatus]);
 
-  if (!image) return null;
-
-  const install = async () => {
+  const start = async () => {
     const ok = await confirm(
-      "Argus downloads the update and then restarts. The car stops recording during the restart. If the new version does not work, Argus goes back to this one by itself.",
+      card
+        ? "Argus downloads the update and then restarts. The car stops recording during the restart. If the new version does not work, Argus goes back to this one by itself."
+        : "Argus downloads the update and then restarts. The web page is gone for a moment.",
       { title: `Install ${status.latest}?`, confirmLabel: "Install" },
     );
     if (!ok) return;
@@ -62,9 +62,9 @@ export function ImageUpdate({ status, onStatus }: { status: UpdateStatus; onStat
     }
   };
 
-  const percent = image.total ? Math.floor((100 * (image.done ?? 0)) / image.total) : undefined;
-  const error = failed || image.error;
-  const undone = image.last && !image.last.ok ? image.last : undefined;
+  const percent = install.total ? Math.floor((100 * (install.done ?? 0)) / install.total) : undefined;
+  const error = failed || install.error;
+  const undone = install.last && !install.last.ok ? install.last : undefined;
 
   return (
     <div className="mb-5 space-y-4" aria-live="polite">
@@ -92,11 +92,11 @@ export function ImageUpdate({ status, onStatus }: { status: UpdateStatus; onStat
           </AlertDescription>
         </Alert>
       )}
-      {!busy && image.unavailable && (
-        <p className="text-[15px] text-muted-foreground">Updates cannot be installed here: {image.unavailable}.</p>
+      {!busy && install.unavailable && (
+        <p className="text-[15px] text-muted-foreground">Updates cannot be installed here: {install.unavailable}.</p>
       )}
-      {!busy && !image.unavailable && status.update_available && (
-        <Button onClick={install}>Install {status.latest}</Button>
+      {!busy && !install.unavailable && status.update_available && (
+        <Button onClick={start}>Install {status.latest}</Button>
       )}
     </div>
   );

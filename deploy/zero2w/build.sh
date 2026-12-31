@@ -49,6 +49,7 @@ rm -rf "${O:?}/boot" "${O:?}/slot" && mkdir -p $O/boot $O/slot
 cp dl/rpifw/bootcode.bin dl/rpifw/LICENCE.broadcom os/autoboot.txt $O/boot/
 : >$O/boot/start.elf
 : >$O/boot/config.txt
+cp ../../config.yaml $O/boot/ # the settings, ready to edit
 # $O/slot: a slot's boot files
 gzip -dc $O/zero2w-kernel >$O/slot/kernel8.img
 c=$(docker create --platform linux/arm64 "$KERNEL" x)

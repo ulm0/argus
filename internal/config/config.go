@@ -244,7 +244,7 @@ func Load(path string) (*Config, error) {
 
 	fileKey := cfg.Web.SecretKey
 	cfg.setDefaults()
-	cfg.computePaths()
+	cfg.ComputePaths()
 
 	// Defaults are not written to the file. A generated secret key is: another one at each start would end every
 	// session (the cookies are signed with it).
@@ -415,7 +415,8 @@ func (c *Config) UsingDefaultAuth() bool {
 	return c.Web.AuthUsername == DefaultAuthUsername && c.Web.AuthPassword == DefaultAuthPassword
 }
 
-func (c *Config) computePaths() {
+// ComputePaths fills in the paths that follow from the config file's place and the names in it.
+func (c *Config) ComputePaths() {
 	c.GadgetDir = filepath.Dir(c.ConfigFilePath)
 	if dir := os.Getenv(DataDirEnv); dir != "" {
 		c.GadgetDir = dir

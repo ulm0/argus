@@ -16,9 +16,13 @@ grep -q ' /var/argus-boot vfat ' /proc/mounts || fail "ARGUSBOOT not at /var/arg
 grep -q qemu /var/argus/ssh/authorized_keys || fail "user-data's SSH key not imported"
 grep -q '^country=CL' /var/argus/wpa/wpa_supplicant.conf && grep -q 'psk=[0-9a-f]\{64\}' /var/argus/wpa/wpa_supplicant.conf ||
 	fail "network-config's Wi-Fi not in wpa_supplicant.conf"
-grep -q 'mount_dir: /run/argus/mnt' /var/argus/config.yaml || fail "config.yaml's mount_dir is not /run/argus/mnt"
-grep -q 'part2_size: 128M' /var/argus/config.yaml || fail "config.yaml not taken from ARGUSBOOT"
-! grep -q 'samba_password: tesla' /var/argus/config.yaml || fail "config.yaml kept the sample Samba password"
+c=/var/argus-boot/config.yaml
+grep -q 'mount_dir: /run/argus/mnt' $c || fail "config.yaml's mount_dir is not /run/argus/mnt"
+grep -q 'part2_size: 128M' $c || fail "config.yaml is not the card's"
+! grep -Eq '(samba_password|passphrase): ""' $c || fail "config.yaml has no passwords of its own"
+grep -q '# Drive sizes' $c || fail "config.yaml lost its comments"
+! grep -q ' /var/argus-boot vfat rw' /proc/mounts || fail "ARGUSBOOT was left writable"
+wget -q -O - http://127.0.0.1/api/auth/status | grep -q '"needs_password":true' || fail "the web UI does not ask for a first password"
 for i in usb_cam usb_lightshow usb_music; do [ -s /var/argus/$i.img ] || fail "no $i.img"; done
 [ "$(stat -c %s /var/argus/usb_lightshow.img)" = 134217728 ] || fail "usb_lightshow.img is not config.yaml's 128M"
 mkdir -p /tmp/cam && mount -t exfat -o loop,ro /var/argus/usb_cam.img /tmp/cam && {
