@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"syscall"
 
 	"gopkg.in/yaml.v3"
 )
@@ -72,6 +73,12 @@ func WriteFile(path string, data []byte) error {
 		f, err := os.OpenFile(tmp, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0600)
 		if err != nil {
 			return fmt.Errorf("write config: %w", err)
+		}
+		// Argus runs as root; whoever owns the file must still be able to edit it
+		if fi, err := os.Stat(path); err == nil {
+			if st, ok := fi.Sys().(*syscall.Stat_t); ok {
+				_ = f.Chown(int(st.Uid), int(st.Gid))
+			}
 		}
 		_, err = f.Write(data)
 		if err = errors.Join(err, f.Sync(), f.Close()); err == nil {
