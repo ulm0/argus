@@ -31,7 +31,7 @@ Argus turns a Raspberry Pi into a Tesla-compatible multi-LUN USB storage device 
   - Cleanup policies and analytics
   - WiFi, Bluetooth, AP, Samba, Telegram, and webhook configuration
   - Runtime settings
-  - Session-based login (user `admin`, a random password per install, changeable)
+  - Session-based login (you choose the password on the first visit)
 - Includes unattended reliability features:
   - Startup boot pipeline
   - Optional fsck checks on boot
@@ -46,7 +46,7 @@ Argus turns a Raspberry Pi into a Tesla-compatible multi-LUN USB storage device 
 - **Backend:** Go (USB gadget, mounts, loops, Samba orchestration, AP/Wi-Fi, Bluetooth, Telegram, webhook, scheduler)
 - **Frontend:** Next.js static export embedded in the Go binary
 - **Delivery model:** single self-contained executable
-- **Configuration:** single `config.yaml` source of truth
+- **Configuration:** every setting is in one `config.yaml`; setup, the web UI and hand edits all change that file
 
 ## Requirements
 
@@ -74,7 +74,7 @@ For the Raspberry Pi Zero 2 W there is also a ready-made card image, with Argus 
 cmd/argus/        Go entrypoint + CLI commands
 internal/         API, services, system integrations
 web/              Next.js frontend source
-config.yaml       Reference configuration (see ~/.argus/config.yaml on device)
+config.yaml       The annotated config every new install starts from
 scripts/          install-argus.sh (one-command install from GitHub)
 Makefile          Build/test orchestration
 ```
@@ -93,39 +93,45 @@ argus version
 
 ## Installation
 
-Releases ship a **raw Linux binary** per architecture (no archive). Names match GoReleaser, e.g. `argus_1.2.3_linux_arm64`.
+Argus works the same on both systems. Only the first steps differ:
 
-### Raspberry Pi (recommended)
+| | Raspberry Pi OS | Card image (Zero 2 W) |
+|---|---|---|
+| 1. Get Argus | Install the binary (below) | Flash it with Raspberry Pi Imager ([how](deploy/zero2w/README.md#flashing)) |
+| 2. `config.yaml` | `argus generate` writes `~/.argus/config.yaml` | It is on the card's `ARGUSBOOT` volume |
+| 3. Edit it, if you want to | Drive sizes, passwords, everything else | The same, on your computer |
+| 4. Start | `sudo argus setup` | Put the card in the Pi and power it |
+| 5. Open `http://<hostname>.local` | The first visit asks you to choose a password | The same |
+| Update | **Settings, Updates** in the web UI | The same |
+
+You can leave `config.yaml` as it is: every setting has a default, and most can be changed in the web UI later.
+
+### Raspberry Pi OS
 
 ```bash
 curl -fsSL https://raw.githubusercontent.com/ulm0/argus/main/scripts/install-argus.sh | sudo bash
-argus generate
+argus generate        # optional: edit ~/.argus/config.yaml before the next step
 sudo argus setup
 ```
 
-This installs the **latest release** binary for your CPU (`arm64` / `armv7` / `armv6`). If you prefer not to pipe from the network, clone the repo and run `sudo bash scripts/install-argus.sh`, or open the [releases page](https://github.com/ulm0/argus/releases/latest) and `sudo install -m 0755` the `argus_*_linux_*` file that matches your Pi.
+This installs the **latest release** binary for your CPU (`arm64` / `armv7` / `armv6`). If you prefer not to pipe from the network, clone the repo and run `sudo bash scripts/install-argus.sh`, or open the [releases page](https://github.com/ulm0/argus/releases/latest) and `sudo install -m 0755` the `argus_*_linux_*` file that matches your Pi. `sudo argus upgrade` updates it from a terminal.
 
-After setup, upgrades on the device are: `sudo argus upgrade` (same raw binary layout).
+### Card image (Raspberry Pi Zero 2 W)
 
-### Ready-made image (Raspberry Pi Zero 2 W)
-
-Each release also attaches `argus-zero2w.img.xz`, a card image with Argus already set up: no Raspberry Pi OS, no
-`argus setup`. Flash it with Raspberry Pi Imager 2.x, which sets your SSH key, Wi-Fi and hostname; the first boot creates
-the drives from `config.yaml`. Flashing, the supported Imager options, the optional `config.yaml` on the card and how
-to use it are in [`deploy/zero2w/README.md`](deploy/zero2w/README.md).
+Each release attaches `argus-zero2w.img.xz`, a card image with Argus already set up: no Raspberry Pi OS, no
+`argus setup`. See [`deploy/zero2w/README.md`](deploy/zero2w/README.md).
 
 ### Accessing the web UI
 
 Browse to the device on the configured `web_port` (default `80`) — over your WiFi
 or the offline AP. The UI is protected by a session login:
 
-- **Credentials: `admin` and a random password.** `argus setup` (and
-  `argus generate`) give each new `config.yaml` its own web password, Samba
-  password and offline-AP passphrase. They are not printed; read them from
-  `config.yaml` (mode 0600), as setup's last lines show.
-- Change them from **Settings** in the UI, or under `web:` in `config.yaml`.
-  A config from before this change keeps `admin` / `argus`: the login screen
-  nags, and Argus logs a warning for the old Samba and AP defaults too.
+- **The first visit asks for a password** (at least 8 characters) and saves it in `config.yaml`. Until then nothing else
+  works, but anyone on your network could be first: open it soon after installing. You can also write
+  `auth_password` in `config.yaml` before the first start.
+- **Forgot it?** Set `auth_password: ""` in `config.yaml` and restart Argus. The next visit asks for a new one, and every
+  old session ends.
+- The Samba password and the access point's passphrase are random unless you set them. Read them in `config.yaml`.
 - Set `auth_enabled: false` under `web:` to disable the login entirely (only do
   this on a fully trusted, isolated network).
 
@@ -144,8 +150,10 @@ you front Argus with a reverse proxy on a real domain, add that hostname to
 |---|---|---|
 | `--dir` | `~/.argus/` | Data directory |
 | `--config` | `<dir>/config.yaml` | Config file path |
-| `--show-size` | `10G` (`ARGUS_SHOW_SIZE`) | LightShow image size |
-| `--music-size` | `32G` (`ARGUS_MUSIC_SIZE`) | Music image size |
+| `--show-size` | (`ARGUS_SHOW_SIZE`) | LightShow drive size, saved as `setup.part2_size` |
+| `--music-size` | (`ARGUS_MUSIC_SIZE`) | Music drive size, saved as `setup.part3_size` |
+
+Left blank, light shows get up to 10 GB and music up to 32 GB, less on a small card; TeslaCam gets the rest.
 
 ## Build and development
 
@@ -170,7 +178,16 @@ go run ./cmd/argus run config.yaml
 
 ## Configuration
 
-All runtime settings are in `~/.argus/config.yaml`.
+Every setting is in `config.yaml`: `~/.argus/config.yaml` on Raspberry Pi OS, and on the `ARGUSBOOT` volume of the card
+image. The annotated [`config.yaml`](config.yaml) in this repository explains each one.
+
+- The web UI writes to the same file and keeps your comments. The latest change wins.
+- A change made by hand applies the next time Argus starts.
+- With a mistake in the file, Argus uses no settings at all: the web UI shows only the error and its line, and the car keeps
+  its drives.
+- **Drive sizes** are the exception: changing them erases every drive, so nothing happens until you confirm it in
+  **Settings, Drives**.
+- Wi-Fi networks are not in it: the system stores them.
 
 ### Main sections
 
