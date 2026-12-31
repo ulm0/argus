@@ -4,7 +4,7 @@
 
 Argus is an edge-optimized Tesla Dashcam and Sentry Mode manager implemented as a **single Go binary** with an embedded web UI. It is designed for unattended, in-car operation with low CPU and RAM footprint.
 
-**Documentation: [ulm0.com/argus](https://ulm0.com/argus/)** (how to install it, use it in the car, and every setting)
+**Documentation: [argus.ulm0.com](https://argus.ulm0.com/)** (how to install it, use it in the car, and every setting)
 
 <p align="center">
   <img src="docs/screenshots/home.png" width="22%" alt="Home: USB mode, connectivity and power">

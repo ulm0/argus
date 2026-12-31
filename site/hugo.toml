@@ -1,5 +1,5 @@
 # The documentation site: `hugo server` here (it needs Hugo, and Go for the theme). ci.yml builds and publishes it.
-baseURL = "https://ulm0.com/argus/"
+baseURL = "https://argus.ulm0.com/"
 title = "Argus"
 locale = "en"
 disableKinds = ["taxonomy", "term", "RSS"]
