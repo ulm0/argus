@@ -3,6 +3,7 @@ package handlers
 import (
 	"crypto/subtle"
 	"encoding/json"
+	"errors"
 	"net"
 	"net/http"
 	"strings"
@@ -11,6 +12,7 @@ import (
 
 	"github.com/ulm0/argus/internal/auth"
 	"github.com/ulm0/argus/internal/config"
+	"github.com/ulm0/argus/internal/logger"
 )
 
 // requestIsHTTPS reports whether the request reached us over TLS, either
@@ -56,9 +58,12 @@ func NewAuthHandler(cfg *config.Config) *AuthHandler {
 // UI can decide whether to show the login screen.
 func (h *AuthHandler) Status(w http.ResponseWriter, r *http.Request) {
 	authenticated := !h.cfg.AuthEnabled() || h.isAuthenticated(r)
+	needsPassword := h.cfg.NeedsPassword()
 	writeJSON(w, http.StatusOK, map[string]any{
 		"enabled":       h.cfg.AuthEnabled(),
 		"authenticated": authenticated,
+		// login is on and nobody set a password yet: the UI asks for one
+		"needs_password": needsPassword,
 		// Only reveal whether the shipped defaults are live to authenticated
 		// callers; an open status endpoint must not advertise them.
 		"using_default": authenticated && h.cfg.UsingDefaultAuth(),
@@ -84,14 +89,54 @@ func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
 	// Constant-time comparison of both fields to avoid leaking which one is wrong.
 	userOK := subtle.ConstantTimeCompare([]byte(req.Username), []byte(h.cfg.Web.AuthUsername)) == 1
 	passOK := subtle.ConstantTimeCompare([]byte(req.Password), []byte(h.cfg.Web.AuthPassword)) == 1
-	if !userOK || !passOK {
+	if !userOK || !passOK || h.cfg.NeedsPassword() {
 		h.recordLoginFailure(ip)
 		writeJSON(w, http.StatusUnauthorized, map[string]string{"error": "invalid credentials"})
 		return
 	}
 	h.clearLoginFailures(ip)
 
-	token := auth.SignSession(h.cfg.Web.SecretKey, h.cfg.Web.AuthUsername, time.Now())
+	h.startSession(w, r)
+	writeJSON(w, http.StatusOK, map[string]any{"status": "ok", "using_default": h.cfg.UsingDefaultAuth()})
+}
+
+// minPassword is the shortest password the first visit accepts.
+const minPassword = 8
+
+// Setup sets the first password, when login is on and config.yaml has none, and logs the visitor in.
+func (h *AuthHandler) Setup(w http.ResponseWriter, r *http.Request) {
+	// a page of another site must not be able to claim the device through the owner's browser
+	if site := r.Header.Get("Sec-Fetch-Site"); site == "cross-site" || site == "same-site" {
+		writeJSONError(w, http.StatusForbidden, "cross-site request blocked")
+		return
+	}
+	var req struct {
+		Username string `json:"username"`
+		Password string `json:"password"`
+	}
+	if err := json.NewDecoder(r.Body).Decode(&req); err != nil {
+		writeJSONError(w, http.StatusBadRequest, "invalid request body")
+		return
+	}
+	if len([]rune(req.Password)) < minPassword {
+		writeJSONError(w, http.StatusBadRequest, "use at least 8 characters")
+		return
+	}
+	if err := h.cfg.SetFirstPassword(strings.TrimSpace(req.Username), req.Password); err != nil {
+		code := http.StatusInternalServerError
+		if errors.Is(err, config.ErrPasswordSet) {
+			code = http.StatusConflict
+		}
+		writeJSONError(w, code, err.Error())
+		return
+	}
+	logger.L.Info("web UI password set on the first visit")
+	h.startSession(w, r)
+	writeJSON(w, http.StatusOK, map[string]any{"status": "ok", "using_default": false})
+}
+
+func (h *AuthHandler) startSession(w http.ResponseWriter, r *http.Request) {
+	token := auth.SignSession(h.cfg.SessionKey(), h.cfg.Web.AuthUsername, time.Now())
 	http.SetCookie(w, &http.Cookie{
 		Name:     SessionCookie,
 		Value:    token,
@@ -101,7 +146,6 @@ func (h *AuthHandler) Login(w http.ResponseWriter, r *http.Request) {
 		SameSite: http.SameSiteStrictMode,
 		MaxAge:   int(auth.SessionTTL / time.Second),
 	})
-	writeJSON(w, http.StatusOK, map[string]any{"status": "ok", "using_default": h.cfg.UsingDefaultAuth()})
 }
 
 // Logout clears the session cookie.
@@ -120,10 +164,10 @@ func (h *AuthHandler) Logout(w http.ResponseWriter, r *http.Request) {
 
 func (h *AuthHandler) isAuthenticated(r *http.Request) bool {
 	c, err := r.Cookie(SessionCookie)
-	if err != nil {
+	if err != nil || h.cfg.NeedsPassword() {
 		return false
 	}
-	_, ok := auth.VerifySession(h.cfg.Web.SecretKey, c.Value, time.Now())
+	_, ok := auth.VerifySession(h.cfg.SessionKey(), c.Value, time.Now())
 	return ok
 }
 

@@ -24,9 +24,14 @@ type Config struct {
 	Update       UpdateConfig       `yaml:"update"`
 	ViewerPrefs  ViewerPrefsConfig  `yaml:"viewer_prefs"`
 	Archive      ArchiveConfig      `yaml:"archive"`
-	LogLevel     string             `yaml:"log_level"`
+	Chimes       ChimesConfig       `yaml:"chimes"`
+	// Cleanup is the cleanup rules, by TeslaCam folder.
+	Cleanup  map[string]CleanupPolicy `yaml:"cleanup"`
+	LogLevel string                   `yaml:"log_level"`
 
 	// Computed paths (not from YAML)
+	// GadgetDir is the data directory: the drive images and Argus's state. It is the config file's own, except on the
+	// LinuxKit image (DataDirEnv).
 	GadgetDir      string `yaml:"-"`
 	ImgCamPath     string `yaml:"-"`
 	ImgLightshow   string `yaml:"-"`
@@ -40,6 +45,8 @@ type Config struct {
 	// ".tmp" file at once (which would corrupt the persisted config) and don't
 	// race each other's marshal/rename. Unexported, so yaml ignores it.
 	saveMu sync.Mutex `yaml:"-"`
+	// saved is what the file held when it was last read or written; Save writes the difference.
+	saved *yaml.Node `yaml:"-"`
 }
 
 type InstallationConfig struct {
@@ -50,7 +57,7 @@ type InstallationConfig struct {
 	ArchivePath string `yaml:"archive_path"`
 	// BootPresentOnStart runs SwitchToPresent once at process start (replaces TeslaUSB present_usb_on_boot.service).
 	BootPresentOnStart bool `yaml:"boot_present_on_start"`
-	// BootCleanupOnStart runs cleanup against TeslaCam before presenting when cleanup_config.json has boot_cleanup policies.
+	// BootCleanupOnStart runs cleanup against TeslaCam before presenting when a rule under cleanup has boot_cleanup.
 	BootCleanupOnStart bool `yaml:"boot_cleanup_on_start"`
 	// BootRandomChimeOnStart picks a random chime from the configured group before presenting (TeslaUSB parity).
 	BootRandomChimeOnStart bool `yaml:"boot_random_chime_on_start"`
@@ -142,8 +149,8 @@ type WebConfig struct {
 	// AuthEnabled gates the web UI/API behind a login. Pointer so an explicit
 	// `auth_enabled: false` is distinguishable from unset; defaults to true.
 	AuthEnabled *bool `yaml:"auth_enabled,omitempty"`
-	// AuthUsername/AuthPassword are the login credentials. They ship with a
-	// default (admin / argus) that should be changed on first use. Session
+	// AuthUsername/AuthPassword are the login credentials. With login on and no
+	// password, the first visit to the web UI sets one (NeedsPassword). Session
 	// cookies are signed with SecretKey.
 	AuthUsername string `yaml:"auth_username"`
 	AuthPassword string `yaml:"auth_password"`
@@ -214,6 +221,10 @@ type ViewerPrefsConfig struct {
 	MapScale  float64 `yaml:"map_scale,omitempty"`
 }
 
+// DataDirEnv is the data directory when it is not the config file's: the LinuxKit image has config.yaml on the boot
+// partition, where any computer can edit it, and everything else on ARGUSDATA.
+const DataDirEnv = "ARGUS_DATA"
+
 const defaultSecretKey = "CHANGE-THIS-TO-A-RANDOM-SECRET-KEY-ON-FIRST-INSTALL"
 
 var (
@@ -234,19 +245,25 @@ func Load(path string) (*Config, error) {
 
 	cfg.ConfigFilePath = path
 
-	// Detect whether setDefaults will (re)generate the web secret key. When it
-	// does, persist it once here so the key stays stable across restarts;
-	// otherwise every reboot rotates the HMAC key and invalidates all existing
-	// login sessions (session cookies are signed with Web.SecretKey).
-	persistKey := cfg.Web.SecretKey == "" || cfg.Web.SecretKey == defaultSecretKey
-
+	fileKey := cfg.Web.SecretKey
 	cfg.setDefaults()
 	cfg.computePaths()
 
-	if persistKey {
-		// Best-effort: failing to persist is non-fatal (the in-memory key still
-		// works for this process), so it must not turn Load into a hard error.
-		_ = cfg.Save()
+	// Defaults are not written to the file. A generated secret key is: another one at each start would end every
+	// session (the cookies are signed with it).
+	key := cfg.Web.SecretKey
+	cfg.Web.SecretKey = fileKey
+	if cfg.saved, err = toNode(cfg); err != nil {
+		return nil, err
+	}
+	cfg.Web.SecretKey = key
+	if key != fileKey {
+		if err := cfg.Save(); err != nil {
+			fmt.Fprintf(os.Stderr, "config: the new session key was not saved, so logins end at the next start: %v\n", err)
+		}
+	}
+	if err := cfg.moveOldFiles(); err != nil {
+		fmt.Fprintf(os.Stderr, "config: settings of an older version were not moved into config.yaml: %v\n", err)
 	}
 
 	return cfg, nil
@@ -316,9 +333,6 @@ func (c *Config) setDefaults() {
 	}
 	if c.Web.AuthUsername == "" {
 		c.Web.AuthUsername = DefaultAuthUsername
-	}
-	if c.Web.AuthPassword == "" {
-		c.Web.AuthPassword = DefaultAuthPassword
 	}
 	if c.Telegram.OfflineMode == "" {
 		c.Telegram.OfflineMode = "queue"
@@ -406,6 +420,9 @@ func (c *Config) UsingDefaultAuth() bool {
 
 func (c *Config) computePaths() {
 	c.GadgetDir = filepath.Dir(c.ConfigFilePath)
+	if dir := os.Getenv(DataDirEnv); dir != "" {
+		c.GadgetDir = dir
+	}
 	c.MountDir = c.Installation.MountDir
 	c.ImgCamPath = filepath.Join(c.GadgetDir, c.DiskImages.CamName)
 	c.ImgLightshow = filepath.Join(c.GadgetDir, c.DiskImages.LightshowName)
@@ -442,29 +459,6 @@ func (c *Config) CameraAngles() []string {
 		"left_repeater", "right_repeater",
 		"left_pillar", "right_pillar",
 	}
-}
-
-// Save writes the current config back to its YAML file atomically.
-// Calls are serialized so concurrent savers can't clobber the shared temp file.
-func (c *Config) Save() error {
-	c.saveMu.Lock()
-	defer c.saveMu.Unlock()
-
-	data, err := yaml.Marshal(c)
-	if err != nil {
-		return fmt.Errorf("marshal config: %w", err)
-	}
-	tmp := c.ConfigFilePath + ".tmp"
-	// Config contains secrets (Samba password, Telegram bot token, webhook
-	// secret, web secret key) — restrict to the owner.
-	if err := os.WriteFile(tmp, data, 0600); err != nil {
-		return fmt.Errorf("write config temp: %w", err)
-	}
-	if err := os.Rename(tmp, c.ConfigFilePath); err != nil {
-		os.Remove(tmp)
-		return fmt.Errorf("rename config: %w", err)
-	}
-	return nil
 }
 
 func generateRandomKey() string {

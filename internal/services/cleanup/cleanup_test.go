@@ -1,7 +1,6 @@
 package cleanup
 
 import (
-	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -123,52 +122,14 @@ func TestSaveAndLoadPolicies(t *testing.T) {
 		t.Fatalf("SavePolicies() error: %v", err)
 	}
 
-	data, err := os.ReadFile(svc.configFile)
+	// Reload the file and confirm they survive.
+	again, err := config.Load(cfg.ConfigFilePath)
 	if err != nil {
-		t.Fatalf("config file not written: %v", err)
-	}
-	var loaded map[string]FolderPolicy
-	if err := json.Unmarshal(data, &loaded); err != nil {
-		t.Fatalf("unmarshal saved policies: %v", err)
-	}
-	if loaded["SavedClips"].KeepLast != 30 {
-		t.Errorf("SavedClips KeepLast = %d, want 30", loaded["SavedClips"].KeepLast)
-	}
-
-	// Reload and confirm it survives.
-	svc2 := NewService(cfg)
-	if got := svc2.GetPolicies()["SentryClips"].KeepLast; got != 10 {
-		t.Errorf("reloaded SentryClips KeepLast = %d, want 10", got)
-	}
-}
-
-func TestLoadLegacyPolicies(t *testing.T) {
-	cfg, _ := testConfig(t)
-	// Write a config in the pre-simplification shape and verify it migrates.
-	legacy := []byte(`{
-  "SavedClips": {
-    "enabled": true,
-    "boot_cleanup": true,
-    "count_based": {"enabled": true, "max_count": 25}
-  },
-  "SentryClips": {
-    "enabled": true,
-    "age_based": {"enabled": true, "max_days": 30}
-  }
-}`)
-	cfgFile := filepath.Join(cfg.GadgetDir, "cleanup_config.json")
-	if err := os.WriteFile(cfgFile, legacy, 0644); err != nil {
 		t.Fatal(err)
 	}
-
-	svc := NewService(cfg)
-	got := svc.GetPolicies()
-	if got["SavedClips"].KeepLast != 25 {
-		t.Errorf("SavedClips KeepLast (legacy count_based) = %d, want 25", got["SavedClips"].KeepLast)
-	}
-	// SentryClips had no count info → falls back to default.
-	if got["SentryClips"].KeepLast != defaultKeepLast {
-		t.Errorf("SentryClips KeepLast (no count info) = %d, want %d", got["SentryClips"].KeepLast, defaultKeepLast)
+	got := NewService(again).GetPolicies()
+	if got["SavedClips"].KeepLast != 30 || !got["SavedClips"].BootCleanup || got["SentryClips"].KeepLast != 10 {
+		t.Errorf("reloaded policies = %+v", got)
 	}
 }
 

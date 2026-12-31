@@ -45,7 +45,7 @@ func NewRouter(cfg *config.Config, webFS fs.FS, telegramSvc *telegram.Service, s
 	})
 
 	// Gate /api/ behind a session cookie (except the auth endpoints themselves).
-	r.Use(middleware.RequireAuth(cfg, cfg.Web.SecretKey, handlers.SessionCookie))
+	r.Use(middleware.RequireAuth(cfg, handlers.SessionCookie))
 
 	maxBody := int64(cfg.Web.MaxUploadSizeMB) * 1024 * 1024
 	r.Use(func(next http.Handler) http.Handler {
@@ -106,6 +106,7 @@ func NewRouter(cfg *config.Config, webFS fs.FS, telegramSvc *telegram.Service, s
 	api.HandleFunc("/login", authH.Login).Methods("POST")
 	api.HandleFunc("/logout", authH.Logout).Methods("POST")
 	api.HandleFunc("/auth/status", authH.Status).Methods("GET")
+	api.HandleFunc("/auth/setup", authH.Setup).Methods("POST")
 
 	// Mode control
 	api.HandleFunc("/status", modeH.Status).Methods("GET")

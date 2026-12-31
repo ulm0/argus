@@ -56,7 +56,7 @@ func TestLoginAndGatedAccess(t *testing.T) {
 	}
 
 	// The middleware blocks a protected route without the cookie...
-	gate := middleware.RequireAuth(cfg, cfg.Web.SecretKey, SessionCookie)
+	gate := middleware.RequireAuth(cfg, SessionCookie)
 	reached := false
 	next := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { reached = true; w.WriteHeader(200) })
 
@@ -90,7 +90,7 @@ func TestLoginAndGatedAccess(t *testing.T) {
 func TestAuthDisabledBypassesGate(t *testing.T) {
 	disabled := false
 	cfg := &config.Config{Web: config.WebConfig{SecretKey: "k", AuthEnabled: &disabled}}
-	gate := middleware.RequireAuth(cfg, cfg.Web.SecretKey, SessionCookie)
+	gate := middleware.RequireAuth(cfg, SessionCookie)
 
 	reached := false
 	next := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) { reached = true })
