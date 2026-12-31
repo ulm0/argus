@@ -1,6 +1,7 @@
 ---
 title: Security
 weight: 40
+aliases: ["/reference/security/"]
 lead: "What protects your clips, and what does not."
 ---
 

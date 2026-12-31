@@ -16,21 +16,8 @@ enableRobotsTXT = true
   appleTouch = ""
 
 [[menus.main]]
-  name = "Get started"
-  pageRef = "/start"
-  weight = 10
-[[menus.main]]
-  name = "Using Argus"
-  pageRef = "/guide"
-  weight = 20
-[[menus.main]]
-  name = "Reference"
-  pageRef = "/reference"
-  weight = 30
-[[menus.main]]
-  name = "Download"
-  url = "https://github.com/ulm0/argus/releases/latest"
-  weight = 40
+  name = "Docs"
+  pageRef = "/docs"
 
 # what the theme needs and cannot set by itself
 [contentTypes]

@@ -1,6 +1,7 @@
 ---
 title: Command line
 weight: 20
+aliases: ["/reference/command-line/"]
 lead: "Manage Argus from a terminal, over SSH."
 ---
 

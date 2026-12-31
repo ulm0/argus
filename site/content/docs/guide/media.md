@@ -1,6 +1,7 @@
 ---
 title: Chimes, light shows, wraps and music
 weight: 30
+aliases: ["/guide/media/"]
 lead: "What the car plays and shows, on its own drives."
 ---
 

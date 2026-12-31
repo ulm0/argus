@@ -1,6 +1,7 @@
 ---
 title: Card image
 weight: 10
+aliases: ["/start/card-image/"]
 lead: "For the Raspberry Pi Zero 2 W. Argus is already inside: there is no operating system to install."
 ---
 

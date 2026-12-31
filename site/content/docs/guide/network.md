@@ -1,6 +1,7 @@
 ---
 title: Wi-Fi, access point and Bluetooth
 weight: 60
+aliases: ["/guide/network/"]
 lead: "Reach Argus at home and in the car."
 ---
 
