@@ -69,11 +69,16 @@ func waitForConfig(path string, bad error, webFS fs.FS) error {
 	return nil
 }
 
-var quoted = regexp.MustCompile("`[^`]*`")
+var (
+	quoted = regexp.MustCompile("`[^`]*`")
+	kind   = regexp.MustCompile(`cannot unmarshal !!\w+ this value into (\S+)`)
+)
 
 // safeError is the error without the file's own text: anyone on the network sees it, and the line may hold a password.
 func safeError(err error) string {
-	return quoted.ReplaceAllString(strings.ReplaceAll(err.Error(), "yaml: ", ""), "this value")
+	s := quoted.ReplaceAllString(strings.ReplaceAll(err.Error(), "yaml: ", ""), "this value")
+	s = strings.ReplaceAll(s, "unmarshal errors:\n  ", "")
+	return kind.ReplaceAllString(s, "this value is not a $1")
 }
 
 // keepDrives presents the drives that exist, with the template's settings for everything else.

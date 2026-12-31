@@ -75,7 +75,7 @@ export function DrivesCard() {
           <Input
             id={id}
             className="mt-1.5"
-            placeholder="Blank: Argus chooses. Or write 20G, 500M"
+            placeholder="Automatic, or like 20G"
             value={form[field]}
             onChange={(e) => setForm({ ...form, [field]: e.target.value })}
             disabled={busy}
